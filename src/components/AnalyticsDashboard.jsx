@@ -26,114 +26,186 @@ const getGradientColors = (utilization) => {
     return { start: '#10b981', end: '#059669' };
 };
 
+const RECOMMENDATIONS_ACTION = 'get_task_assignment_recommendations';
+
+const sameGroup = (a, b) => typeof a === 'string' && typeof b === 'string' && a.toLowerCase() === b.toLowerCase();
+
+const AI_FAILURE_TEXT = {
+    LLM_TIMEOUT: 'The AI took too long to answer.',
+    LLM_ERROR: 'The AI service is unavailable.',
+    RATE_LIMITED: 'Too many requests: wait a minute and try again.',
+    OFFLINE: 'Not connected to the server.',
+    ANALYTICS_ERROR: 'The analysis could not be completed.',
+    NOT_GROUP_ADMIN: 'Only team leaders can ask for recommendations.',
+    VALIDATION_ERROR: 'The request was not valid.',
+};
+const failureText = (code) => AI_FAILURE_TEXT[code] || 'The request failed.';
+
+// Suggestion built from the current workload when the AI does not answer (shown, never saved).
+const buildFallback = (workload) => {
+    const available = workload
+        .filter(member => member.utilization < 80) // Less than 80% utilized
+        .sort((a, b) => a.utilization - b.utilization) // Sort by availability
+        .slice(0, 3) // Top 3 most available
+        .map((member, index) => {
+            const baseScore = 95 - (index * 5) - member.utilization;
+            const roleBonus = member.role.includes('Frontend') ? 5 : member.role.includes('Backend') ? 3 : 0;
+            // Without a role in this group there is no expertise to mention (not "Their No role expertise")
+            const hasRole = member.roles.length > 0;
+
+            return {
+                username: member.name,
+                score: Math.min(100, baseScore + roleBonus),
+                reasoning: `${member.name} is currently at ${member.utilization}% capacity (${member.workload}/${member.capacity} tasks) with strong availability for new assignments.`
+                    + (hasRole ? ` Their ${member.role} expertise aligns well with project requirements.` : ''),
+                confidence_level: index === 0 ? 'high' : index === 1 ? 'medium' : 'low',
+                development_opportunity: index === 0
+                    ? `Leading this task would strengthen ${member.name}'s project leadership skills and provide exposure to cross-functional collaboration.`
+                    : index === 1
+                    ? `This assignment offers ${member.name} an opportunity to expand their technical expertise and take on more complex challenges.`
+                    : `Working on this task would help ${member.name} develop new skills while contributing meaningfully to the project.`,
+                expertise_match: hasRole ? member.role : null,
+                availability_score: Math.round((100 - member.utilization) * 0.8),
+                skill_alignment: roleBonus > 0 ? 'High' : 'Medium',
+                workload_impact: member.utilization < 50 ? 'Low impact - good capacity' : 'Moderate impact - manageable load'
+            };
+        });
+
+    if (available.length === 0) return null;
+    const utilizationOf = (name) => workload.find(m => m.name === name)?.utilization;
+    return {
+        recommendations: available,
+        suggested_plan: {
+            primary_assignee: available[0].username,
+            plan_type: 'solo',
+            rationale: `${available[0].username} is the optimal choice with ${utilizationOf(available[0].username)}% current utilization, providing excellent capacity for focused execution while maintaining quality standards.`,
+            alternative_approach: available.length > 1 ? `Consider ${available[1].username} as backup option with ${utilizationOf(available[1].username)}% utilization, or implement pair programming approach for knowledge sharing.` : 'Monitor workload distribution and consider redistributing tasks if capacity becomes constrained.',
+            strategic_value: `This assignment leverages ${available[0].username}'s expertise while maintaining team balance. It provides growth opportunities and ensures project continuity.`,
+            estimated_effort: 'Medium complexity - estimated 1-2 weeks based on current team velocity and task scope.',
+            risk_assessment: available[0].availability_score > 70 ? 'Low risk - excellent availability and skill match' : 'Medium risk - monitor workload and provide support as needed'
+        }
+    };
+};
+
+// The AI recommendations panel. Like the AI Bot chat, the server keeps each group's requests and
+// answers (per user, until an hour after the last tab closes): leaving the page or reloading loses
+// nothing, and an answer that arrives meanwhile is there on return. The server sends the group's whole
+// list ({event: 'analytics_history', groupId, entries}, newest first) on request and after each change.
+const useAiRecommendations = (groupId) => {
+    const [token] = useState(getAuthToken);
+    const [history, setHistory] = useState([]);
+    const [awaitingId, setAwaitingId] = useState(null); // sent, not yet accepted or refused
+    const [notice, setNotice] = useState(null); // {code}: the AI could not take the request
+    const [draft, setDraft] = useState('');
+    const [category, setCategory] = useState('frontend');
+    const groupRef = useRef(groupId);
+    const awaitingRef = useRef(null);
+    const sentTextRef = useRef('');
+    groupRef.current = groupId;
+
+    const setAwaiting = useCallback((requestId) => {
+        awaitingRef.current = requestId;
+        setAwaitingId(requestId);
+    }, []);
+
+    const { sendMessage, isConnected } = useWebSocket(`${WS_BASE}/insights`, token, {
+        autoConnect: !!token,
+        onMessage: (data) => {
+            if (data.event === 'analytics_history') {
+                // A late answer for the group shown before must not show up under this one.
+                if (!sameGroup(data.groupId, groupRef.current)) return;
+                const entries = Array.isArray(data.entries) ? data.entries : [];
+                setHistory(entries);
+                if (awaitingRef.current) {
+                    setAwaiting(null);
+                    // Accepted: the request is in the list now, so the box is ready for the next one.
+                    if (entries[0]?.taskDescription === sentTextRef.current) setDraft('');
+                }
+            } else if (data.event === 'analytics_error') {
+                if (!data.requestId || data.requestId !== awaitingRef.current) return;
+                setAwaiting(null);
+                setNotice({ code: data.code });
+            }
+        }
+    });
+
+    // Another group: its own list, asked for again below.
+    useEffect(() => {
+        setHistory([]);
+        setNotice(null);
+        setAwaiting(null);
+        setDraft('');
+    }, [groupId, setAwaiting]);
+
+    useEffect(() => {
+        if (!isConnected) setAwaiting(null);
+        else if (groupId) sendMessage({ type: 'analytics_history', groupId });
+    }, [isConnected, groupId, sendMessage, setAwaiting]);
+
+    const ask = (teamData) => {
+        const text = draft.trim();
+        if (!text || awaitingRef.current) return;
+        setNotice(null);
+        const requestId = `analytics-${Date.now()}`;
+        const sent = isConnected && sendMessage({
+            type: 'analytics',
+            action: RECOMMENDATIONS_ACTION,
+            requestId,
+            data: {
+                task_description: text, // snake_case, as the Python agent expects
+                task_category: category,
+                group_id: groupId,
+                current_team_data: teamData
+            }
+        });
+        if (!sent) {
+            setNotice({ code: 'OFFLINE' });
+            return;
+        }
+        sentTextRef.current = text;
+        setAwaiting(requestId);
+    };
+
+    return {
+        history,
+        notice,
+        draft,
+        setDraft,
+        category,
+        setCategory,
+        ask,
+        busy: awaitingId !== null || history.some(entry => entry.status === 'pending')
+    };
+};
+
 const AnalyticsDashboard = () => {
     const { selectedGroupId } = useContext(GroupContext);
     const [analytics, setAnalytics] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [selectedRole, setSelectedRole] = useState(ALL_ROLES);
-    
-    // State for analytics recommendations
-    const [analyticsResponse, setAnalyticsResponse] = useState(null);
-    const [analyticsLoading, setAnalyticsLoading] = useState(false);
     const [loadError, setLoadError] = useState('');
     const [leaderOnly, setLeaderOnly] = useState(false);
+    const refreshControllerRef = useRef(null);
 
-    const [token] = useState(getAuthToken);
+    const assistant = useAiRecommendations(selectedGroupId);
 
-    // WebSocket connection for analytics
-    const {
-        sendMessage: sendWebSocketMessage,
-        isConnected
-    } = useWebSocket(
-        `${WS_BASE}/insights`, // Connect to the dedicated insights endpoint
-        token,
-        {
-            autoConnect: !!token,
-            onMessage: (data) => {
-                if (data.event === 'analytics_response') {
-                    if (data.data.recommendations || data.data.suggested_plan) {
-                        setAnalyticsResponse({ data: data.data });
-                    }
-                    setAnalyticsLoading(false);
-                } else if (data.event === 'analytics_error') {
-                    console.error('Analytics operation failed:', data.error);
-                    handleAnalyticsError();
-                }
-            }
-        }
-    );
-
-    // Generate fallback recommendations using current team data
-    const generateFallbackRecommendations = useCallback(() => {
-        if (!analytics || !analytics.workload_distribution) return;
-        
-        const availableMembers = analytics.workload_distribution
-            .filter(member => member.utilization < 80) // Less than 80% utilized
-            .sort((a, b) => a.utilization - b.utilization) // Sort by availability
-            .slice(0, 3) // Top 3 most available
-            .map((member, index) => {
-                const baseScore = 95 - (index * 5) - member.utilization;
-                const roleBonus = member.role.includes('Frontend') ? 5 : member.role.includes('Backend') ? 3 : 0;
-                // Without a role in this group there is no expertise to mention (not "Their No role expertise")
-                const hasRole = member.roles.length > 0;
-
-                return {
-                    username: member.name,
-                    score: Math.min(100, baseScore + roleBonus),
-                    reasoning: `${member.name} is currently at ${member.utilization}% capacity (${member.workload}/${member.capacity} tasks) with strong availability for new assignments.`
-                        + (hasRole ? ` Their ${member.role} expertise aligns well with project requirements.` : ''),
-                    confidence_level: index === 0 ? 'high' : index === 1 ? 'medium' : 'low',
-                    development_opportunity: index === 0 
-                        ? `Leading this task would strengthen ${member.name}'s project leadership skills and provide exposure to cross-functional collaboration.`
-                        : index === 1 
-                        ? `This assignment offers ${member.name} an opportunity to expand their technical expertise and take on more complex challenges.`
-                        : `Working on this task would help ${member.name} develop new skills while contributing meaningfully to the project.`,
-                    expertise_match: hasRole ? member.role : null,
-                    availability_score: Math.round((100 - member.utilization) * 0.8),
-                    skill_alignment: roleBonus > 0 ? 'High' : 'Medium',
-                    workload_impact: member.utilization < 50 ? 'Low impact - good capacity' : 'Moderate impact - manageable load'
-                };
-            });
-
-        if (availableMembers.length > 0) {
-            const fallbackResponse = {
-                data: {
-                    recommendations: availableMembers,
-                    suggested_plan: {
-                        primary_assignee: availableMembers[0].username,
-                        plan_type: 'solo',
-                        rationale: `${availableMembers[0].username} is the optimal choice with ${analytics.workload_distribution.find(m => m.name === availableMembers[0].username)?.utilization}% current utilization, providing excellent capacity for focused execution while maintaining quality standards.`,
-                        alternative_approach: availableMembers.length > 1 ? `Consider ${availableMembers[1].username} as backup option with ${analytics.workload_distribution.find(m => m.name === availableMembers[1].username)?.utilization}% utilization, or implement pair programming approach for knowledge sharing.` : 'Monitor workload distribution and consider redistributing tasks if capacity becomes constrained.',
-                        strategic_value: `This assignment leverages ${availableMembers[0].username}'s expertise while maintaining team balance. It provides growth opportunities and ensures project continuity.`,
-                        estimated_effort: 'Medium complexity - estimated 1-2 weeks based on current team velocity and task scope.',
-                        risk_assessment: availableMembers[0].availability_score > 70 ? 'Low risk - excellent availability and skill match' : 'Medium risk - monitor workload and provide support as needed'
-                    }
-                }
-            };
-            
-            setAnalyticsResponse(fallbackResponse);
-        }
-    }, [analytics]);
-
-    // Error handler for analytics operations
     const handleRoleChange = useCallback((e) => setSelectedRole(e.target.value), []);
 
-    const handleAnalyticsError = () => {
-        console.error('Analytics operation failed - WebSocket not available');
-        setAnalyticsResponse(null);
-        setAnalyticsLoading(false);
-        generateFallbackRecommendations();
-    };
-    
     // Fetch analytics data from the real API
-    const fetchAnalyticsData = useCallback(async (signal) => {
+    // A refresh (background) keeps the page on screen, so what is typed in the AI panel stays.
+    const fetchAnalyticsData = useCallback(async (signal, { background = false } = {}) => {
         if (!selectedGroupId) {
             setLoading(false);
             return;
         }
 
-        setLoading(true);
-        setLeaderOnly(false);
+        if (background) {
+            setRefreshing(true);
+        } else {
+            setLoading(true);
+            setLeaderOnly(false);
+        }
 
         try {
             const json = await api.get(`/api/analytics/dashboard/${selectedGroupId}`, { signal });
@@ -201,7 +273,11 @@ const AnalyticsDashboard = () => {
                 expertise_rankings: []
             });
         } finally {
-            setLoading(false);
+            // An aborted load was replaced by the next one, which owns these flags now.
+            if (!signal?.aborted) {
+                setLoading(false);
+                setRefreshing(false);
+            }
         }
     }, [selectedGroupId]);
 
@@ -209,18 +285,29 @@ const AnalyticsDashboard = () => {
         if (!selectedGroupId) return;
         const controller = new AbortController();
         fetchAnalyticsData(controller.signal);
-        return () => controller.abort();
+        return () => {
+            controller.abort();
+            // A refresh of the previous group must not land on this one.
+            refreshControllerRef.current?.abort();
+            setRefreshing(false);
+        };
     }, [selectedGroupId, fetchAnalyticsData]);
 
-    // Refresh analytics data
     const refreshAnalytics = useCallback(() => {
-        fetchAnalyticsData();
+        refreshControllerRef.current?.abort();
+        const controller = new AbortController();
+        refreshControllerRef.current = controller;
+        fetchAnalyticsData(controller.signal, { background: true });
     }, [fetchAnalyticsData]);
+
+    useEffect(() => () => refreshControllerRef.current?.abort(), []);
 
     const workloadDistribution = useMemo(
         () => analytics?.workload_distribution || [],
         [analytics?.workload_distribution]
     );
+
+    const fallback = useMemo(() => buildFallback(workloadDistribution), [workloadDistribution]);
 
     // The filter offers the roles the loaded members really hold, plus "No role" when someone has none.
     const roleOptions = useMemo(() => {
@@ -332,8 +419,8 @@ const AnalyticsDashboard = () => {
                             </option>
                         ))}
                     </select>
-                    <button onClick={refreshAnalytics} className="refresh-btn">
-                        Refresh
+                    <button onClick={refreshAnalytics} className="refresh-btn" disabled={refreshing}>
+                        {refreshing ? 'Refreshing...' : 'Refresh'}
                     </button>
                 </div>
             </div>
@@ -385,20 +472,14 @@ const AnalyticsDashboard = () => {
             </div>
 
             <div className="recommendations-section">
-                <TaskRecommendations 
-                    groupId={selectedGroupId} 
-                    currentTeamData={{
+                <TaskRecommendations
+                    assistant={assistant}
+                    fallback={fallback}
+                    teamData={{
                         workload_distribution: analytics.workload_distribution,
                         expertise_rankings: analytics.expertise_rankings,
                         team_analytics: analytics.team_analytics
                     }}
-                    isConnected={isConnected}
-                    sendWebSocketMessage={sendWebSocketMessage}
-                    handleAnalyticsError={handleAnalyticsError}
-                    analyticsResponse={analyticsResponse}
-                    analyticsLoading={analyticsLoading}
-                    setAnalyticsLoading={setAnalyticsLoading}
-                    generateFallbackRecommendations={generateFallbackRecommendations}
                 />
             </div>
 
@@ -481,90 +562,144 @@ const ExpertiseList = ({ data }) => {
     );
 };
 
-const TaskRecommendations = ({ 
-    groupId, 
-    currentTeamData, 
-    isConnected, 
-    sendWebSocketMessage, 
-    handleAnalyticsError,
-    analyticsResponse,
-    analyticsLoading,
-    setAnalyticsLoading,
-    generateFallbackRecommendations
-}) => {
-    const [recommendations, setRecommendations] = useState([]);
-    const [suggestedPlan, setSuggestedPlan] = useState(null);
-    const [taskDescription, setTaskDescription] = useState('');
-    const [taskCategory, setTaskCategory] = useState('frontend');
-    const fallbackTimerRef = useRef(null);
+// What the AI (or the workload fallback) recommends for one request.
+const RecommendationResult = ({ recommendations = [], suggestedPlan = null }) => (
+    <>
+        {recommendations.length > 0 && (
+            <div className="recommendations-list">
+                <h3>Recommended Assignees:</h3>
+                {recommendations.map((rec, index) => (
+                    <div key={index} className="recommendation-card">
+                        <div className="rec-header">
+                            <span className="rec-rank">#{index + 1}</span>
+                            <span className="rec-name">{rec.username}</span>
+                            <span className="rec-score">{rec.score}/100</span>
+                            {rec.confidence_level && (
+                                <span className={`rec-confidence ${rec.confidence_level}`}>
+                                    {rec.confidence_level}
+                                </span>
+                            )}
+                        </div>
+                        
+                        <div className="rec-reasoning">{rec.reasoning}</div>
+                        
+                        {rec.expertise_match && (
+                            <div className="rec-expertise">
+                                <strong>Expertise:</strong> {rec.expertise_match}
+                                {rec.skill_alignment && (
+                                    <span className={`skill-alignment ${rec.skill_alignment?.toLowerCase()}`}>
+                                        ({rec.skill_alignment} alignment)
+                                    </span>
+                                )}
+                            </div>
+                        )}
+                        
+                        {rec.availability_score && (
+                            <div className="rec-availability">
+                                <strong>Availability:</strong> {rec.availability_score}% available
+                                {rec.workload_impact && (
+                                    <span className="workload-impact"> - {rec.workload_impact}</span>
+                                )}
+                            </div>
+                        )}
+                        
+                        {rec.development_opportunity && (
+                            <div className="rec-development">
+                                <strong>Growth Opportunity:</strong> {rec.development_opportunity}
+                            </div>
+                        )}
+                    </div>
+                ))}
+            </div>
+        )}
 
-    useEffect(() => () => clearTimeout(fallbackTimerRef.current), []);
+        {suggestedPlan && (
+            <div className="suggested-plan">
+                <h3>AI Assignment Strategy:</h3>
+                <div className="plan-card">
+                    <div className="plan-header">
+                        <span className="plan-type">{suggestedPlan.plan_type || 'solo'}</span>
+                        <span className="plan-assignee">
+                            Primary: {suggestedPlan.primary_assignee}
+                        </span>
+                    </div>
+                    <div className="plan-rationale">
+                        <strong>Rationale:</strong> {suggestedPlan.rationale}
+                    </div>
+                    
+                    {suggestedPlan.estimated_effort && (
+                        <div className="plan-effort">
+                            <strong>Estimated Effort:</strong> {suggestedPlan.estimated_effort}
+                        </div>
+                    )}
+                    
+                    {suggestedPlan.risk_assessment && (
+                        <div className="plan-risks">
+                            <strong>Risk Assessment:</strong> {suggestedPlan.risk_assessment}
+                        </div>
+                    )}
+                    
+                    {suggestedPlan.alternative_approach && (
+                        <div className="plan-alternative">
+                            <strong>Alternative Approach:</strong> {suggestedPlan.alternative_approach}
+                        </div>
+                    )}
+                    
+                    {suggestedPlan.strategic_value && (
+                        <div className="plan-strategic">
+                            <strong>Strategic Value:</strong> {suggestedPlan.strategic_value}
+                        </div>
+                    )}
+                </div>
+            </div>
+        )}
+    </>
+);
 
-    // Handle analytics responses
-    useEffect(() => {
-        if (analyticsResponse && analyticsResponse.data) {
-            clearTimeout(fallbackTimerRef.current); // cancel fallback if WS responded
-            if (analyticsResponse.data.recommendations) {
-                setRecommendations(analyticsResponse.data.recommendations);
-            }
-            if (analyticsResponse.data.suggested_plan) {
-                setSuggestedPlan(analyticsResponse.data.suggested_plan);
-            }
-        }
-    }, [analyticsResponse]);
+const STATUS_LABEL = { pending: 'Analyzing...', done: 'Answered', failed: 'No AI answer' };
 
-    const getRecommendations = async () => {
-        if (!taskDescription.trim()) {
-            alert('Please enter a task description');
-            return;
-        }
+const formatTime = (iso) => {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+};
 
-        if (!isConnected) {
-            console.error('WebSocket not connected');
-            handleAnalyticsError();
-            return;
-        }
+const FallbackResult = ({ reason, fallback, saved }) => (
+    <>
+        <div className="ai-history-note">
+            {reason}{fallback ? ` Suggestion based on the current workload${saved ? '' : ' (not saved)'}:` : ''}
+        </div>
+        {fallback && <RecommendationResult recommendations={fallback.recommendations} suggestedPlan={fallback.suggested_plan} />}
+    </>
+);
 
-        setAnalyticsLoading(true);
-        setRecommendations([]);
-        setSuggestedPlan(null);
+// One saved request; only the newest starts open.
+const HistoryEntry = ({ entry, open, fallback }) => (
+    <details className="ai-history-entry" open={open}>
+        <summary className="ai-history-question">
+            <span className="ai-history-text">{entry.taskDescription}</span>
+            <span className="ai-history-meta">{entry.taskCategory} · {formatTime(entry.createdAt)}</span>
+            <span className={`ai-history-status ${entry.status}`}>{STATUS_LABEL[entry.status] || entry.status}</span>
+        </summary>
+        <div className="ai-history-body">
+            {entry.status === 'pending' && (
+                <div className="ai-history-note">
+                    The AI is analyzing this task. You can leave this page: the answer will be here when you come back.
+                </div>
+            )}
+            {entry.status === 'done' && (
+                (entry.recommendations?.length > 0 || entry.suggestedPlan)
+                    ? <RecommendationResult recommendations={entry.recommendations || []} suggestedPlan={entry.suggestedPlan} />
+                    : <div className="ai-history-note">The AI found no one to recommend for this task.</div>
+            )}
+            {entry.status === 'failed' && (
+                <FallbackResult reason={failureText(entry.error?.code)} fallback={fallback} saved />
+            )}
+        </div>
+    </details>
+);
 
-        try {
-            const analyticsMessage = {
-                type: 'analytics',
-                action: 'get_task_assignment_recommendations', // Corrected action name
-                requestId: `analytics-${Date.now()}`,
-                data: {
-                    task_description: taskDescription, // Use snake_case as expected by Python agent
-                    task_category: taskCategory,
-                    group_id: groupId,
-                    // Pass the raw team data for the agent to use
-                    current_team_data: {
-                        workload_distribution: currentTeamData.workload_distribution,
-                        expertise_rankings: currentTeamData.expertise_rankings,
-                        team_analytics: currentTeamData.team_analytics,
-                    }
-                }
-            };
-
-            const success = sendWebSocketMessage(analyticsMessage);
-
-            if (!success) {
-                setAnalyticsLoading(false);
-                handleAnalyticsError();
-            } else {
-                fallbackTimerRef.current = setTimeout(() => {
-                    setAnalyticsLoading(false);
-                    generateFallbackRecommendations();
-                }, 30000);
-            }
-
-        } catch (error) {
-            console.error('Failed to send analytics request:', error);
-            setAnalyticsLoading(false);
-            handleAnalyticsError();
-        }
-    };
+const TaskRecommendations = ({ assistant, fallback, teamData }) => {
+    const { history, notice, draft, setDraft, category, setCategory, ask, busy } = assistant;
 
     return (
         <div className="recommendations-panel">
@@ -572,20 +707,22 @@ const TaskRecommendations = ({
 
             <div className="task-input">
                 <div className="input-group">
-                    <label>Task Description:</label>
+                    <label htmlFor="ai-task-description">Task Description:</label>
                     <textarea
-                        value={taskDescription}
-                        onChange={(e) => setTaskDescription(e.target.value)}
+                        id="ai-task-description"
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
                         placeholder="Describe the task you need to assign..."
                         rows={3}
                     />
                 </div>
 
                 <div className="input-group">
-                    <label>Category:</label>
+                    <label htmlFor="ai-task-category">Category:</label>
                     <select
-                        value={taskCategory}
-                        onChange={(e) => setTaskCategory(e.target.value)}
+                        id="ai-task-category"
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
                     >
                         <option value="frontend">Frontend</option>
                         <option value="backend">Backend</option>
@@ -596,100 +733,26 @@ const TaskRecommendations = ({
                 </div>
 
                 <button
-                    onClick={getRecommendations}
-                    disabled={analyticsLoading || !taskDescription.trim()}
+                    onClick={() => ask(teamData)}
+                    disabled={busy || !draft.trim()}
                     className="get-recommendations-btn"
                 >
-                    {analyticsLoading ? 'Analyzing...' : 'Get Recommendations'}
+                    {busy ? 'Analyzing...' : 'Get Recommendations'}
                 </button>
             </div>
 
-            {recommendations.length > 0 && (
-                <div className="recommendations-list">
-                    <h3>Recommended Assignees:</h3>
-                    {recommendations.map((rec, index) => (
-                        <div key={index} className="recommendation-card">
-                            <div className="rec-header">
-                                <span className="rec-rank">#{index + 1}</span>
-                                <span className="rec-name">{rec.username}</span>
-                                <span className="rec-score">{rec.score}/100</span>
-                                {rec.confidence_level && (
-                                    <span className={`rec-confidence ${rec.confidence_level}`}>
-                                        {rec.confidence_level}
-                                    </span>
-                                )}
-                            </div>
-                            
-                            <div className="rec-reasoning">{rec.reasoning}</div>
-                            
-                            {rec.expertise_match && (
-                                <div className="rec-expertise">
-                                    <strong>Expertise:</strong> {rec.expertise_match}
-                                    {rec.skill_alignment && (
-                                        <span className={`skill-alignment ${rec.skill_alignment?.toLowerCase()}`}>
-                                            ({rec.skill_alignment} alignment)
-                                        </span>
-                                    )}
-                                </div>
-                            )}
-                            
-                            {rec.availability_score && (
-                                <div className="rec-availability">
-                                    <strong>Availability:</strong> {rec.availability_score}% available
-                                    {rec.workload_impact && (
-                                        <span className="workload-impact"> - {rec.workload_impact}</span>
-                                    )}
-                                </div>
-                            )}
-                            
-                            {rec.development_opportunity && (
-                                <div className="rec-development">
-                                    <strong>Growth Opportunity:</strong> {rec.development_opportunity}
-                                </div>
-                            )}
-                        </div>
-                    ))}
+            {notice && (
+                <div className="ai-notice" role="alert">
+                    <FallbackResult reason={failureText(notice.code)} fallback={fallback} saved={false} />
                 </div>
             )}
 
-            {suggestedPlan && (
-                <div className="suggested-plan">
-                    <h3>AI Assignment Strategy:</h3>
-                    <div className="plan-card">
-                        <div className="plan-header">
-                            <span className="plan-type">{suggestedPlan.plan_type || 'solo'}</span>
-                            <span className="plan-assignee">
-                                Primary: {suggestedPlan.primary_assignee}
-                            </span>
-                        </div>
-                        <div className="plan-rationale">
-                            <strong>Rationale:</strong> {suggestedPlan.rationale}
-                        </div>
-                        
-                        {suggestedPlan.estimated_effort && (
-                            <div className="plan-effort">
-                                <strong>Estimated Effort:</strong> {suggestedPlan.estimated_effort}
-                            </div>
-                        )}
-                        
-                        {suggestedPlan.risk_assessment && (
-                            <div className="plan-risks">
-                                <strong>Risk Assessment:</strong> {suggestedPlan.risk_assessment}
-                            </div>
-                        )}
-                        
-                        {suggestedPlan.alternative_approach && (
-                            <div className="plan-alternative">
-                                <strong>Alternative Approach:</strong> {suggestedPlan.alternative_approach}
-                            </div>
-                        )}
-                        
-                        {suggestedPlan.strategic_value && (
-                            <div className="plan-strategic">
-                                <strong>Strategic Value:</strong> {suggestedPlan.strategic_value}
-                            </div>
-                        )}
-                    </div>
+            {history.length > 0 && (
+                <div className="ai-history">
+                    <h3>Your requests for this group</h3>
+                    {history.map((entry, index) => (
+                        <HistoryEntry key={entry.requestId} entry={entry} open={index === 0} fallback={fallback} />
+                    ))}
                 </div>
             )}
         </div>

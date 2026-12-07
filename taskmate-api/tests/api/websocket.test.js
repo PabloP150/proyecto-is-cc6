@@ -73,6 +73,19 @@ const nextLlmSend = () => new Promise((resolve) => {
     m.llm.send.mockImplementation(async (message) => resolve(message));
 });
 
+// The next message of a socket that matches `predicate` (earlier ones are skipped).
+const nextMatching = (ws, predicate) => new Promise((resolve) => {
+    const onMessage = (data) => {
+        const message = JSON.parse(data.toString());
+        if (!predicate(message)) return;
+        ws.off('message', onMessage);
+        resolve(message);
+    };
+    ws.on('message', onMessage);
+});
+
+const historyOf = (ws, groupId) => nextMatching(ws, (message) => message.event === 'analytics_history' && message.groupId === groupId);
+
 describe('WebSocket handshake', () => {
     test('rejects a missing token with 401', async () => {
         expect((await connect('/chat')).status).toBe(401);
@@ -139,13 +152,22 @@ describe('/insights analytics requests', () => {
 
         const message = await sent;
         expect(m.context.buildTeamContext).toHaveBeenCalledWith(ids.GROUP_A);
-        expect(message).toMatchObject({ requestId: 'req-1', type: 'analytics', sessionId: expect.any(String) });
+        expect(message).toMatchObject({ type: 'analytics', sessionId: `insights:${ids.ALICE}` });
         expect(message.data.team_context).toEqual(TEAM_CONTEXT);
+        // Kept in the history under the server's own id, not the client's
+        expect(message.requestId).not.toBe('req-1');
+    });
 
-        // Responses are routed back to this client by sessionId
+    test('other actions are answered to the asking socket only, as before', async () => {
+        const { ws } = await connect('/insights', { token: tokenFor(ids.ALICE) });
+        const sent = nextLlmSend();
+        ws.send(JSON.stringify({ type: 'analytics', requestId: 'req-3', action: 'get_user_analytics', data: {} }));
+
+        const message = await sent;
+        expect(message).toMatchObject({ requestId: 'req-3', sessionId: expect.not.stringMatching(/^insights:/) });
         const reply = nextMessage(ws);
-        m.llm.emit(message.sessionId, { event: 'analytics_response', sessionId: message.sessionId, data: { recommendations: [] } });
-        expect(await reply).toMatchObject({ event: 'analytics_response' });
+        m.llm.emit(message.sessionId, { event: 'analytics_response', sessionId: message.sessionId, requestId: 'req-3', data: {} });
+        expect(await reply).toMatchObject({ event: 'analytics_response', requestId: 'req-3' });
     });
 
     test.each([['a plain member', ids.BOB], ['a non-member', ids.EVE]])(
@@ -183,13 +205,23 @@ describe('/insights analytics requests', () => {
         expect(m.context.buildTeamContext).not.toHaveBeenCalled();
     });
 
-    test('an unreachable agent (send() resolves false) answers analytics_error LLM_ERROR', async () => {
+    test('an unreachable agent (send() resolves false) marks the kept request failed with LLM_ERROR', async () => {
+        m.llm.send.mockResolvedValue(false);
+        const { ws } = await connect('/insights', { token: tokenFor(ids.ALICE) });
+        const failed = nextMatching(ws, (message) => message.event === 'analytics_history' && message.entries[0].status === 'failed');
+        ws.send(analyticsRequest({ group_id: ids.GROUP_A, task_description: 'unreachable' }));
+
+        const { entries } = await failed;
+        expect(entries[0]).toMatchObject({ taskDescription: 'unreachable', status: 'failed', error: { code: 'LLM_ERROR' } });
+    });
+
+    test('an unreachable agent answers analytics_error LLM_ERROR for requests not kept', async () => {
         m.llm.send.mockResolvedValue(false);
         const { ws } = await connect('/insights', { token: tokenFor(ids.ALICE) });
         const reply = nextMessage(ws);
-        ws.send(analyticsRequest({ group_id: ids.GROUP_A }));
+        ws.send(JSON.stringify({ type: 'analytics', requestId: 'req-4', action: 'get_user_analytics', data: {} }));
 
-        expect(await reply).toMatchObject({ event: 'analytics_error', requestId: 'req-1', code: 'LLM_ERROR' });
+        expect(await reply).toMatchObject({ event: 'analytics_error', requestId: 'req-4', code: 'LLM_ERROR' });
     });
 
     test('a team_context failure answers a generic analytics_error', async () => {
@@ -201,6 +233,156 @@ describe('/insights analytics requests', () => {
         const error = await reply;
         expect(error).toMatchObject({ event: 'analytics_error', code: 'INTERNAL_ERROR' });
         expect(JSON.stringify(error)).not.toMatch(/secret_col/);
+    });
+});
+
+// Like the AI Bot chat: the panel's answers outlive the tab (reload, other tab, answer while away).
+describe('/insights analytics history', () => {
+    const ask = (ws, groupId, taskDescription, extra = {}) => ws.send(JSON.stringify({
+        type: 'analytics',
+        requestId: 'client-id',
+        action: 'get_task_assignment_recommendations',
+        data: { group_id: groupId, task_description: taskDescription, task_category: 'backend', ...extra },
+    }));
+    const askHistory = (ws, groupId) => ws.send(JSON.stringify({ type: 'analytics_history', groupId }));
+
+    // Every test asks several times: the per-user limit (10 a minute) must not carry over.
+    beforeEach(() => require('../../services/UserSession').analyticsWindowByUser.clear());
+
+    test('a request shows up pending, then with its answer, in every open tab of the user', async () => {
+        const { ws: tab1 } = await connect('/insights', { token: tokenFor(ids.ALICE) });
+        const { ws: tab2 } = await connect('/insights', { token: tokenFor(ids.ALICE) });
+        const sent = nextLlmSend();
+        const pending = [historyOf(tab1, ids.GROUP_A), historyOf(tab2, ids.GROUP_A)];
+        ask(tab1, ids.GROUP_A, 'Build the login page');
+
+        const message = await sent;
+        for (const shown of await Promise.all(pending)) {
+            expect(shown.entries[0]).toMatchObject({
+                requestId: message.requestId, taskDescription: 'Build the login page', taskCategory: 'backend', status: 'pending',
+            });
+        }
+
+        const done1 = historyOf(tab1, ids.GROUP_A);
+        const done2 = historyOf(tab2, ids.GROUP_A);
+        const plan = { primary_assignee: 'alice', rationale: 'r' };
+        m.llm.emit(message.sessionId, {
+            event: 'analytics_response', sessionId: message.sessionId, requestId: message.requestId,
+            data: { success: true, recommendations: [{ username: 'alice', score: 90 }], suggested_plan: plan },
+        });
+        for (const done of [await done1, await done2]) {
+            expect(done.entries[0]).toMatchObject({
+                status: 'done', recommendations: [{ username: 'alice', score: 90 }], suggestedPlan: plan, error: null,
+            });
+        }
+    });
+
+    test('an answer that arrives with no tab open is there when the user comes back', async () => {
+        const { ws: first } = await connect('/insights', { token: tokenFor(ids.ALICE) });
+        const sent = nextLlmSend();
+        ask(first, ids.GROUP_A, 'Answered while away');
+        const message = await sent;
+        const closed = new Promise((resolve) => first.on('close', resolve));
+        first.close();
+        await closed;
+        // Wait for the server side of the close too
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        m.llm.emit(message.sessionId, {
+            event: 'analytics_response', sessionId: message.sessionId, requestId: message.requestId,
+            data: { recommendations: [{ username: 'bob', score: 70 }] },
+        });
+
+        const { ws: back } = await connect('/insights', { token: tokenFor(ids.ALICE) });
+        const history = historyOf(back, ids.GROUP_A);
+        askHistory(back, ids.GROUP_A.toUpperCase());
+        const { entries } = await history;
+        expect(entries[0]).toMatchObject({ taskDescription: 'Answered while away', status: 'done', recommendations: [{ username: 'bob', score: 70 }] });
+    });
+
+    test('Python errors and dropped links mark the request failed with their code', async () => {
+        const { ws } = await connect('/insights', { token: tokenFor(ids.ALICE) });
+        for (const [reply, code] of [
+            [{ event: 'analytics_error', error: 'Analytics request failed.' }, 'LLM_ERROR'],
+            [{ event: 'analytics_error', error: 'busy', code: 'RATE_LIMITED' }, 'RATE_LIMITED'],
+            [{ event: 'error', connectionLost: true, error: { code: 'LLM_ERROR', message: 'AI service connection lost' } }, 'LLM_ERROR'],
+            [{ event: 'analytics_response', data: { success: false, error: 'group_id is required' } }, 'ANALYTICS_ERROR'],
+        ]) {
+            const sent = nextLlmSend();
+            ask(ws, ids.GROUP_A, `fails with ${code}`);
+            const message = await sent;
+            const failed = nextMatching(ws, (msg) => msg.event === 'analytics_history' && msg.entries[0].status !== 'pending');
+            m.llm.emit(message.sessionId, { ...reply, sessionId: message.sessionId, requestId: message.requestId });
+            expect((await failed).entries[0]).toMatchObject({ requestId: message.requestId, status: 'failed', error: { code } });
+        }
+    });
+
+    test('a request with no answer times out; a late answer still replaces the timeout', async () => {
+        const previous = wsServer.insightsHistory.timeoutMs;
+        wsServer.insightsHistory.timeoutMs = 30;
+        try {
+            const { ws } = await connect('/insights', { token: tokenFor(ids.ALICE) });
+            const sent = nextLlmSend();
+            const timedOut = nextMatching(ws, (msg) => msg.event === 'analytics_history' && msg.entries[0].status === 'failed');
+            ask(ws, ids.GROUP_A, 'Slow model');
+            const message = await sent;
+            expect((await timedOut).entries[0]).toMatchObject({ requestId: message.requestId, error: { code: 'LLM_TIMEOUT' } });
+
+            const late = nextMatching(ws, (msg) => msg.event === 'analytics_history' && msg.entries[0].status === 'done');
+            m.llm.emit(message.sessionId, {
+                event: 'analytics_response', sessionId: message.sessionId, requestId: message.requestId,
+                data: { recommendations: [{ username: 'alice', score: 80 }] },
+            });
+            expect((await late).entries[0]).toMatchObject({ requestId: message.requestId, error: null });
+        } finally {
+            wsServer.insightsHistory.timeoutMs = previous;
+        }
+    });
+
+    test('each group keeps its own answers', async () => {
+        const { ws } = await connect('/insights', { token: tokenFor(ids.EVE) });
+        const sent = nextLlmSend();
+        const kept = historyOf(ws, 'test-group-only');
+        ask(ws, 'test-group-only', 'Demo task');
+        await sent;
+        await kept;
+
+        const other = historyOf(ws, 'test-group-other');
+        askHistory(ws, 'test-group-other');
+        expect((await other).entries).toEqual([]);
+        const same = historyOf(ws, 'test-group-only');
+        askHistory(ws, 'test-group-only');
+        expect((await same).entries.map((entry) => entry.taskDescription)).toEqual(['Demo task']);
+    });
+
+    test('only a current leader of the group gets its answers back', async () => {
+        const { ws } = await connect('/insights', { token: tokenFor(ids.ALICE) });
+        const sent = nextLlmSend();
+        const kept = historyOf(ws, ids.GROUP_A);
+        ask(ws, ids.GROUP_A, 'Leader only');
+        await sent;
+        await kept;
+
+        m.access.isGroupLeader.mockResolvedValue(false); // no longer leads GROUP_A
+        const history = historyOf(ws, ids.GROUP_A);
+        askHistory(ws, ids.GROUP_A);
+        expect((await history).entries).toEqual([]);
+    });
+
+    test('a history request that cannot check leadership gets no answer (the page keeps what it has)', async () => {
+        m.access.isGroupLeader.mockRejectedValue(new Error('DB down'));
+        const { ws } = await connect('/insights', { token: tokenFor(ids.ALICE) });
+        askHistory(ws, ids.GROUP_A);
+        ws.send(JSON.stringify({ type: 'ping' }));
+        expect(await nextMessage(ws)).toEqual({ type: 'pong' });
+    });
+
+    test('refused requests are not kept', async () => {
+        const { ws } = await connect('/insights', { token: tokenFor(ids.BOB) });
+        const reply = nextMessage(ws);
+        ask(ws, ids.GROUP_A, 'Not a leader');
+        expect(await reply).toMatchObject({ event: 'analytics_error', requestId: 'client-id', code: 'NOT_GROUP_ADMIN' });
+        expect(wsServer.insightsHistory.entries(ids.BOB, ids.GROUP_A)).toEqual([]);
     });
 });
 

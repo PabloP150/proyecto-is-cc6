@@ -8,6 +8,7 @@ const { verifyAccessToken } = require('../helpers/tokens');
 const { AppError, isAppError } = require('../helpers/errors');
 const { isAllowedOrigin } = require('../middleware/cors');
 const { realtime, subscribedMessage } = require('./realtime');
+const InsightsHistory = require('./insightsHistory');
 
 const MAX_PAYLOAD_BYTES = 64 * 1024;
 const TOKEN_EXPIRED_CLOSE_CODE = 4001;
@@ -20,6 +21,8 @@ const SUBSCRIBES_PER_MINUTE = 20;
 const MAX_EVENT_SOCKETS_PER_USER = 10;
 // An evicted socket whose peer ignores the close frame would linger for ws's 30 s close timeout.
 const EVICTED_CLOSE_GRACE_MS = 5000;
+// The analytics panel's request: its answers are kept in InsightsHistory (other actions are not).
+const RECOMMENDATIONS_ACTION = 'get_task_assignment_recommendations';
 
 const rejectUpgrade = (socket, status) => {
     socket.write(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
@@ -30,6 +33,8 @@ class WebSocketServer {
     constructor(server) {
         this.sessionManager = new SessionManager();
         this.insightsClients = new Map(); // Store clients for the /insights endpoint
+        // The analytics panel's AI answers, per user and group (like the chat's sessions).
+        this.insightsHistory = new InsightsHistory({ llm: llmService, timeoutMs: UserSession.REQUEST_TIMEOUT_MS });
         this.eventSockets = new Map(); // userId → Map(ws → drop) of its open /events sockets, oldest first
         this.evictedCloseGraceMs = EVICTED_CLOSE_GRACE_MS;
 
@@ -159,12 +164,13 @@ class WebSocketServer {
 
         this.insightsClients.set(clientId, { ws, userId });
 
-        // Forward messages from the LLM service to this specific client
-        const llmListener = (response) => {
-            if (ws.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify(response));
-            }
+        const send = (message) => {
+            if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
         };
+        const detachHistory = this.insightsHistory.attach(userId, send);
+
+        // Replies to requests that are not kept in the history come back to this socket only.
+        const llmListener = (response) => send(response);
         llmService.on(clientId, llmListener);
 
         ws.on('message', async (data) => {
@@ -182,10 +188,22 @@ class WebSocketServer {
                 return;
             }
 
+            // {type: 'analytics_history', groupId}: the answers kept for that group, if the user still
+            // leads it (the dashboard is leader-only).
+            if (request.type === 'analytics_history') {
+                await this.sendInsightsHistory(send, userId, request.groupId);
+                return;
+            }
+
             if (request.type === 'analytics') {
                 try {
                     const llmRequest = await this.buildInsightsRequest(request, userId, clientId);
                     if ((await llmService.send(llmRequest)) === false) {
+                        // A kept request shows the failure in the history, where its pending entry already is.
+                        if (llmRequest.sessionId !== clientId) {
+                            this.insightsHistory.fail(userId, llmRequest.requestId, 'LLM_ERROR');
+                            return;
+                        }
                         throw new AppError('LLM_ERROR', 'The analytics agent is unavailable, please try again later', 503);
                     }
                 } catch (error) {
@@ -205,13 +223,30 @@ class WebSocketServer {
         ws.on('close', () => {
             llmService.removeListener(clientId, llmListener);
             this.insightsClients.delete(clientId);
+            detachHistory();
         });
 
         ws.on('error', (error) => {
             console.error(`Insights WebSocket error for user ${userId}:`, error);
             llmService.removeListener(clientId, llmListener);
             this.insightsClients.delete(clientId);
+            detachHistory();
         });
+    }
+
+    async sendInsightsHistory(send, userId, groupId) {
+        if (typeof groupId !== 'string' || !groupId) return;
+        try {
+            const allowed = await UserSession.canViewTeamAnalytics(userId, groupId);
+            send({
+                event: 'analytics_history',
+                groupId: groupId.toLowerCase(),
+                entries: allowed ? this.insightsHistory.entries(userId, groupId) : [],
+            });
+        } catch (error) {
+            // Without the leader check nothing is shown; the page keeps what it has.
+            console.error(`Could not load the analytics history for ${userId}:`, error.message);
+        }
     }
 
     // Phase 4: live CI/CD events for the groups the user subscribes to (see services/realtime.js).
@@ -335,12 +370,19 @@ class WebSocketServer {
 
     // Same rules as the /chat analytics path (shared helper, per action): team data for a real group
     // requires a team leader and gets the server-built team_context; demo ids (`test-group-*`) go through as-is.
+    // A recommendations request for a group is kept in the history (its own requestId, replies routed
+    // per user); anything else is answered to this socket only (sessionId = clientId).
     async buildInsightsRequest(request, userId, clientId) {
         const data = await UserSession.prepareAnalyticsData(userId, request.data, request.action);
+        const groupId = data.group_id || data.groupId;
+        const kept = request.action === RECOMMENDATIONS_ACTION && typeof groupId === 'string' && groupId !== '';
+        const requestId = kept
+            ? this.insightsHistory.start(userId, groupId, { taskDescription: data.task_description, taskCategory: data.task_category })
+            : request.requestId;
 
         return {
-            requestId: request.requestId,
-            sessionId: clientId, // Use the unique clientId to route the response back
+            requestId,
+            sessionId: kept ? this.insightsHistory.sessionIdFor(userId) : clientId,
             type: 'analytics',
             action: request.action,
             data,
@@ -399,6 +441,7 @@ class WebSocketServer {
             clearInterval(this.heartbeatInterval);
         }
         this.sessionManager.cleanup();
+        this.insightsHistory.close();
         this.wss.close();
     }
 }

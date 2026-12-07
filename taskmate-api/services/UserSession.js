@@ -119,6 +119,13 @@ const requireLeader = async (userId, groupId) => {
     }
 };
 
+// Whose saved analytics answers a user may see again: a demo group, or a real group they still lead.
+const canViewTeamAnalytics = async (userId, groupId) => {
+    if (typeof groupId !== 'string') return false;
+    if (DEMO_GROUP_RE.test(groupId)) return true;
+    return isUuid(groupId) && Boolean(await accessModel.isGroupLeader(userId, groupId));
+};
+
 // Client-sent team_context is never trusted; the real one is only built for group leaders.
 // Without `action` (legacy callers) the strictest rule applies: any real group needs a leader.
 const prepareAnalyticsData = async (userId, rawData, action) => {
@@ -991,6 +998,7 @@ class UserSession {
 }
 
 UserSession.prepareAnalyticsData = prepareAnalyticsData;
+UserSession.canViewTeamAnalytics = canViewTeamAnalytics;
 UserSession.lastAnalysisByUser = lastAnalysisByUser;
 UserSession.chatWindowByUser = chatWindowByUser;
 UserSession.analyticsWindowByUser = analyticsWindowByUser;
