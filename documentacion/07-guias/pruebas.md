@@ -5,14 +5,14 @@
 ```mermaid
 flowchart LR
     subgraph SIN["Sin servicios: todo simulado"]
-        API["API · Jest 30<br/>1355 en 54 suites"]
-        FE["Frontend · CRA<br/>448 en 37 suites"]
+        API["API · Jest 30<br/>1376 en 55 suites"]
+        FE["Frontend · CRA<br/>457 en 38 suites"]
         PY["Servicio Python del chat · pytest<br/>238"]
     end
     subgraph CON["Con un SQL Server desechable"]
         DB["BD · Jest<br/>122 en 10 suites"]
     end
-    SIN --> T(["Total: 2163 pruebas"])
+    SIN --> T(["Total: 2193 pruebas"])
     CON --> T
     LINT["ESLint: 0 problemas"]
     BUILD["npm run build"]
@@ -21,7 +21,7 @@ flowchart LR
 ## Qué hace
 - Tres suites corren sin BD, sin GitHub, sin Ollama, sin Groq y sin el servidor de IA local: usan dobles de prueba.
 - La suite de BD corre migraciones arriba y abajo contra un SQL Server **desechable**, nunca contra `taskmate-sql`.
-- Resultado al 26 nov 2026, en `master` con las correcciones del chat (`fix/chat-new-account`): **2163 pruebas en verde, 0 fallando**. Al fusionar `test/e2e` con los arreglos de `fix/christian-bugs` eran 2091; el 25 nov, 2087; al 5 nov, 1960 (1246 + 423 + 177 + 114); al cerrar la Fase 3, 1353.
+- Resultado al 7 dic 2026, con las recomendaciones de Analytics guardadas (`fix/analytics-keep-ai-answers`): **2193 pruebas en verde, 0 fallando**; la BD no cambió y su cifra es la del 26 nov. El 26 nov, con las correcciones del chat, eran 2163. Al fusionar `test/e2e` con los arreglos de `fix/christian-bugs` eran 2091; el 25 nov, 2087; al 5 nov, 1960 (1246 + 423 + 177 + 114); al cerrar la Fase 3, 1353.
 - Las 131 de más (saldo neto frente al 5 nov) son de la línea de Christian: monitoreo de Vercel, archivos por tarea, IA sobre el código, chat con modelo local y streaming, selector de grupo del navbar y CORS en la red local. 4 de ellas (2 de API y 2 de BD) llegaron el 26 nov con los arreglos del webhook de Vercel y de la revisión de PR. Las 72 de las correcciones del chat del 26 nov (API 31, frontend 10, Python 28 y BD 3) se suman aparte.
 - La suite de BD de esta línea se corrió por primera vez el 26 nov, contra un SQL Server desechable: las 117 del 25 nov salían de contar las pruebas en el código; con las 2 nuevas, 119, y con las 3 del chat, 122.
 
@@ -29,15 +29,15 @@ flowchart LR
 
 | Capa | Comando | Resultado al 26 nov 2026 |
 |---|---|---|
-| API (Jest 30 + supertest) | `cd taskmate-api && npm test` | **1355/1355**, 54 suites |
-| Frontend (Jest de react-scripts + Testing Library) | `CI=true npm test -- --watchAll=false` (desde la raíz) | **448/448**, 37 suites |
+| API (Jest 30 + supertest) | `cd taskmate-api && npm test` | **1376/1376**, 55 suites |
+| Frontend (Jest de react-scripts + Testing Library) | `CI=true npm test -- --watchAll=false` (desde la raíz) | **457/457**, 38 suites |
 | Servicio Python del chat (pytest) | `cd taskmate-api/mcp && ./venv/bin/python -m pytest` | **238/238** |
 | BD real | `cd taskmate-api && TEST_DB_ENV_FILE="$HOME/taskmate-testdb.env" npm run test:db` | **122/122**, 10 suites |
 | Lint | `npx eslint src --ext .js,.jsx` (desde la raíz) | **0 problemas**. El 25 nov daba 1 error en `NavGroupSelector.test.jsx` (`testing-library/render-result-naming-convention`), corregido el 26 nov desestructurando el resultado de `renderSelector` |
 | Build | `npm run build` (desde la raíz) | Compilaba al 5 nov; no se volvió a medir el 25 nov |
 
 - pytest necesita el venv con `requirements-dev.txt` ([primer arranque, paso 3](primer-arranque.md)). `scripts/local-up.sh` instala solo `requirements.txt`, sin las dependencias de prueba.
-- De las 1355 de la API, 10 no comprueban nada sin `NODE_ENV=integration-test`: las 5 de `performance.test.js` y las 5 de `integration/analytics-integration.test.js`. `npm run test:performance` activa las de rendimiento y necesita un SQL Server real.
+- De las 1376 de la API, 10 no comprueban nada sin `NODE_ENV=integration-test`: las 5 de `performance.test.js` y las 5 de `integration/analytics-integration.test.js`. `npm run test:performance` activa las de rendimiento y necesita un SQL Server real.
 - `npm test -- --coverage` deja el reporte en `taskmate-api/coverage/`, que `.gitignore` no ignora: no lo subas.
 - Las 89 funciones de prueba del servidor de IA local (repo aparte de Christian, `taskmate-ai-server`) no entran en estas cifras y no se corrieron.
 

@@ -51,7 +51,7 @@ Los roles se heredan: el admin siempre es líder, el líder siempre es miembro y
 |------|-------------|----------|
 | Ver el panel del equipo | Líder | `/analytics` llama a `GET /api/analytics/dashboard/:groupId` con el grupo activo (el del selector de la barra de navegación) y muestra el resumen, la carga de trabajo y la experiencia por categoría |
 | Filtrar la carga por rol | Líder | El filtro corre en el navegador y ofrece los roles que tienen los miembros del grupo, más «No role» si alguien no tiene ninguno |
-| Pedir recomendaciones de asignación a la IA | Líder | El panel manda la tarea por `/insights`. Node arma el `team_context` y el `AnalyticsAgent` devuelve hasta 3 personas y un plan. El modelo no lo elige el usuario: lo fija `LLM_PROVIDER` en el servidor (`ollama`, el modelo local Gemma 4 que pone `scripts/local-up.sh`; o `groq`, el respaldo en la nube y valor por defecto si la variable falta) |
+| Pedir recomendaciones de asignación a la IA | Líder | El panel manda la tarea por `/insights`. Node arma el `team_context` y el `AnalyticsAgent` devuelve hasta 3 personas y un plan. Como en el chat, Node guarda cada pedido y su respuesta por usuario y grupo: al volver a la pestaña o recargar siguen ahí («Your requests for this group»). El modelo no lo elige el usuario: lo fija `LLM_PROVIDER` en el servidor (`ollama`, el modelo local Gemma 4 que pone `scripts/local-up.sh`; o `groq`, el respaldo en la nube y valor por defecto si la variable falta) |
 | Ver datos del equipo, carga o experiencia (solo API) | Líder | `GET /team/:groupId`, `/workload/:groupId` y `/expertise/:groupId` (con `?category=` opcional) |
 | Ver los analytics de otro miembro (solo API) | Líder de un grupo de esa persona | `GET /user/:userId?groupId=…` devuelve solo lo de ese grupo |
 | Leer o guardar la configuración (solo API) | Líder | `GET` y `PUT /config/:groupId`. Se guarda en `AnalyticsConfig`, pero no cambia nada |
@@ -87,6 +87,7 @@ Verificadas en `analytics.controller.js`, `UserSession.prepareAnalyticsData`, `W
   - Cada pedido de analytics cuenta para un límite de 10 por minuto y usuario. `/insights` y los analytics por `/chat` comparten ese límite.
   - Las acciones de equipo exigen ser líder del grupo, y el `team_context` que mande el navegador se descarta.
   - Una acción desconocida responde `VALIDATION_ERROR`.
+  - Los pedidos guardados (`analytics_history`) solo se devuelven a quien sigue siendo líder del grupo; si no, la lista llega vacía. Un pedido rechazado (límite, no líder, dato inválido) no se guarda.
 - **Demo:** `populate-assignments` exige ser el admin del grupo (`requireGroupAdmin`).
 - **La interfaz no decide:** la ruta `/analytics` solo pide sesión. La pantalla muestra «Team leaders only» cuando la API responde 403.
 
