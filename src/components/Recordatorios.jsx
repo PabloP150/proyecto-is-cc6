@@ -27,6 +27,7 @@ import ListaRecordatorios from './ListaRecordatorios';
 import theme from '../theme/theme';
 import Button from './ui/Button';
 import Card from './ui/Card';
+import ConfirmDialog from './ui/ConfirmDialog';
 import { sameId } from '../utils/ids';
 
 
@@ -81,6 +82,9 @@ export default function Recordatorios() {
   const [eliminados, setEliminados] = useState([]);
   const [completados, setCompletados] = useState([]);
   const [filtro, setFiltro] = useState('todos');
+  // Deleting a list or emptying Deleted/Completed cannot be undone: asked first ({ kind, list? }).
+  const [confirmAction, setConfirmAction] = useState(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const [recordatorioEditar, setRecordatorioEditar] = useState(null);
   const [openEditar, setOpenEditar] = useState(false); // Estado para el diálogo de edición
   const { selectedGroupId, selectedGroupName } = useContext(GroupContext); // Usa el contexto para obtener el gid y el nombre
@@ -206,10 +210,7 @@ export default function Recordatorios() {
   };
 
   const handleCreateList = () => {
-    if (nombreLista.trim() === '') {
-      alert('The list name cannot be empty.');
-      return;
-    }
+    if (nombreLista.trim() === '') return; // ADD is disabled until there is a name
     const nuevaLista = { nombre: nombreLista, recordatorios: [] };
     // Evitar duplicados en estado
     setListas(prev => (prev.some(l => l.nombre === nombreLista) ? prev : [...prev, nuevaLista]));
@@ -555,6 +556,58 @@ export default function Recordatorios() {
     }
   }, [selectedGroupId, notifyError]);
 
+  const askDeleteList = useCallback((list) => setConfirmAction({ kind: 'list', list }), []);
+  // Nothing to lose when the view is already empty: no question then.
+  const askEmptyDeleted = useCallback(
+    () => (eliminados.length ? setConfirmAction({ kind: 'deleted' }) : handleVaciarEliminados()),
+    [eliminados.length, handleVaciarEliminados]
+  );
+  const askEmptyCompleted = useCallback(
+    () => (completados.length ? setConfirmAction({ kind: 'completed' }) : handleVaciarCompletados()),
+    [completados.length, handleVaciarCompletados]
+  );
+
+  const runConfirmedAction = async () => {
+    const action = confirmAction;
+    if (!action) return;
+    if (action.kind === 'list') {
+      // The list shows its own "Deleting list…" state while the request runs.
+      setConfirmAction(null);
+      handleEliminarLista(action.list);
+      return;
+    }
+    setConfirmBusy(true);
+    try {
+      await (action.kind === 'deleted' ? handleVaciarEliminados() : handleVaciarCompletados());
+    } finally {
+      setConfirmBusy(false);
+      setConfirmAction(null);
+    }
+  };
+
+  // "1 task is" / "3 tasks are"
+  const tasksAre = (count) => (count === 1 ? '1 task is' : `${count} tasks are`);
+  const confirmText = (() => {
+    if (!confirmAction) return null;
+    if (confirmAction.kind === 'list') {
+      const count = listas.find((l) => l.nombre === confirmAction.list)?.recordatorios?.length || 0;
+      return {
+        title: `Delete the list “${confirmAction.list}”?`,
+        message: count
+          ? `Its ${tasksAre(count)} deleted for good, not moved to Deleted. This cannot be undone.`
+          : 'The list has no tasks. It is removed from this group.',
+        confirmLabel: 'Delete List',
+      };
+    }
+    const deleted = confirmAction.kind === 'deleted';
+    const view = deleted ? 'Deleted' : 'Completed';
+    return {
+      title: `Empty ${view}?`,
+      message: `The ${tasksAre((deleted ? eliminados : completados).length)} removed from ${view} for good. This cannot be undone.`,
+      confirmLabel: `Empty ${view}`,
+    };
+  })();
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
@@ -708,11 +761,11 @@ export default function Recordatorios() {
               orden={orden}
               setOrden={setOrden}
               filtro={filtro}
-              handleEliminarLista={handleEliminarLista}
+              handleEliminarLista={askDeleteList}
               deletingLists={deletingLists}
               sx={{ color: 'white' }}
-              handleVaciarCompletados={handleVaciarCompletados}
-              handleVaciarEliminados={handleVaciarEliminados}
+              handleVaciarCompletados={askEmptyCompleted}
+              handleVaciarEliminados={askEmptyDeleted}
               getTaskLink={getTaskLink}
               repo={repo}
               repoConnected={repoConnected}
@@ -760,6 +813,16 @@ export default function Recordatorios() {
             drawerOpen={drawerOpen}
             setDrawerOpen={setDrawerOpen}
             setFiltro={setFiltro}
+          />
+
+          <ConfirmDialog
+            open={Boolean(confirmAction)}
+            title={confirmText?.title}
+            message={confirmText?.message}
+            confirmLabel={confirmText?.confirmLabel}
+            busy={confirmBusy}
+            onConfirm={runConfirmedAction}
+            onClose={() => setConfirmAction(null)}
           />
 
           <Dialogos

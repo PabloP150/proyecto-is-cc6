@@ -15,6 +15,11 @@ export default function BarraLateral({ drawerOpen, setDrawerOpen, setFiltro }) {
     }
     setDrawerOpen(open);
   };
+  // Picking a view closes the drawer so the tasks it shows are not left behind the backdrop.
+  const choose = (filtro) => () => {
+    setFiltro(filtro);
+    setDrawerOpen(false);
+  };
 
   return (
     <Drawer anchor="right" open={drawerOpen} onClose={toggleDrawer(false)}>
@@ -29,7 +34,7 @@ export default function BarraLateral({ drawerOpen, setDrawerOpen, setFiltro }) {
       >
         <MUIList>
           <MUIListItem disablePadding>
-            <ListItemButton onClick={() => setFiltro('today')} sx={listItemButtonStyle}>
+            <ListItemButton onClick={choose('today')} sx={listItemButtonStyle}>
               <ListItemIcon>
                 <TodayIcon sx={{ color: 'white' }} />
               </ListItemIcon>
@@ -37,7 +42,7 @@ export default function BarraLateral({ drawerOpen, setDrawerOpen, setFiltro }) {
             </ListItemButton>
           </MUIListItem>
           <MUIListItem disablePadding>
-            <ListItemButton onClick={() => setFiltro('week')} sx={listItemButtonStyle}>
+            <ListItemButton onClick={choose('week')} sx={listItemButtonStyle}>
               <ListItemIcon>
                 <DateRangeIcon sx={{ color: 'white' }} />
               </ListItemIcon>
@@ -45,7 +50,7 @@ export default function BarraLateral({ drawerOpen, setDrawerOpen, setFiltro }) {
             </ListItemButton>
           </MUIListItem>
           <MUIListItem disablePadding>
-            <ListItemButton onClick={() => setFiltro('month')} sx={listItemButtonStyle}>
+            <ListItemButton onClick={choose('month')} sx={listItemButtonStyle}>
               <ListItemIcon>
                 <EventNoteIcon sx={{ color: 'white' }} />
               </ListItemIcon>
@@ -53,7 +58,7 @@ export default function BarraLateral({ drawerOpen, setDrawerOpen, setFiltro }) {
             </ListItemButton>
           </MUIListItem>
           <MUIListItem disablePadding>
-            <ListItemButton onClick={() => setFiltro('all')} sx={listItemButtonStyle}>
+            <ListItemButton onClick={choose('all')} sx={listItemButtonStyle}>
               <ListItemIcon>
                 <AssignmentIcon sx={{ color: 'white' }} />
               </ListItemIcon>
@@ -61,7 +66,7 @@ export default function BarraLateral({ drawerOpen, setDrawerOpen, setFiltro }) {
             </ListItemButton>
           </MUIListItem>
           <MUIListItem disablePadding>
-            <ListItemButton onClick={() => setFiltro('completed')} sx={listItemButtonStyle}>
+            <ListItemButton onClick={choose('completed')} sx={listItemButtonStyle}>
               <ListItemIcon>
                 <CheckCircleIcon sx={{ color: 'white' }} />
               </ListItemIcon>
@@ -69,7 +74,7 @@ export default function BarraLateral({ drawerOpen, setDrawerOpen, setFiltro }) {
             </ListItemButton>
           </MUIListItem>
           <MUIListItem disablePadding>
-            <ListItemButton onClick={() => setFiltro('deleted')} sx={listItemButtonStyle}>
+            <ListItemButton onClick={choose('deleted')} sx={listItemButtonStyle}>
               <ListItemIcon>
                 <DeleteIcon sx={{ color: 'white' }} />
               </ListItemIcon>

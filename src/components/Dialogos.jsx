@@ -75,6 +75,12 @@ export default function Dialogos({
             fullWidth
             value={nombreLista}
             onChange={(e) => setNombreLista(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                handleCreateList();
+              }
+            }}
             {...limitProps(nombreLista, LIMITS.listName)}
             sx={{ mt: 2 }}
           />
@@ -83,7 +89,7 @@ export default function Dialogos({
           <Button variant="ghost" onClick={handleCloseLista}>
             CANCEL
           </Button>
-          <Button variant="primary" onClick={handleCreateList}>
+          <Button variant="primary" onClick={handleCreateList} disabled={!nombreLista.trim()}>
             ADD
           </Button>
         </DialogActions>

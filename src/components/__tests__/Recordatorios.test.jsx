@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, waitForElementToBeRemoved, within } from '@testing-library/react';
 import { api, ApiError } from '../../api/client';
 import { GroupContext } from '../GroupContext';
 import Recordatorios from '../Recordatorios';
@@ -399,5 +399,119 @@ describe('Recordatorios — sort order', () => {
     await sortBy('Deadline');
     expect(sortLabel('Deadline')).toBeInTheDocument();
     expect(cardOrder()).toEqual(['Tarea hecha 3', 'Tarea hecha 2', 'Tarea hecha 1']);
+  });
+});
+
+describe('Recordatorios — asking before what cannot be undone', () => {
+  const GONE = { tid: 'd1', gid: 'g1', name: 'Borrador viejo', description: '', percentage: 0, datetime: '2026-10-01T00:00' };
+
+  const mockBins = ({ deleted = [], completed = [] } = {}) => {
+    api.get.mockReset().mockImplementation((path) => {
+      if (path.startsWith('/api/tasks?gid=')) return Promise.resolve({ data: [TASK] });
+      if (path.startsWith('/api/completados/')) return Promise.resolve({ data: completed });
+      if (path.startsWith('/api/delete/')) return Promise.resolve({ data: deleted });
+      if (path.startsWith('/api/groups/')) return Promise.resolve({ members: [] });
+      return Promise.resolve({ data: [] });
+    });
+  };
+
+  // Picking a view closes the filters drawer.
+  const openView = async (name) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    fireEvent.click(await screen.findByRole('button', { name }));
+    await waitForElementToBeRemoved(() => screen.queryByRole('button', { name, hidden: true }));
+  };
+
+  const closed = () => waitForElementToBeRemoved(() => screen.queryByRole('dialog'));
+
+  beforeEach(() => {
+    localStorage.clear();
+    api.del.mockReset();
+  });
+
+  it('deleting a list says its tasks go for good; Cancel keeps it', async () => {
+    mockBins();
+    api.del.mockResolvedValue({ message: 'Lista eliminada exitosamente', branches: [] });
+    await renderTasks();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete list Trabajo' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Delete the list “Trabajo”?');
+    expect(dialog).toHaveTextContent('Its 1 task is deleted for good, not moved to Deleted. This cannot be undone.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await closed();
+    expect(api.del).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete list Trabajo' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete List' }));
+    await closed();
+    expect(api.del).toHaveBeenCalledWith('/api/tasks/list/g1/Trabajo');
+    expect(await screen.findByRole('status')).toHaveTextContent(/^List deleted$/);
+  });
+
+  it('Empty Deleted asks first, with how many tasks go', async () => {
+    mockBins({ deleted: [GONE, { ...GONE, tid: 'd2', name: 'Otra' }] });
+    api.del.mockResolvedValue({ message: 'All deleted items were cleared' });
+    await renderTasks();
+    await openView('Deleted');
+    await screen.findByText('Borrador viejo');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Empty Deleted' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Empty Deleted?');
+    expect(dialog).toHaveTextContent('The 2 tasks are removed from Deleted for good. This cannot be undone.');
+    expect(api.del).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Empty Deleted' }));
+    await closed();
+    expect(api.del).toHaveBeenCalledWith('/api/delete/g1');
+    expect(screen.queryByText('Borrador viejo')).not.toBeInTheDocument();
+  });
+
+  it('Empty Completed asks first and keeps everything on Cancel', async () => {
+    mockBins({ completed: [{ ...GONE, tid: 'c1', name: 'Hecha', percentage: 100 }] });
+    await renderTasks();
+    await openView('Completed');
+    await screen.findByText('Hecha');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Empty Completed' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('The 1 task is removed from Completed for good. This cannot be undone.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await closed();
+    expect(api.del).not.toHaveBeenCalled();
+    expect(screen.getByText('Hecha')).toBeInTheDocument();
+  });
+
+  it('an empty view is emptied without a question', async () => {
+    mockBins();
+    let answer;
+    api.del.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    await renderTasks();
+    await openView('Completed');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Empty Completed' }));
+    expect(api.del).toHaveBeenCalledWith('/api/completados/g1');
+    await act(async () => answer({ message: 'All completed items were cleared' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('Add New List: ADD waits for a name and Enter creates the list', async () => {
+    mockBins();
+    await renderTasks();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add List' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'ADD' })).toBeDisabled();
+    const name = within(dialog).getByRole('textbox', { name: 'List Name' });
+    fireEvent.change(name, { target: { value: '   ' } });
+    expect(within(dialog).getByRole('button', { name: 'ADD' })).toBeDisabled();
+
+    fireEvent.change(name, { target: { value: 'Ideas' } });
+    expect(within(dialog).getByRole('button', { name: 'ADD' })).toBeEnabled();
+    fireEvent.keyDown(name, { key: 'Enter' });
+    await closed();
+    expect(screen.getByText('Ideas')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('customLists'))).toEqual({ g1: ['Ideas'] });
   });
 });

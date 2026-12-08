@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, waitForElementToBeRemoved, within } from '@testing-library/react';
 import { api, apiFetch } from '../../api/client';
 import { GroupContext } from '../GroupContext';
 import ListaRecordatorios from '../ListaRecordatorios';
@@ -368,6 +368,18 @@ describe('Recordatorios — what happened to the GitHub branch of a task that le
 
   describe('deleting a list', () => {
     const named = (name, outcome) => ({ name, outcome, url: outcome === 'deleted' ? null : `https://github.com/acme/app/tree/${name}` });
+    // The list goes only after «Delete List» in the confirmation.
+    const startDeleteList = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete list Trabajo' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(dialog).toHaveTextContent('Delete the list “Trabajo”?');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Delete List' }));
+    };
+    // While the confirmation closes MUI hides the rest of the page from the accessibility tree.
+    const deleteList = async () => {
+      await startDeleteList();
+      await waitForElementToBeRemoved(() => screen.queryByRole('dialog'));
+    };
 
     it('summarizes its branches, links the one still on GitHub and refreshes the task links', async () => {
       const refresh = mockLinks();
@@ -377,7 +389,7 @@ describe('Recordatorios — what happened to the GitHub branch of a task that le
       });
       await renderTasks();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Delete list Trabajo' }));
+      await deleteList();
 
       const pill = await screen.findByRole('status');
       expect(pill).toHaveTextContent('List deleted. 2 branches deleted on GitHub; 1 remains (unmerged commits).');
@@ -395,7 +407,7 @@ describe('Recordatorios — what happened to the GitHub branch of a task that le
       });
       await renderTasks();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Delete list Trabajo' }));
+      await deleteList();
 
       const pill = await screen.findByRole('status');
       expect(pill).toHaveTextContent('List deleted. 1 branch deleted on GitHub; 1 unconfirmed.');
@@ -408,11 +420,11 @@ describe('Recordatorios — what happened to the GitHub branch of a task that le
       api.del.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
       await renderTasks();
 
-      const deleteList = screen.getByRole('button', { name: 'Delete list Trabajo' });
-      fireEvent.click(deleteList);
-      expect(deleteList).toBeDisabled();
-      expect(within(deleteList).getByRole('progressbar')).toBeInTheDocument();
-      fireEvent.click(deleteList);
+      const deleteButton = screen.getByRole('button', { name: 'Delete list Trabajo' });
+      await deleteList();
+      expect(deleteButton).toBeDisabled();
+      expect(within(deleteButton).getByRole('progressbar')).toBeInTheDocument();
+      fireEvent.click(deleteButton);
       // Already gone on the server: these would only answer "This task no longer exists".
       fireEvent.click(screen.getByRole('button', { name: 'complete' }));
       fireEvent.click(screen.getByRole('button', { name: 'delete' }));
@@ -435,7 +447,7 @@ describe('Recordatorios — what happened to the GitHub branch of a task that le
       api.post.mockResolvedValue({ data: { tid: 't1', status: 'completed' } });
       await renderTasks();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Delete list Trabajo' }));
+      await deleteList();
       expect(await screen.findByRole('status')).toHaveTextContent(/^Delete failed$/);
 
       expect(screen.getByRole('button', { name: 'Delete list Trabajo' })).toBeEnabled();
@@ -453,7 +465,7 @@ describe('Recordatorios — what happened to the GitHub branch of a task that le
       });
       await renderTasks();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Delete list Trabajo' }));
+      await deleteList();
       const pill = await screen.findByRole('status');
 
       fireEvent.mouseEnter(pill);
@@ -478,11 +490,13 @@ describe('Recordatorios — what happened to the GitHub branch of a task that le
     it('without hover or focus the pill still hides on its own time', async () => {
       jest.useFakeTimers();
       mockLinks();
-      api.del.mockResolvedValue({ message: 'Lista eliminada exitosamente', branches: [named('tm/c-3', 'kept_unmerged')] });
+      let answer;
+      api.del.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
       await renderTasks();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Delete list Trabajo' }));
-      await screen.findByRole('status');
+      await startDeleteList();
+      // The deletion answers: the pill's time starts now.
+      await act(async () => answer({ message: 'Lista eliminada exitosamente', branches: [named('tm/c-3', 'kept_unmerged')] }));
       act(() => jest.advanceTimersByTime(5900));
       expect(screen.getByRole('status')).toBeInTheDocument();
       act(() => jest.advanceTimersByTime(200));
@@ -498,7 +512,7 @@ describe('Recordatorios — what happened to the GitHub branch of a task that le
       api.del.mockResolvedValue(response);
       await renderTasks();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Delete list Trabajo' }));
+      await deleteList();
 
       const pill = await screen.findByRole('status');
       expect(pill).toHaveTextContent(/^List deleted$/);
@@ -511,7 +525,7 @@ describe('Recordatorios — what happened to the GitHub branch of a task that le
       api.del.mockRejectedValue(Object.assign(new Error('Base de datos ocupada'), { code: 'DB_BUSY' }));
       await renderTasks();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Delete list Trabajo' }));
+      await deleteList();
 
       const pill = await screen.findByRole('status');
       expect(pill).toHaveTextContent(/^Delete failed$/);
