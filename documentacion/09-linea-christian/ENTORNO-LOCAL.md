@@ -8,11 +8,11 @@
 
 Probado en Fedora con Podman. `local-up.sh` es solo para Linux (usa `ss`, `setsid`, `sed -i` de GNU
 y `systemctl --user`). `start.sh` del repositorio nació para macOS con Docker Desktop; desde el
-18 nov (`d529af6`) usa Podman si está instalado y responde, y solo llama a `open -a Docker` si
+18 nov (`8ed1454`) usa Podman si está instalado y responde, y solo llama a `open -a Docker` si
 existe `open`. Sigue usando `lsof` y `nc`, solo arranca SQL Server, el servicio Python del chat y
 la API (sin web, sin IA local) y no aplica migraciones nuevas.
 
-> **Actualizado el 26 nov 2026** contra `test/e2e` (`50f77da`) más los arreglos del 26 nov, todo
+> **Actualizado el 26 nov 2026** contra `test/e2e` (`bf9d4a6`) más los arreglos del 26 nov, todo
 > en `master` desde ese día. La interfaz está en inglés desde el
 > 19 nov, así que la pestaña se cita como «Vercel (monitoring)». El servidor de IA local se describe
 > en el módulo [10 · IA sobre el código](../02-arquitectura/10-ia-sobre-el-codigo.md), y los límites

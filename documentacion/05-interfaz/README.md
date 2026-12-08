@@ -9,7 +9,7 @@ flowchart LR
     C -.-> M
 ```
 
-**Idioma:** desde el 19 nov 2026 (commit `d148763`) la app está casi toda en inglés. Estas páginas siguen en español, pero citan los textos de la app tal como se ven hoy («Create branch on GitHub», «Task files»…). Los últimos textos que seguían en español («Vincular», «Desplegando…», «Pruebas», los avisos del plan en el chat…) pasaron al inglés el 7 dic 2026; las capturas son anteriores y todavía los muestran.
+**Idioma:** desde el 19 nov 2026 (commit `c9d3dbb`) la app está casi toda en inglés. Estas páginas siguen en español, pero citan los textos de la app tal como se ven hoy («Create branch on GitHub», «Task files»…). Los últimos textos que seguían en español («Vincular», «Desplegando…», «Pruebas», los avisos del plan en el chat…) pasaron al inglés el 7 dic 2026; las capturas son anteriores y todavía los muestran.
 
 ## Páginas generales
 

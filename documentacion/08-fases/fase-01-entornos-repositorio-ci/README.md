@@ -7,14 +7,14 @@
 > - **«CI inicial»:** son los scripts de pruebas locales. El repositorio de TaskMate no tiene un workflow de CI propio; el CI/CD de la Fase 4 es para el repositorio de cada grupo.
 > - **Cómo usarlo:** copiar la plantilla al `.env` de la raíz, crear el contenedor `taskmate-sql`, `./start.sh` (BD, IA y API) y `npm start` (frontend). Pasos: [Cómo reproducir](#cómo-reproducir).
 > - **Estado:** ✅ completa. Hecha antes de la calendarización (setup y limpieza del repositorio el 10–12 mar 2026) y documentada el 31 ago 2026.
-> - **PR:** [#2](https://github.com/PabloP150/proyecto-is-cc6/pull/2) (Fases 1 y 2), merge `7e1610f` en `master` (6 oct 2026).
+> - **PR:** [#2](https://github.com/PabloP150/proyecto-is-cc6/pull/2) (Fases 1 y 2), merge `0c056ed` en `master` (6 oct 2026).
 > - **Pruebas:** las cifras de esta fase son las de su cierre: solo había dos capas, API y frontend, con 155 pruebas de las que 52 fallaban (las corrigió la Fase 3). Las del cierre del proyecto (1919) están en el [estado verificado](../../01-proyecto/cierre-del-proyecto.md#estado-verificado-al-3-nov-2026).
 > - **Dónde está el detalle:** el resto de esta página es el anexo; limitaciones y pendientes en el [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
 
 **Estado:** ✅ COMPLETADO  
 **Documentación retroactiva (código completado antes de calendarización formal)**
 
-> **Nota (estado al cierre, 3 nov 2026):** el proyecto se cerró después de la Fase 4. Esta fase está completa y sus commits llegaron a `master` con el PR #2 (merge `7e1610f`, 6 oct 2026). «CI inicial» significa aquí los scripts de prueba locales (Jest, `react-scripts test`). El repositorio de TaskMate nunca tuvo un workflow de CI alojado: no hay `.github/` en su historial. La Fase 4 construyó CI/CD como **funcionalidad del producto**, para el repositorio de cada grupo. Lo que quedó sin hacer y las limitaciones conocidas están en [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
+> **Nota (estado al cierre, 3 nov 2026):** el proyecto se cerró después de la Fase 4. Esta fase está completa y sus commits llegaron a `master` con el PR #2 (merge `0c056ed`, 6 oct 2026). «CI inicial» significa aquí los scripts de prueba locales (Jest, `react-scripts test`). El repositorio de TaskMate nunca tuvo un workflow de CI alojado: no hay `.github/` en su historial. La Fase 4 construyó CI/CD como **funcionalidad del producto**, para el repositorio de cada grupo. Lo que quedó sin hacer y las limitaciones conocidas están en [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
 
 ---
 
@@ -142,7 +142,7 @@ Dónde se leen: `start.sh` y la API arrancada desde la raíz usan solo la `.env`
 - ✅ Ramas antiguas eliminadas
 - ✅ Workflow claro (feature branches → master)
 
-> **Nota (estado al cierre, 3 nov 2026):** el saneado de marzo no fue completo: `taskmate-api/node_modules` siguió versionado hasta la Fase 3, que lo sacó del índice y lo ignoró junto con `*.pem` (`9917d37`, 11 sep 2026). Al cierre quedan 4 ramas sin commits propios por delante de `master` (`feature/fase-4-cicd-github-actions`, ya fusionada, y las ramas vacías de las Fases 5, 6 y 7). Borrarlas no pierde nada; queda a decisión del responsable ([Pendientes del cierre](../../01-proyecto/cierre-del-proyecto.md#pendientes-todo)).
+> **Nota (estado al cierre, 3 nov 2026):** el saneado de marzo no fue completo: `taskmate-api/node_modules` siguió versionado hasta la Fase 3, que lo sacó del índice y lo ignoró junto con `*.pem` (`00a4c28`, 11 sep 2026). Al cierre quedan 4 ramas sin commits propios por delante de `master` (`feature/fase-4-cicd-github-actions`, ya fusionada, y las ramas vacías de las Fases 5, 6 y 7). Borrarlas no pierde nada; queda a decisión del responsable ([Pendientes del cierre](../../01-proyecto/cierre-del-proyecto.md#pendientes-todo)).
 
 ---
 
@@ -189,7 +189,7 @@ Estado al cierre del proyecto (3 nov 2026). Los elementos marcados con la fase e
 └─────────────────────────────────┘
 ```
 
-El nombre «MCP» de la carpeta `taskmate-api/mcp/` es histórico: el servidor no usa el SDK de Model Context Protocol. Gemini se retiró en marzo de 2026 (`4c7f2a6`).
+El nombre «MCP» de la carpeta `taskmate-api/mcp/` es histórico: el servidor no usa el SDK de Model Context Protocol. Gemini se retiró en marzo de 2026 (`ce0e440`).
 
 ---
 
@@ -247,15 +247,15 @@ Trabajo de setup y limpieza que describe esta fase (todos en `master`):
 | Commit | Fecha | Qué hizo |
 |--------|-------|----------|
 | `0ca7b7a` | 2024-10-23 | Workspace de npm `taskmate-api` en el `package.json` de la raíz |
-| `12ee245` | 2026-03-10 | LLM migrado a Groq, pool de conexiones, estabilidad del WebSocket; crea `start.sh` |
-| `4c7f2a6` | 2026-03-10 | Retira las dependencias de Gemini |
-| `5a9f413` | 2026-03-10 | Centraliza las URLs de la API y del WebSocket en `src/config.js` |
-| `97041c5`, `3f5271c`, `5855bb3`, `ae6bb78` | 2026-03-12 | Limpieza de archivos sin uso, documentos viejos y artefactos generados |
-| `24cf275`, `3172618` | 2026-03-12 | Arreglo del `.gitignore`; `venv` fuera de git |
-| `2c9673e` | 2026-08-31 | Documentación de las Fases 1 y 2 |
-| `8d3201b`, `fe9d87d` | 2026-10-06 | Correcciones de la documentación y del calendario |
+| `30004e4` | 2026-03-10 | LLM migrado a Groq, pool de conexiones, estabilidad del WebSocket; crea `start.sh` |
+| `ce0e440` | 2026-03-10 | Retira las dependencias de Gemini |
+| `6dcb423` | 2026-03-10 | Centraliza las URLs de la API y del WebSocket en `src/config.js` |
+| `ac74e50`, `7243a18`, `9e20c90`, `02299b5` | 2026-03-12 | Limpieza de archivos sin uso, documentos viejos y artefactos generados |
+| `35a1331`, `219355f` | 2026-03-12 | Arreglo del `.gitignore`; `venv` fuera de git |
+| `b0f94b1` | 2026-08-31 | Documentación de las Fases 1 y 2 |
+| `c1aa355`, `926cf03` | 2026-10-06 | Correcciones de la documentación y del calendario |
 
-Llegaron a `master` con el PR #2 (merge `7e1610f`, 6 oct 2026).
+Llegaron a `master` con el PR #2 (merge `0c056ed`, 6 oct 2026).
 
 ---
 

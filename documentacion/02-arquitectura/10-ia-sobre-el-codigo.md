@@ -6,7 +6,7 @@
 
 Fuente del diagrama: [fuentes/10-ia-sobre-el-codigo.mmd](fuentes/10-ia-sobre-el-codigo.mmd).
 
-Es de la línea de Christian (commits `f5c1359`, `efba978`, `7d83cdf` y `c2a6833`, 18 nov 2026) y entró por la rama `test/e2e`; está en `master` desde el 26 nov 2026.
+Es de la línea de Christian (commits `a18e7b7`, `f9a15da`, `3cc8281` y `e42f8d0`, 18 nov 2026) y entró por la rama `test/e2e`; está en `master` desde el 26 nov 2026.
 
 Las flechas del dibujo no llevan texto. Esto es lo que viaja por cada una:
 

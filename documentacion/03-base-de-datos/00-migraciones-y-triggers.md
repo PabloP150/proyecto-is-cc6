@@ -47,7 +47,7 @@ flowchart TB
 | 011 | `011_ai_reviews.sql` | Crea `AiReviews`: la revisión de PR con IA, una por commit (`UQ_AiReviews_TaskSha`), en cascada desde `Tasks` |
 
 - 009, 010 y 011 solo crean tablas e índices: no alteran tablas que ya existían ni tocan los triggers.
-- En la línea de Christian, 009 y 010 se llamaban `007_deployments.sql` y `008_task_files.sql`. Se renumeraron al unirla (merge `fea7541`, 18 nov 2026), porque `master` ya tenía 007 y 008.
+- En la línea de Christian, 009 y 010 se llamaban `007_deployments.sql` y `008_task_files.sql`. Se renumeraron al unirla (merge `27d6bbf`, 18 nov 2026), porque `master` ya tenía 007 y 008.
 
 Cada migración tiene su `.down.sql`. La de 004 no hace nada (solo reparó datos), la de 006 reinstala los triggers de la 003, la de 005 puede perder caracteres al volver a `VARCHAR`, la de 008 borra las fechas de creación, y las de 009, 010 y 011 borran sus tablas **con los datos**.
 

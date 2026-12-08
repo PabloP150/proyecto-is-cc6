@@ -140,7 +140,7 @@ sequenceDiagram
 **Ver todos** (rango del PR de la fase; sigue funcionando aunque se borre la rama):
 ```bash
 git log --oneline <merge>^1..<merge>^2
-# Fases 1 y 2: 7e1610f (PR #2) · Fase 3: 183f1cb (PR #4) · Fase 4: 56f7136 (PR #5)
+# Fases 1 y 2: 0c056ed (PR #2) · Fase 3: d6e4b20 (PR #4) · Fase 4: a01fccf (PR #5)
 ```
 
 ---

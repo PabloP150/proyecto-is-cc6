@@ -8,7 +8,7 @@
 - La BD necesita las migraciones 001–011 (un contenedor nuevo ya las trae; uno creado con una imagen anterior necesita las que le falten: §7).
 - Conectar un repositorio exige ser admin del grupo en TaskMate y tener permiso de **escritura** en él en GitHub.
 - **Opcional:** con *Pull requests* en **Read and write**, TaskMate publica en GitHub la revisión con IA de los PR de tarea. Sin ese permiso la revisión igual se guarda en TaskMate, pero no se publica ([cómo](#revisión-de-pr-con-ia-opcional)).
-- El checklist E2E (§9) pasó con GitHub real el 5–6 oct 2026 ([resultados](../08-fases/fase-03-integracion-github/README.md#e2e-con-github-real-56-oct-2026-ab2a2a0)). Usar el CI/CD: [guía de CI/CD](guia-cicd.md).
+- El checklist E2E (§9) pasó con GitHub real el 5–6 oct 2026 ([resultados](../08-fases/fase-03-integracion-github/README.md#e2e-con-github-real-56-oct-2026-0d0d7ad)). Usar el CI/CD: [guía de CI/CD](guia-cicd.md).
 
 ```mermaid
 flowchart LR
@@ -25,7 +25,7 @@ flowchart LR
     API -.->|"revisión COMMENT<br/>(Pull requests: write)"| GH
 ```
 
-> Complemento del [capítulo de la Fase 3](../08-fases/fase-03-integracion-github/README.md). Código de las Fases 3 y 4 en `master`: Fase 3 en el PR #4 (`183f1cb`) y Fase 4 en el PR #5 (`56f7136`). Desde la Fase 4 (22 oct 2026) la App pide permisos y eventos nuevos ([paso 4](#4-registrar-la-github-app)), las instalaciones existentes deben aceptarlos ([cómo](#aceptar-permisos-nuevos-en-una-instalación-existente)) y «Redirect on update» va **marcado**. La revisión de PR con IA y la lista de archivos por tarea son de la línea de Christian: están en `master` desde el 26 nov 2026 y no piden eventos nuevos. Limitaciones conocidas: [cierre de la línea de Pablo y estado](../01-proyecto/cierre-del-proyecto.md#limitaciones-conocidas).
+> Complemento del [capítulo de la Fase 3](../08-fases/fase-03-integracion-github/README.md). Código de las Fases 3 y 4 en `master`: Fase 3 en el PR #4 (`d6e4b20`) y Fase 4 en el PR #5 (`a01fccf`). Desde la Fase 4 (22 oct 2026) la App pide permisos y eventos nuevos ([paso 4](#4-registrar-la-github-app)), las instalaciones existentes deben aceptarlos ([cómo](#aceptar-permisos-nuevos-en-una-instalación-existente)) y «Redirect on update» va **marcado**. La revisión de PR con IA y la lista de archivos por tarea son de la línea de Christian: están en `master` desde el 26 nov 2026 y no piden eventos nuevos. Limitaciones conocidas: [cierre de la línea de Pablo y estado](../01-proyecto/cierre-del-proyecto.md#limitaciones-conocidas).
 
 ---
 
@@ -382,14 +382,14 @@ Señales de que todo está bien:
 
 Recomendación: instala la App **desde TaskMate** («Connect repository») para que el flujo lleve el `state` firmado. Si la instalas directamente en GitHub, en TaskMate usa «I already installed the App». Con «Redirect on update» marcado, darle acceso a otro repositorio desde GitHub también te devuelve a la selección de repositorio.
 
-**Resultado:** en verde con GitHub real el 5–6 oct 2026, salvo el paso 4, que no se probó en vivo (la línea de Pablo cerró el 3 nov 2026); lo cubren las pruebas automáticas. Aquel recorrido fue con la interfaz en español: desde el 19 nov los textos están en inglés y abajo se citan como se ven ahora. El paso 11b (revisión con IA) es de la línea de Christian. El 7 dic 2026 se probó con `taskmate-fase4-demo` (PR #1, webhooks reales reenviados a una API de prueba): la revisión se hizo y se guardó, pero como `no_permission`, porque la App de desarrollo tiene *Pull requests* en **Read**; falta ver la publicación en GitHub ([cómo se probó](../01-proyecto/cierre-del-proyecto.md#módulos-de-github-probados-con-fase4-demo-7-dic-2026)). Detalle en el [capítulo de la Fase 3](../08-fases/fase-03-integracion-github/README.md#e2e-con-github-real-56-oct-2026-ab2a2a0).
+**Resultado:** en verde con GitHub real el 5–6 oct 2026, salvo el paso 4, que no se probó en vivo (la línea de Pablo cerró el 3 nov 2026); lo cubren las pruebas automáticas. Aquel recorrido fue con la interfaz en español: desde el 19 nov los textos están en inglés y abajo se citan como se ven ahora. El paso 11b (revisión con IA) es de la línea de Christian. El 7 dic 2026 se probó con `taskmate-fase4-demo` (PR #1, webhooks reales reenviados a una API de prueba): la revisión se hizo y se guardó, pero como `no_permission`, porque la App de desarrollo tiene *Pull requests* en **Read**; falta ver la publicación en GitHub ([cómo se probó](../01-proyecto/cierre-del-proyecto.md#módulos-de-github-probados-con-fase4-demo-7-dic-2026)). Detalle en el [capítulo de la Fase 3](../08-fases/fase-03-integracion-github/README.md#e2e-con-github-real-56-oct-2026-0d0d7ad).
 
 Este checklist cubre la Fase 3. El recorrido del CI/CD (Fase 4) está en la [guía de CI/CD](guia-cicd.md) y su resultado con GitHub real en el [capítulo de la Fase 4](../08-fases/fase-04-pipeline-cicd/README.md#pruebas-e2e-con-github-real).
 
 - [ ] **1. Preparación.** Los cinco procesos arriba, smee conectado y sesión iniciada de nuevo en `http://localhost:3000`.
 - [ ] **2. Conectar.** Elige un grupo del que seas admin en el selector de grupo del navbar (o con un clic en su tarjeta en **Groups**); en **GitHub** (`/github`) pulsa **«Connect repository»**. En GitHub elige tu cuenta, **Only select repositories** → el repositorio de prueba → **Install & Authorize**.
 - [ ] **3. Seleccionar.** Vuelves a `/github` con la tarjeta «Connecting as @tu-login». Elige el repositorio y pulsa **«Link repository»** → aviso «Repository `dueño/repo` connected.» La pestaña **Repository** muestra rama por defecto, cuenta de la instalación y quién lo conectó.
-  - Desde la Fase 4 (`069da9a`) la tarjeta solo ofrece los repositorios donde tu cuenta de GitHub tiene permiso **push, maintain o admin**.
+  - Desde la Fase 4 (`dcdbd78`) la tarjeta solo ofrece los repositorios donde tu cuenta de GitHub tiene permiso **push, maintain o admin**.
   - Por qué: conectar le da al grupo el token de la App para ese repositorio (crear ramas, subir el workflow, publicar producción, hacer rollback); alguien con solo lectura no debe poder vincularlo a su propio grupo y publicar su producción.
   - Con un usuario que solo tiene lectura, el regreso termina en `code=NO_WRITABLE_REPOSITORIES` ([solución de problemas](#10-solución-de-problemas)).
 - [ ] **4. Permisos por rol (opcional; no se probó en vivo).** Con otro usuario **miembro no admin** del grupo: ve el repositorio pero no los botones para conectar o desconectar ni el interruptor «Allow AI analysis». Un usuario que no es miembro recibe 403 en cualquier ruta del grupo.

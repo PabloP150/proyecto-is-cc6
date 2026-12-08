@@ -35,9 +35,9 @@ architecture-beta
     deploy:R -- L:jh
     hook:L -- R:jh
     jh:B --> T:hub
-    hub:R -- L:jx
+    hub:B -- T:jx
     jx:B --> T:db
     smee:L --> R:hook
     gh:L --> R:smee
     vercel:L --> R:vhook
-    vhook:T --> B:hub
+    vhook:L --> R:hub

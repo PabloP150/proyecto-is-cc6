@@ -1,6 +1,6 @@
 # Guía técnica de TaskMate
 
-**En una frase:** la referencia técnica de TaskMate tal como está en el código de `master` al 26 nov 2026 (la rama `test/e2e`, `50f77da`, con los arreglos del 26 nov): arquitectura, carpetas, módulos, API, base de datos, variables, puertos, pruebas y convenciones.
+**En una frase:** la referencia técnica de TaskMate tal como está en el código de `master` al 26 nov 2026 (la rama `test/e2e`, `bf9d4a6`, con los arreglos del 26 nov): arquitectura, carpetas, módulos, API, base de datos, variables, puertos, pruebas y convenciones.
 
 ## Resumen
 - Tres procesos propios (React en `:3000`, API Express en `:9000` y el servicio Python del chat, FastAPI en `127.0.0.1:MCP_PORT`, 8001) más SQL Server 2019 en un contenedor (Docker o Podman).
@@ -8,7 +8,7 @@
 - La API es la única que habla con la BD y con GitHub. Toda la IA de TaskMate (chat y plan, analytics y recomendaciones de asignación, análisis del repositorio y propuesta de pipeline) pasa por `llm_service.py` del servicio Python y usa el **modelo local**: Gemma 4 (`gemma4:e2b-it-qat`) en Ollama (`127.0.0.1:11434`), el mismo Ollama del servidor de IA local. `scripts/local-up.sh` lo activa con `LLM_PROVIDER=ollama`.
 - Groq (`openai/gpt-oss-20b`, necesita `GROQ_API_KEY`) queda solo como **respaldo en la nube**: es el valor por defecto de `LLM_PROVIDER` en el código, para que un checkout sin Ollama siga funcionando.
 - 110 rutas REST, 3 WebSockets (`/chat`, `/insights`, `/events`) y 29 tablas (migraciones 001–011).
-- La línea de Pablo cerró el 3 nov 2026 con las Fases 1–4 (`master` quedó en `ea25733`). La de Christian siguió: monitoreo de Vercel, archivos por tarea, IA sobre el código y chat con modelo local. Todo eso se hizo en `test/e2e` y está en `master` desde el 26 nov 2026.
+- La línea de Pablo cerró el 3 nov 2026 con las Fases 1–4 (`master` quedó en `becab6f`). La de Christian siguió: monitoreo de Vercel, archivos por tarea, IA sobre el código y chat con modelo local. Todo eso se hizo en `test/e2e` y está en `master` desde el 26 nov 2026.
 - 2163 pruebas en verde (26 nov 2026). Esta guía se escribió desde el código: si algo no coincide, manda el código.
 
 **Limitaciones conocidas y TODO pendiente:** viven en un solo lugar, el [cierre de la línea de Pablo y estado](../01-proyecto/cierre-del-proyecto.md#limitaciones-conocidas). Aquí solo se mencionan.
@@ -23,10 +23,10 @@ Desde la Fase 3 el grupo conecta **su** repositorio de GitHub (GitHub App): expl
 
 | Fase | Estado | Integración en `master` |
 |---|---|---|
-| 1 · Entornos, repositorio y CI inicial | ✅ Hecha (el «CI» son scripts de prueba locales; el repo de TaskMate no tiene workflow propio) | PR #2 (`7e1610f`) |
-| 2 · Optimización del rendimiento | ✅ Hecha (las mejoras son **estimaciones, no mediciones**) | PR #2 (`7e1610f`) |
-| 3 · Integración con GitHub (GitHub App) | ✅ Hecha | PR #4 (`183f1cb`) |
-| 4 · Pipeline CI/CD gestionado desde TaskMate | ✅ Hecha (22 oct 2026) | PR #5 (`56f7136`) |
+| 1 · Entornos, repositorio y CI inicial | ✅ Hecha (el «CI» son scripts de prueba locales; el repo de TaskMate no tiene workflow propio) | PR #2 (`0c056ed`) |
+| 2 · Optimización del rendimiento | ✅ Hecha (las mejoras son **estimaciones, no mediciones**) | PR #2 (`0c056ed`) |
+| 3 · Integración con GitHub (GitHub App) | ✅ Hecha | PR #4 (`d6e4b20`) |
+| 4 · Pipeline CI/CD gestionado desde TaskMate | ✅ Hecha (22 oct 2026) | PR #5 (`a01fccf`) |
 | 5 · Testing automático por tarea | No se realizará en la línea de Pablo (cerrada el 3 nov 2026). «Generate tests», de la línea de Christian, propone pruebas pero no las ejecuta | — |
 | 6 · SonarQube | Cancelada en la etapa de plan (SonarQube Cloud, sin código) | — |
 | 7 · Algoritmo de colisión de archivos (con Christian Martínez) | No se realizará en la línea de Pablo. En la de Christian quedó pospuesta con la base hecha (`TaskFiles`, `findTasksTouchingPaths`, `GET …/overlaps`) | — |
@@ -37,7 +37,7 @@ Desde la Fase 3 el grupo conecta **su** repositorio de GitHub (GitHub App): expl
 - **Archivos por tarea:** diálogo «Task files» con los archivos del PR y las otras tareas que tocan las mismas rutas → [GitHub](../02-arquitectura/07-github.md).
 - **Monitoreo de Vercel:** pestaña «Vercel (monitoring)» y webhook firmado → [CI/CD](../02-arquitectura/08-cicd.md).
 - **IA sobre el código:** auditar la rama, generar pruebas y revisar el PR con el servidor de IA local → [IA sobre el código](../02-arquitectura/10-ia-sobre-el-codigo.md).
-- **Interfaz en inglés** desde el 19 nov 2026 (`d148763`), con el selector de grupo en la barra de navegación.
+- **Interfaz en inglés** desde el 19 nov 2026 (`c9d3dbb`), con el selector de grupo en la barra de navegación.
 
 Fechas planificadas y reales: [calendarización](../01-proyecto/calendarizacion.md) (con la [línea de Christian](../01-proyecto/calendarizacion.md#línea-de-trabajo-de-christian-martínez)) y [capítulos de las fases](../08-fases/README.md).
 
@@ -204,7 +204,7 @@ proyecto-is-cc6/
         └── requirements.txt · requirements-dev.txt · pytest.ini
 ```
 
-No existen (las mencionaban versiones anteriores de esta guía): `helpers/getConnection.js`, `middleware/analytics-access.middleware.js`, `taskmate-api/utils/`, `taskmate-api/__tests__/`, `migrations/add_percentage_to_deletetask.sql`, `create_analytics_tables.sql`, `taskmate_triggers.sql`, `taskmate_edge_trigger.sql`, `src/context/` y `src/components/github/ChatProjectSelector.jsx` (se borró el 19 nov 2026, `d148763`). Tampoco están instaladas `axios` (API) ni `google-generativeai` (Python).
+No existen (las mencionaban versiones anteriores de esta guía): `helpers/getConnection.js`, `middleware/analytics-access.middleware.js`, `taskmate-api/utils/`, `taskmate-api/__tests__/`, `migrations/add_percentage_to_deletetask.sql`, `create_analytics_tables.sql`, `taskmate_triggers.sql`, `taskmate_edge_trigger.sql`, `src/context/` y `src/components/github/ChatProjectSelector.jsx` (se borró el 19 nov 2026, `c9d3dbb`). Tampoco están instaladas `axios` (API) ni `google-generativeai` (Python).
 
 ---
 
@@ -690,28 +690,28 @@ Cómo correr cada suite y dónde vive cada prueba: [pruebas](pruebas.md).
 - **Analytics no bloqueante**: los hooks de `AnalyticsIntegration` corren después de responder y tienen `.catch()`. Lo mismo la revisión del PR y el registro de archivos que dispara el webhook: corren en segundo plano y solo registran el error.
 - **IDs**: los GUID llegan en mayúsculas de SQL Server y en minúsculas de `uuid()`; comparar con `sameId` (`src/utils/ids.js`, `middleware/groupAccess.js`).
 - **Pruebas**: cada cambio trae su prueba en la capa que toca (Jest en `taskmate-api/tests/{api,github,deploy,aiServer,middleware,db}`, React Testing Library junto al componente en `__tests__/`, pytest en `mcp/tests`). Las pruebas de BD solo contra un SQL Server desechable (`TEST_DB_*`), nunca la BD de desarrollo.
-- **Commits**: Conventional Commits en inglés (`feat(cicd): …`, `fix(db): …`). El texto que ve el usuario va en inglés desde el 19 nov 2026 (`d148763`); quedan algunos restos en español (p. ej. «Proyecto "X" creado»). La documentación sigue en español.
+- **Commits**: Conventional Commits en inglés (`feat(cicd): …`, `fix(db): …`). El texto que ve el usuario va en inglés desde el 19 nov 2026 (`c9d3dbb`); quedan algunos restos en español (p. ej. «Proyecto "X" creado»). La documentación sigue en español.
 
 ---
 
 ## 11. Estado al cierre de la línea de Pablo
 
-Estado, al 3 nov 2026, de los problemas que listaban las versiones anteriores de esta guía (marzo y septiembre de 2026), verificado contra el código de `master` (`56f7136`).
+Estado, al 3 nov 2026, de los problemas que listaban las versiones anteriores de esta guía (marzo y septiembre de 2026), verificado contra el código de `master` (`a01fccf`).
 
 | # | Problema anterior | Estado | Evidencia |
 |---|---|---|---|
-| 1 | La config de analytics no persistía | **CORREGIDO** · `12ee245` (MERGE) y `285bf14` (tabla en la migración 001) | `analytics.controller.js:488-516`; `migrations/001_schema_fixes.sql`. Se guarda, pero ningún código la lee para cambiar el comportamiento (ver limitaciones) |
-| 2 | Control de acceso de analytics desactivado | **CORREGIDO** · `12ee245`, `b56eef5`, `c3856e5` (JWT en todas las rutas), `aafc3c8` (solo líderes) | `_checkTeamAccess` → `access.model.isGroupLeader` |
-| 3 | Mock en el dashboard con grupo inválido o error de BD | **CORREGIDO** · `12ee245`, `aafc3c8` (borra `_getMockDashboardData`), `8bc0701` (ids demo fuera del frontend) | `analytics.controller.js:255-285`: 400 o 500, sin mock |
-| 4 | `JWT_SECRET` con valor de respaldo fijo | **CORREGIDO** · `12ee245`, `c1489f8` (`assertStrongJwtSecret`) | `server.js:10-30`; `helpers/tokens.js` |
-| 5 | Una conexión por consulta, sin pool | **CORREGIDO** · `12ee245`, `e47c91e`; `getConnection.js` eliminado en `349aa02` | `helpers/pool.js` |
-| 6 | AnalyticsAgent con subprocess y datos mock | **CORREGIDO** · `ddf7ca4` | Node envía `team_context` real (`analyticsContext.js`); el mock queda solo para ids demo `test-group-*` |
+| 1 | La config de analytics no persistía | **CORREGIDO** · `30004e4` (MERGE) y `444fbdf` (tabla en la migración 001) | `analytics.controller.js:488-516`; `migrations/001_schema_fixes.sql`. Se guarda, pero ningún código la lee para cambiar el comportamiento (ver limitaciones) |
+| 2 | Control de acceso de analytics desactivado | **CORREGIDO** · `30004e4`, `8401952`, `f17e45c` (JWT en todas las rutas), `fc1d78d` (solo líderes) | `_checkTeamAccess` → `access.model.isGroupLeader` |
+| 3 | Mock en el dashboard con grupo inválido o error de BD | **CORREGIDO** · `30004e4`, `fc1d78d` (borra `_getMockDashboardData`), `05bb2e5` (ids demo fuera del frontend) | `analytics.controller.js:255-285`: 400 o 500, sin mock |
+| 4 | `JWT_SECRET` con valor de respaldo fijo | **CORREGIDO** · `30004e4`, `5f38e49` (`assertStrongJwtSecret`) | `server.js:10-30`; `helpers/tokens.js` |
+| 5 | Una conexión por consulta, sin pool | **CORREGIDO** · `30004e4`, `35ce1d5`; `getConnection.js` eliminado en `5dd16d6` | `helpers/pool.js` |
+| 6 | AnalyticsAgent con subprocess y datos mock | **CORREGIDO** · `01236b9` | Node envía `team_context` real (`analyticsContext.js`); el mock queda solo para ids demo `test-group-*` |
 | 7 | El servicio Python del chat corre aparte y el chat falla sin él | **SIGUE PRESENTE** (es la arquitectura) | `start.sh` o `local-up.sh` lo arrancan; `LLMService` reconecta con backoff y el chat recibe `LLM_ERROR` en vez de colgarse; con `start.sh`, smee y el frontend se arrancan a mano |
-| 8 | `onTaskDeletion` marcaba `failed` en vez de `reassigned` | **POR DISEÑO** desde `285bf14` | Borrar = `failed` (`tasks.model.js:209`); desasignar = `reassigned`. Efecto: borrar una tarea asignada baja la tasa de éxito |
-| 9 | ProjectService sin rollback | **CORREGIDO** · `285bf14` | `ProjectService.js:245` (`withTransaction`) |
-| 10 | Tres librerías de ReactFlow | **CORREGIDO** · `12ee245` | Solo `@xyflow/react` 12 en `package.json` |
-| 11 | Fecha fija en los prompts | **CORREGIDO** · `12ee245` | `date.today()` en `orchestrator.py` y `recommendations_agent.py` |
-| 12 | Archivos de depuración sueltos | **CORREGIDO** · `dab5d29`, `97041c5`, `5855bb3` | No queda ninguno; tampoco marcadores TODO/FIXME en el código versionado |
+| 8 | `onTaskDeletion` marcaba `failed` en vez de `reassigned` | **POR DISEÑO** desde `444fbdf` | Borrar = `failed` (`tasks.model.js:209`); desasignar = `reassigned`. Efecto: borrar una tarea asignada baja la tasa de éxito |
+| 9 | ProjectService sin rollback | **CORREGIDO** · `444fbdf` | `ProjectService.js:245` (`withTransaction`) |
+| 10 | Tres librerías de ReactFlow | **CORREGIDO** · `30004e4` | Solo `@xyflow/react` 12 en `package.json` |
+| 11 | Fecha fija en los prompts | **CORREGIDO** · `30004e4` | `date.today()` en `orchestrator.py` y `recommendations_agent.py` |
+| 12 | Archivos de depuración sueltos | **CORREGIDO** · `dcb6b8e`, `ac74e50`, `9e20c90` | No queda ninguno; tampoco marcadores TODO/FIXME en el código versionado |
 | 13 | Estado en memoria (flujos de GitHub, planes pendientes, límites) | **SIGUE PRESENTE** (por diseño) | La API debe correr como una sola instancia |
 
 **Limitaciones conocidas y TODO pendiente**: configuración de analytics sin efecto, una sola instancia de la API, recomendaciones de respaldo del dashboard sin etiquetar, rutas sin UI, mocks de demo y código muerto residual, Python 3.9 sin soporte, avisos de `npm audit`, el proceso de IA recibe toda la `.env`, mejoras de la Fase 2 estimadas y Fases 5–8 no realizadas en la línea de Pablo. Las de la línea de Christian: la lista de archivos que no se guarda al fusionar el PR, la entrega de Vercel fallida que no se reintenta, Vercel sin probar con una cuenta real, AWS sin implementar y la colisión de archivos pospuesta. El 26 nov 2026 se corrigieron tres: el webhook de Vercel que podía tumbar la API, la revisión de PR fallida que bloqueaba su commit y el error de ESLint ([correcciones del 26 nov](../01-proyecto/cierre-del-proyecto.md#correcciones-del-26-nov-2026)). Todas en el **[cierre de la línea de Pablo y estado](../01-proyecto/cierre-del-proyecto.md#limitaciones-conocidas)**.

@@ -24,7 +24,8 @@ flowchart LR
 ```
 
 **Última actualización:** 26 nov 2026 — después del cierre (línea de Christian fusionada en `master`)  
-**Responsables:** Pablo Pineda (Fases 1–4) · Christian Martínez (su línea) · **Base:** el cierre describe `master` en `56f7136` (merge del PR #5, 22 oct 2026) más las [correcciones del cierre](#correcciones-del-cierre-3-nov-2026) (PR #6, `ea25733`, 5 nov); lo de [después del cierre](#después-del-cierre-línea-de-christian-hasta-el-25-nov-2026) describe `test/e2e` en `50f77da` más las [correcciones del 26 nov](#correcciones-del-26-nov-2026), fusionado en `master` el 26 nov 2026
+**Responsables:** Pablo Pineda (Fases 1–4) · Christian Martínez (su línea) · **Base:** el cierre describe `master` en `a01fccf` (merge del PR #5, 22 oct 2026) más las [correcciones del cierre](#correcciones-del-cierre-3-nov-2026) (PR #6, `becab6f`, 5 nov); lo de [después del cierre](#después-del-cierre-línea-de-christian-hasta-el-25-nov-2026) describe `test/e2e` en `bf9d4a6` más las [correcciones del 26 nov](#correcciones-del-26-nov-2026), fusionado en `master` el 26 nov 2026  
+**Hashes de commit:** son los del historial reescrito el 7 dic 2026, cuando se quitaron de todos los commits las líneas de coautor de Claude. Los PR ya fusionados en GitHub siguen mostrando los hashes anteriores.
 
 Este es el reporte único de cierre. Las **limitaciones conocidas** y los **pendientes** del proyecto, también los de la línea de Christian, viven solo aquí: los capítulos de cada fase, el [índice de la documentación](../README.md) y la [calendarización](calendarizacion.md) enlazan a esta página en lugar de repetir las listas.
 
@@ -58,25 +59,25 @@ El **3 de noviembre de 2026** Pablo Pineda cerró su línea de trabajo al termin
 
 | Fase | Qué quedó funcionando | Capítulo | Integración en `master` |
 |------|-----------------------|----------|-------------------------|
-| 1 | Monorepo de tres capas (frontend React en `:3000`, API Express en `:9000`, servicio Python del chat con FastAPI en `:8001` por defecto, configurable con `MCP_PORT`), variables de entorno con plantilla (`taskmate-api/.env.example`), scripts de desarrollo y de pruebas, Git saneado. El «CI inicial» son los scripts de pruebas (`npm test`, `test:db`, `test:performance`): el repositorio de TaskMate no tiene un workflow de CI propio | [Fase 1](../08-fases/fase-01-entornos-repositorio-ci/README.md) | [PR #2](https://github.com/PabloP150/proyecto-is-cc6/pull/2), merge `7e1610f` (6 oct 2026) |
-| 2 | 7 optimizaciones: borrados en lote, comprobación e `INSERT` en una sola sentencia (`INSERT … WHERE NOT EXISTS`, que estrecha la ventana de carrera sin cerrarla: no hay índice único ni `UPDLOCK, HOLDLOCK`), operaciones independientes en paralelo (`Promise.all`), consultas sin N+1, corrección de filas multiplicadas en `UserMetrics`, code-splitting del frontend y menos logging. Las mejoras (-71% latencia, -97.5% operaciones de BD, -65% bundle) son **estimaciones, no mediciones**: el 28 ago solo se midieron tiempos absolutos, sin medición «antes». La Fase 3 reemplazó después los borrados en lote y las inserciones en paralelo por transacciones ACID | [Fase 2](../08-fases/fase-02-optimizacion-rendimiento/README.md) | PR #2, merge `7e1610f` (6 oct 2026) |
-| 3 | GitHub dentro de TaskMate con una GitHub App: conectar el repositorio del grupo, explorador (archivos, README, commits), rama por tarea con limpieza segura, progreso automático por PR (webhooks firmados) y la IA analiza el repositorio y propone tareas. Además se corrigieron los problemas existentes: transacciones ACID y 3FN, JWT en todas las rutas, autorización por grupo, servicio Python del chat autenticado, XSS del chat y migraciones versionadas | [Fase 3](../08-fases/fase-03-integracion-github/README.md) · [Guía de la App](../07-guias/guia-github-app.md) | [PR #4](https://github.com/PabloP150/proyecto-is-cc6/pull/4), merge `183f1cb` (6 oct 2026) |
-| 4 | CI/CD del repositorio del grupo desde la pestaña CI/CD de `/github`: TaskMate (o la IA) propone el pipeline y lo sube, ejecuciones en vivo (WebSocket `/events`), logs y anotaciones, ejecutar / re-ejecutar fallidos / cancelar, staging automático y producción en GitHub Pages con aprobación del admin, rollback y notificaciones | [Fase 4](../08-fases/fase-04-pipeline-cicd/README.md) · [Guía de uso](../07-guias/guia-cicd.md) | [PR #5](https://github.com/PabloP150/proyecto-is-cc6/pull/5), merge `56f7136` (22 oct 2026) |
+| 1 | Monorepo de tres capas (frontend React en `:3000`, API Express en `:9000`, servicio Python del chat con FastAPI en `:8001` por defecto, configurable con `MCP_PORT`), variables de entorno con plantilla (`taskmate-api/.env.example`), scripts de desarrollo y de pruebas, Git saneado. El «CI inicial» son los scripts de pruebas (`npm test`, `test:db`, `test:performance`): el repositorio de TaskMate no tiene un workflow de CI propio | [Fase 1](../08-fases/fase-01-entornos-repositorio-ci/README.md) | [PR #2](https://github.com/PabloP150/proyecto-is-cc6/pull/2), merge `0c056ed` (6 oct 2026) |
+| 2 | 7 optimizaciones: borrados en lote, comprobación e `INSERT` en una sola sentencia (`INSERT … WHERE NOT EXISTS`, que estrecha la ventana de carrera sin cerrarla: no hay índice único ni `UPDLOCK, HOLDLOCK`), operaciones independientes en paralelo (`Promise.all`), consultas sin N+1, corrección de filas multiplicadas en `UserMetrics`, code-splitting del frontend y menos logging. Las mejoras (-71% latencia, -97.5% operaciones de BD, -65% bundle) son **estimaciones, no mediciones**: el 28 ago solo se midieron tiempos absolutos, sin medición «antes». La Fase 3 reemplazó después los borrados en lote y las inserciones en paralelo por transacciones ACID | [Fase 2](../08-fases/fase-02-optimizacion-rendimiento/README.md) | PR #2, merge `0c056ed` (6 oct 2026) |
+| 3 | GitHub dentro de TaskMate con una GitHub App: conectar el repositorio del grupo, explorador (archivos, README, commits), rama por tarea con limpieza segura, progreso automático por PR (webhooks firmados) y la IA analiza el repositorio y propone tareas. Además se corrigieron los problemas existentes: transacciones ACID y 3FN, JWT en todas las rutas, autorización por grupo, servicio Python del chat autenticado, XSS del chat y migraciones versionadas | [Fase 3](../08-fases/fase-03-integracion-github/README.md) · [Guía de la App](../07-guias/guia-github-app.md) | [PR #4](https://github.com/PabloP150/proyecto-is-cc6/pull/4), merge `d6e4b20` (6 oct 2026) |
+| 4 | CI/CD del repositorio del grupo desde la pestaña CI/CD de `/github`: TaskMate (o la IA) propone el pipeline y lo sube, ejecuciones en vivo (WebSocket `/events`), logs y anotaciones, ejecutar / re-ejecutar fallidos / cancelar, staging automático y producción en GitHub Pages con aprobación del admin, rollback y notificaciones | [Fase 4](../08-fases/fase-04-pipeline-cicd/README.md) · [Guía de uso](../07-guias/guia-cicd.md) | [PR #5](https://github.com/PabloP150/proyecto-is-cc6/pull/5), merge `a01fccf` (22 oct 2026) |
 
 Commits de cada PR y de lo que vino después (los rangos siguen funcionando aunque se borren las ramas):
 
 ```bash
-git log --oneline 7e1610f^1..7e1610f^2   # PR #2, Fases 1 y 2 (45 commits de refactor/cleanup)
-git log --oneline 183f1cb^1..183f1cb^2   # PR #4, Fase 3 (24 commits)
-git log --oneline 56f7136^1..56f7136^2   # PR #5, Fase 4 (18 commits)
-git log --oneline --author=Sirk02 ea25733..origin/test/e2e   # después del cierre: línea de Christian (21 commits)
+git log --oneline 0c056ed^1..0c056ed^2   # PR #2, Fases 1 y 2 (45 commits de refactor/cleanup)
+git log --oneline d6e4b20^1..d6e4b20^2   # PR #4, Fase 3 (24 commits)
+git log --oneline a01fccf^1..a01fccf^2   # PR #5, Fase 4 (18 commits)
+git log --oneline --author=Sirk02 becab6f..origin/test/e2e   # después del cierre: línea de Christian (21 commits)
 ```
 
 ---
 
 ## Inventario funcional
 
-Lo que puede hacer un usuario hoy, sacado del código el 25 nov 2026 (`test/e2e`, `50f77da`), con la prueba que cubre cada cosa. Las filas «(línea de Christian)» llegaron después del cierre y están en `master` desde el 26 nov 2026. La lista por módulo, con quién puede hacer qué y en qué pantalla, está en [funcionalidades](funcionalidades.md). «FE» son las pruebas del frontend (`src/**/__tests__`), «API» las de Jest (`taskmate-api/tests`), «BD» las de SQL Server (`taskmate-api/tests/db`) y «Python» las de pytest (`taskmate-api/mcp/tests`). La interfaz está en inglés desde el 19 nov (`d148763`): los textos se citan como se ven ahora.
+Lo que puede hacer un usuario hoy, sacado del código el 25 nov 2026 (`test/e2e`, `bf9d4a6`), con la prueba que cubre cada cosa. Las filas «(línea de Christian)» llegaron después del cierre y están en `master` desde el 26 nov 2026. La lista por módulo, con quién puede hacer qué y en qué pantalla, está en [funcionalidades](funcionalidades.md). «FE» son las pruebas del frontend (`src/**/__tests__`), «API» las de Jest (`taskmate-api/tests`), «BD» las de SQL Server (`taskmate-api/tests/db`) y «Python» las de pytest (`taskmate-api/mcp/tests`). La interfaz está en inglés desde el 19 nov (`c9d3dbb`): los textos se citan como se ven ahora.
 
 | Funcionalidad | Qué hace | Dónde | Cómo se prueba |
 |---------------|----------|-------|----------------|
@@ -116,7 +117,7 @@ Lo que puede hacer un usuario hoy, sacado del código el 25 nov 2026 (`test/e2e`
 
 ## Correcciones del cierre (3 nov 2026)
 
-La verificación del cierre encontró tres rutas con problemas. Se corrigieron en `src/App.js`, sobre `56f7136`, y ya no son limitaciones:
+La verificación del cierre encontró tres rutas con problemas. Se corrigieron en `src/App.js`, sobre `a01fccf`, y ya no son limitaciones:
 
 | Ruta | Antes | Ahora |
 |------|-------|-------|
@@ -196,9 +197,9 @@ En la línea de Pablo:
 | 7 — Algoritmo de colisión de archivos (junto con Christian Martínez) | 6 nov – 20 nov | No se realizará en la línea de Pablo. En la de Christian (punto 8) está ⏸️ pospuesta con la base hecha: la tabla `TaskFiles` (migración 010), `findTasksTouchingPaths` y `GET /api/github/tasks/:tid/overlaps` |
 | 8 — Pruebas finales | 20 nov – 27 nov | No se realizará como fase de Pablo. Las pruebas finales de la línea de Christian (punto 9, 20–27 nov) están ⏳ pendientes; la última medición es la del [26 nov](#estado-verificado-al-26-nov-2026) |
 
-La línea de Pablo tampoco implementará las funcionalidades que las fases terminadas dejaron para después: de la Fase 3, sincronizar tareas e issues (4), analytics con datos de GitHub (9), feed de actividad (10) y que la IA abra PRs (11); de la Fase 4, que la IA explique fallos del CI (7), el CI en el chip de la tarea (8), métricas DORA (11) y Dependabot (12). Dos de la Fase 3 llegaron después por la línea de Christian: la **revisión de PR con IA (8)**, con el comando `review-pr`, el webhook de PR y el botón «Review PR» (`c2a6833`), y en parte el **chat con el repositorio (7)**: el chat responde sobre el grupo con un resumen de su repositorio si hay permiso, sin leer el código fuente (`f152a9e`).
+La línea de Pablo tampoco implementará las funcionalidades que las fases terminadas dejaron para después: de la Fase 3, sincronizar tareas e issues (4), analytics con datos de GitHub (9), feed de actividad (10) y que la IA abra PRs (11); de la Fase 4, que la IA explique fallos del CI (7), el CI en el chip de la tarea (8), métricas DORA (11) y Dependabot (12). Dos de la Fase 3 llegaron después por la línea de Christian: la **revisión de PR con IA (8)**, con el comando `review-pr`, el webhook de PR y el botón «Review PR» (`e42f8d0`), y en parte el **chat con el repositorio (7)**: el chat responde sobre el grupo con un resumen de su repositorio si hay permiso, sin leer el código fuente (`b07ec31`).
 
-**Ramas:** `feature/fase-5-testing-automatico`, `feature/fase-6-sonarqube` y `feature/fase-7-colision-archivos` estaban vacías (se crearon desde `master` el 6 oct 2026, `fe9d87d`, sin commits propios) y ya se borraron; tampoco existe ya `feature/fase-4-cicd-github-actions`, fusionada con el PR #5 (comprobado el 25 nov 2026, en local y en `origin`). La Fase 8 nunca tuvo rama.
+**Ramas:** `feature/fase-5-testing-automatico`, `feature/fase-6-sonarqube` y `feature/fase-7-colision-archivos` estaban vacías (se crearon desde `master` el 6 oct 2026, `926cf03`, sin commits propios) y ya se borraron; tampoco existe ya `feature/fase-4-cicd-github-actions`, fusionada con el PR #5 (comprobado el 25 nov 2026, en local y en `origin`). La Fase 8 nunca tuvo rama.
 
 ---
 
@@ -208,25 +209,25 @@ El cierre del 3 nov aplica solo a la línea de Pablo. La línea de Christian Mar
 
 ### Qué entró
 
-En `ea25733..origin/test/e2e` hay 21 commits de Christian (usuario `Sirk02`); el resto son la documentación de Pablo del 26 nov y su merge (PR #13):
+En `becab6f..origin/test/e2e` hay 21 commits de Christian (usuario `Sirk02`); el resto son la documentación de Pablo del 26 nov y su merge (PR #13):
 
 | Fecha | Qué | Commits |
 |-------|-----|---------|
-| 9 oct | Monitoreo de despliegues de Vercel (webhook firmado, pestaña «Vercel (monitoring)», migración 009) y archivos por tarea (diálogo «Task files», migración 010) | `602b1d8`, `c0d28e2` |
-| 9 oct | Chat sobre el modelo local (Ollama) con streaming, y `scripts/local-up.sh` para Linux con Podman | `921f8ed`, `beb1e9c` |
-| 18 nov | Todo lo anterior entra en `test/e2e`; sus migraciones 007 y 008 pasan a ser la 009 y la 010 | `fea7541` |
-| 18 nov | `start.sh` usa Podman si está; carga inicial más chica y el modelo local sigue cargado | `d529af6`, `a502406` |
-| 18 nov | TaskMate llama al servidor de IA local: «Audit» (respeta el permiso de IA del grupo), «Generate tests» y la revisión de PR con IA, por webhook y con «Review PR» (migración 011) | `f5c1359`, `efba978`, `7d83cdf`, `c2a6833` |
-| 19 nov | La lista de archivos del PR pide el permiso `pull_requests:read` | `ebbedfa`, `913c71a` |
-| 19 nov | Chat como asistente del proyecto: conversa normal, responde con el contexto del grupo y solo arma un plan si se pide | `f152a9e`, `1074adc`, `ce49a94` |
-| 19 nov | Interfaz en inglés, selector de grupo en el navbar y chat que sigue a ese grupo | `d148763` |
-| 25 nov | `ALLOW_LAN_ORIGINS` (opcional) para probar la app desde otros equipos de la red local | `50f77da` |
+| 9 oct | Monitoreo de despliegues de Vercel (webhook firmado, pestaña «Vercel (monitoring)», migración 009) y archivos por tarea (diálogo «Task files», migración 010) | `c18e365`, `f3b3270` |
+| 9 oct | Chat sobre el modelo local (Ollama) con streaming, y `scripts/local-up.sh` para Linux con Podman | `accb8a7`, `a61f194` |
+| 18 nov | Todo lo anterior entra en `test/e2e`; sus migraciones 007 y 008 pasan a ser la 009 y la 010 | `27d6bbf` |
+| 18 nov | `start.sh` usa Podman si está; carga inicial más chica y el modelo local sigue cargado | `8ed1454`, `c80af51` |
+| 18 nov | TaskMate llama al servidor de IA local: «Audit» (respeta el permiso de IA del grupo), «Generate tests» y la revisión de PR con IA, por webhook y con «Review PR» (migración 011) | `a18e7b7`, `f9a15da`, `3cc8281`, `e42f8d0` |
+| 19 nov | La lista de archivos del PR pide el permiso `pull_requests:read` | `71ad25e`, `8c3f44c` |
+| 19 nov | Chat como asistente del proyecto: conversa normal, responde con el contexto del grupo y solo arma un plan si se pide | `b07ec31`, `1446da7`, `b731121` |
+| 19 nov | Interfaz en inglés, selector de grupo en el navbar y chat que sigue a ese grupo | `c9d3dbb` |
+| 25 nov | `ALLOW_LAN_ORIGINS` (opcional) para probar la app desde otros equipos de la red local | `bf9d4a6` |
 | 25 nov | Servidor de IA local: PRs #4–#8 (audit, perf, app-link, generate-tests y review-pr) fusionados en su `main` | `19ea7ef` |
 
 ### Dónde vive
 
-- **TaskMate:** en `master` desde el 26 nov 2026. Entró por `test/e2e` (`50f77da`, más la documentación y las [correcciones del 26 nov](#correcciones-del-26-nov-2026)); hasta entonces `origin/master` seguía en `ea25733` (PR #6, 5 nov), aunque el merge `fea7541` dijera «into master».
-- **Ramas de Christian en `origin`** (su contenido está en `test/e2e`): `feature/linea-christian`, `perf/app`, `feature/ai-server-link`, `feature/generate-tests`, `feature/ai-pr-review` y `feature/chat-assistant`. Los 3 últimos commits de `feature/chat-assistant` no son los mismos: entraron en `test/e2e` como `1074adc`, `ce49a94` y `d148763`.
+- **TaskMate:** en `master` desde el 26 nov 2026. Entró por `test/e2e` (`bf9d4a6`, más la documentación y las [correcciones del 26 nov](#correcciones-del-26-nov-2026)); hasta entonces `origin/master` seguía en `becab6f` (PR #6, 5 nov), aunque el merge `27d6bbf` dijera «into master».
+- **Ramas de Christian en `origin`** (su contenido está en `test/e2e`): `feature/linea-christian`, `perf/app`, `feature/ai-server-link`, `feature/generate-tests`, `feature/ai-pr-review` y `feature/chat-assistant`. Los 3 últimos commits de `feature/chat-assistant` no son los mismos: entraron en `test/e2e` como `1446da7`, `b731121` y `c9d3dbb`.
 - **Servidor de IA local:** repo privado `taskmate-ai-server` (usuario `Sirk02`), `main` en `19ea7ef`.
 
 ### Cifras al 26 nov 2026
@@ -259,7 +260,7 @@ Medido el 26 nov 2026 sobre `master`: `test/e2e` con las [correcciones del 26 no
 | Con servicios reales | No probado: el webhook con una cuenta real de Vercel ni la publicación de la revisión con una App que tenga «Pull requests: Read and write» | |
 
 Notas:
-- **Frente a `ea25733`:** API +109 pruebas, frontend +25, Python +61 y BD +8.
+- **Frente a `becab6f`:** API +109 pruebas, frontend +25, Python +61 y BD +8.
 - **Las 2087 del 25 nov:** las 117 de BD eran el conteo de las pruebas del código, no una corrida. La suite de BD de esta línea se corrió por primera vez el 26 nov, contra un SQL Server desechable: 117 + las 2 nuevas = 119, todas en verde.
 - **Sin red:** `mcp/tests/conftest.py` fija `LLM_PROVIDER=groq`, `AI_SERVER_URL` vacío y `LLM_STREAM_CHAT=1` para que un `.env` local no se meta en las pruebas. Ninguna prueba llama de verdad a Groq, Ollama, GitHub ni al servidor de IA local; dos de Python conectan a `127.0.0.1:9` para simular un servicio caído.
 - **Como en el cierre, 10 de las 1355 pruebas de la API no comprueban nada** fuera de integración.
@@ -411,15 +412,15 @@ Pablo eligió `PabloP150/taskmate-fase4-demo` (público, sitio Vite con Pages) p
   - Los nombres de tarea se recortan a 25 caracteres con «…».
   - La revisión del PR #1 se guardó como `no_permission`: la App de desarrollo tiene «Pull requests: Read», no «Read and write», así que no se publica en GitHub.
   - `taskmate-fase4-demo` tiene el pipeline subido el 7 dic con el paso «Pruebas» y el commit en español, porque se subió antes de traducirlos; cambian al volver a subirlo.
-- **Diagramas:** se regeneraron los PNG de Mermaid que cambiaron. El de arquitectura de tiempo real (`02-arquitectura/imagenes/09-tiempo-real-y-avisos.png`) lleva íconos y no se pudo redibujar: faltan los paquetes `@iconify-json/logos` y `@iconify-json/mdi` en la caché de npm. La fuente `.mmd` ya está al día.
+- **Diagramas:** se regeneraron los PNG de Mermaid que cambiaron y el de arquitectura de tiempo real (`02-arquitectura/imagenes/09-tiempo-real-y-avisos.png`), que ahora muestra el webhook de Vercel entrando al hub. Ese lleva íconos: se dibujó con `mermaid-cli` y los paquetes `@iconify-json/logos` y `@iconify-json/mdi`.
 
 ---
 
 ## Limitaciones conocidas
 
-Las del cierre se verificaron contra el código el 3 nov 2026 (archivo y línea de `master`, `56f7136`) y se revisaron otra vez el 25 nov 2026 contra `test/e2e` (`50f77da`), con las líneas actualizadas; el 26 nov se quitaron las que se corrigieron y se actualizaron las líneas de los archivos del chat. Las filas 🆕 son de lo que entró después del cierre (línea de Christian). «Según el código» marca lo que se dedujo leyendo el código y no se reprodujo. La línea de Pablo no las corregirá; cada una tiene su entrada en [Pendientes (TODO)](#pendientes-todo).
+Las del cierre se verificaron contra el código el 3 nov 2026 (archivo y línea de `master`, `a01fccf`) y se revisaron otra vez el 25 nov 2026 contra `test/e2e` (`bf9d4a6`), con las líneas actualizadas; el 26 nov se quitaron las que se corrigieron y se actualizaron las líneas de los archivos del chat. Las filas 🆕 son de lo que entró después del cierre (línea de Christian). «Según el código» marca lo que se dedujo leyendo el código y no se reprodujo. La línea de Pablo no las corregirá; cada una tiene su entrada en [Pendientes (TODO)](#pendientes-todo).
 
-Ya no están aquí las que se arreglaron: las tres rutas del cierre, el panel de analytics y el orden de las tareas (4 nov), en [Correcciones del cierre](#correcciones-del-cierre-3-nov-2026). Con la línea de Christian (`d148763`, `f152a9e`) también se resolvieron «Grupos: el grupo seleccionado no muestra sus datos» (ya no hay botón «Use»: el grupo guardado carga sus miembros y roles) y el `generate_stream` sin uso (el chat ahora responde en streaming). Las del 26 nov (el webhook de Vercel que podía tumbar la API, la revisión fallida que bloqueaba el commit, ESLint y, en el chat, volver a «sin grupo» y el plan pedido sin grupo) están en [Correcciones del 26 nov 2026](#correcciones-del-26-nov-2026), y la de las recomendaciones de respaldo de Analytics, en [Correcciones del 7 dic 2026](#correcciones-del-7-dic-2026). El título «React App» y lo que encontró la revisión del 7 dic están en [Revisión módulo por módulo del 7 dic 2026](#revisión-módulo-por-módulo-del-7-dic-2026).
+Ya no están aquí las que se arreglaron: las tres rutas del cierre, el panel de analytics y el orden de las tareas (4 nov), en [Correcciones del cierre](#correcciones-del-cierre-3-nov-2026). Con la línea de Christian (`c9d3dbb`, `b07ec31`) también se resolvieron «Grupos: el grupo seleccionado no muestra sus datos» (ya no hay botón «Use»: el grupo guardado carga sus miembros y roles) y el `generate_stream` sin uso (el chat ahora responde en streaming). Las del 26 nov (el webhook de Vercel que podía tumbar la API, la revisión fallida que bloqueaba el commit, ESLint y, en el chat, volver a «sin grupo» y el plan pedido sin grupo) están en [Correcciones del 26 nov 2026](#correcciones-del-26-nov-2026), y la de las recomendaciones de respaldo de Analytics, en [Correcciones del 7 dic 2026](#correcciones-del-7-dic-2026). El título «React App» y lo que encontró la revisión del 7 dic están en [Revisión módulo por módulo del 7 dic 2026](#revisión-módulo-por-módulo-del-7-dic-2026).
 
 ### Interfaz
 
@@ -491,8 +492,8 @@ Ya no están aquí las que se arreglaron: las tres rutas del cierre, el panel de
 | Repositorios privados en GitHub Free: CI sí, Pages no | GitHub Pages en repositorios privados exige GitHub Pro, Team o Enterprise. TaskMate responde `PAGES_UNAVAILABLE` (`pipelineService.js:118`) y el pipeline queda solo con CI. Caso real: `taskmate-fase3-demo` | Repositorio público, plan de pago u otro destino de deploy |
 | Una rama principal protegida bloquea subir el workflow | Si la rama principal solo acepta cambios por PR, TaskMate responde `BRANCH_PROTECTED` (`pipelineService.js:197`) y no intenta saltarse la regla | Abrir un PR con el archivo del workflow |
 | La aprobación de producción solo gobierna TaskMate | Quien tiene permiso de escritura en el repositorio puede lanzar el workflow con `environment: production` desde GitHub o editar el YAML | Reglas de protección en el entorno `github-pages` o en la rama principal (configuración del grupo en GitHub) |
-| Workflows de la plantilla v1 | Los repositorios que subieron el pipeline antes de `00bdf5a` siguen con el comportamiento anterior (sin cola de deploys, `always()`, reconstrucción de los dos entornos) hasta que un admin lo vuelva a subir; la pestaña CI/CD lo avisa. Caso real: `taskmate-fase3-demo` (`# taskmate-pipeline: 1`) | Volver a subir el pipeline desde la pestaña CI/CD |
-| Workflows subidos antes del 19 nov 🆕 | Desde `d148763` el workflow se genera en inglés («Deploy to production from TaskMate», «Deploy build»). Los ya subidos conservan sus nombres en español hasta que el admin vuelva a subir el pipeline; la API reconoce los dos títulos de deploy (`/^Deploy (a\|to) /`). Volver a subirlo hace un commit nuevo (visto el 7 dic en `taskmate-fase4-demo`). El paso «Pruebas» pasó a «Tests» el 7 dic sin cambiar la versión de la plantilla, así que TaskMate no lo marca como desactualizado | Volver a subir el pipeline |
+| Workflows de la plantilla v1 | Los repositorios que subieron el pipeline antes de `3a10484` siguen con el comportamiento anterior (sin cola de deploys, `always()`, reconstrucción de los dos entornos) hasta que un admin lo vuelva a subir; la pestaña CI/CD lo avisa. Caso real: `taskmate-fase3-demo` (`# taskmate-pipeline: 1`) | Volver a subir el pipeline desde la pestaña CI/CD |
+| Workflows subidos antes del 19 nov 🆕 | Desde `c9d3dbb` el workflow se genera en inglés («Deploy to production from TaskMate», «Deploy build»). Los ya subidos conservan sus nombres en español hasta que el admin vuelva a subir el pipeline; la API reconoce los dos títulos de deploy (`/^Deploy (a\|to) /`). Volver a subirlo hace un commit nuevo (visto el 7 dic en `taskmate-fase4-demo`). El paso «Pruebas» pasó a «Tests» el 7 dic sin cambiar la versión de la plantilla, así que TaskMate no lo marca como desactualizado | Volver a subir el pipeline |
 | Solo sitios estáticos y npm | Solo se despliegan sitios HTML, Vite y CRA a GitHub Pages; las APIs tienen CI pero no deploy, y `yarn`/`pnpm` se instalan con npm | Otros destinos de deploy y gestores nativos |
 | Detalles de la integración con GitHub | La creación de rama no es atómica entre GitHub y la BD (se compensa borrando el ref en la misma petición); `GitHubInstallations.account_login` solo se actualiza al instalar; las ramas huérfanas de antes de la limpieza segura no se limpian hacia atrás; cuando un webhook completa una tarea la UI no recibe aviso en vivo (`/events` solo lleva eventos de CI/CD y de Vercel), se ve al recargar | Manejar `installation_target`; panel «ramas sin tarea»; publicar la tarea completada por `/events` |
 
@@ -576,10 +577,10 @@ Lista única y priorizada, que junta los pendientes de los capítulos de las Fas
 - [ ] Avatar del bot y botón de enviar del chat.
 - [x] Etiquetar las recomendaciones de respaldo de analytics ([corregido el 7 dic 2026](#correcciones-del-7-dic-2026)).
 - [x] Regenerar los PNG de Mermaid que cambiaron el 7 dic (hecho con `mermaid-cli` el mismo día).
-- [ ] Redibujar `02-arquitectura/imagenes/09-tiempo-real-y-avisos.png` con la flecha del webhook de Vercel al hub (la fuente `.mmd` ya la tiene; hacen falta los íconos `@iconify-json/logos` y `@iconify-json/mdi`).
+- [x] Redibujar `02-arquitectura/imagenes/09-tiempo-real-y-avisos.png` con la flecha del webhook de Vercel al hub (hecho el 7 dic 2026, con los íconos `@iconify-json/logos` y `@iconify-json/mdi`).
 - [ ] Aplicar `AnalyticsConfig` o quitar sus rutas.
 - [x] Traducir los textos que quedaban en español ([7 dic 2026](#módulos-de-github-probados-con-fase4-demo-7-dic-2026)).
-- [x] Mostrar los datos del grupo ya seleccionado en `/groups` (resuelto por la línea de Christian, `d148763`).
+- [x] Mostrar los datos del grupo ya seleccionado en `/groups` (resuelto por la línea de Christian, `c9d3dbb`).
 - [x] Empezar `/tasks` con el orden «Creation Date» (la etiqueta dice «Priority» sin ordenar) ([corregido el 4 nov 2026](#orden-de-las-tareas-4-nov-2026)).
 - [x] Panel de analytics: incluir a los miembros sin rol, acotar la carga y la experiencia al grupo y usar los roles del grupo en el filtro ([corregido el 4 nov 2026](#panel-de-analytics-4-nov-2026)).
 - [ ] Restringir al admin el vaciado de completadas y papelera.
@@ -640,8 +641,8 @@ Lista única y priorizada, que junta los pendientes de los capítulos de las Fas
 - [ ] 🆕 Chat: un mínimo de tareas por proveedor y menos llamadas al modelo por mensaje.
 
 ### Pendientes de las fases que ya no aplican
-- Código muerto de la Fase 2 (`deleteAllByTid`, `deleteEdgesByNode`): ya se quitó en `2c9673e`.
-- La guía de la BD con el setup anterior (Fase 3; entonces `db-setup.md`, hoy [base-de-datos-docker.md](../07-guias/base-de-datos-docker.md)): ya se reescribió para `setup-db.sh` (`d7d2070`).
+- Código muerto de la Fase 2 (`deleteAllByTid`, `deleteEdgesByNode`): ya se quitó en `b0f94b1`.
+- La guía de la BD con el setup anterior (Fase 3; entonces `db-setup.md`, hoy [base-de-datos-docker.md](../07-guias/base-de-datos-docker.md)): ya se reescribió para `setup-db.sh` (`b2b2577`).
 - Paso 4 del checklist E2E de la Fase 3 (miembro no admin): el smoke de UI del 3 nov, con `demo-miembro`, confirmó que un miembro ve el repositorio sin «Desconectar» ni el interruptor de IA; el E2E de la Fase 4 (22 oct) probó con `e2e-miembro` los rechazos de la API a un miembro, y el 403 a quien no es miembro lo cubren las pruebas de API.
 - Archivos de cada PR para la Fase 7: ya existe la tabla `TaskFiles` (migración 010) de la línea de Christian.
 - Agregar `PabloP150/taskmate-fase4-vivo` a la instalación (Fase 4): el grupo «CI/CD en vivo» usa `taskmate-fase4-demo`; el repositorio `taskmate-fase4-vivo` nunca se configuró.
@@ -664,7 +665,7 @@ La App de desarrollo es `taskmate-dev-pablop150` (privada, cuenta PabloP150); lo
 
 | Grupo | Repositorio | Notas |
 |-------|-------------|-------|
-| «Demo CI/CD» | `taskmate-fase4-demo` | Grupo del E2E de la Fase 4. Conserva sus rastros a propósito, para mostrar un fallo y una solicitud: la rama `e2e/prueba-falla` con su ejecución fallida, ejecuciones canceladas y una solicitud de producción de `e2e-miembro` aprobada. Las ejecuciones viejas se llaman «Deploy a production desde TaskMate» porque son anteriores a `67dd910`; las del 22 oct, «Deploy a producción…»; con un workflow subido desde el 19 nov, «Deploy to production from TaskMate» |
+| «Demo CI/CD» | `taskmate-fase4-demo` | Grupo del E2E de la Fase 4. Conserva sus rastros a propósito, para mostrar un fallo y una solicitud: la rama `e2e/prueba-falla` con su ejecución fallida, ejecuciones canceladas y una solicitud de producción de `e2e-miembro` aprobada. Las ejecuciones viejas se llaman «Deploy a production desde TaskMate» porque son anteriores a `763b99a`; las del 22 oct, «Deploy a producción…»; con un workflow subido desde el 19 nov, «Deploy to production from TaskMate» |
 | «CI/CD en vivo» | `taskmate-fase4-demo` (el mismo de la demo) | Para la demostración en vivo |
 | «E-Component» | `taskmate-fase3-demo` | Grupo del E2E de la Fase 3. Su pipeline está en rojo por la prueba mal escrita del repositorio de demo (no es un defecto de TaskMate) |
 

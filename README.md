@@ -3,9 +3,9 @@
 **En una frase:** una aplicación web donde un equipo planifica su proyecto (tareas, hitos y calendario), lo arma con ayuda de una IA y trabaja con su repositorio de GitHub y su CI/CD sin salir de la app.
 
 > **Estado al 26 nov 2026**
-> - **Línea de Pablo: cerró el 3 nov 2026 con las Fases 1–4**, en `master`: PR #2 (`7e1610f`) y PR #4 (`183f1cb`) el 6 oct 2026; PR #5 (`56f7136`) el 22 oct 2026. Las Fases 5 y 8 no se realizarán; la 6 (SonarQube) se canceló en la etapa de plan, sin código; la 7 (colisión de archivos) quedó pospuesta en la línea de Christian.
+> - **Línea de Pablo: cerró el 3 nov 2026 con las Fases 1–4**, en `master`: PR #2 (`0c056ed`) y PR #4 (`d6e4b20`) el 6 oct 2026; PR #5 (`a01fccf`) el 22 oct 2026. Las Fases 5 y 8 no se realizarán; la 6 (SonarQube) se canceló en la etapa de plan, sin código; la 7 (colisión de archivos) quedó pospuesta en la línea de Christian.
 > - **La línea de Christian siguió** con sus fechas corridas: puntos 1–7 completos (servidor de IA local, comandos, monitoreo de Vercel, archivos por tarea, `audit`, generar pruebas y revisión de PR con IA), además del chat sobre el modelo local. La 8 (colisión de archivos) está pospuesta con la base hecha y la 9 (pruebas finales), pendiente. Entró por la rama `test/e2e`, que se fusionó en `master` el 26 nov 2026 → [línea de Christian](documentacion/09-linea-christian/README.md).
-> - La interfaz de la app está en inglés desde el 19 nov 2026 (`d148763`).
+> - La interfaz de la app está en inglés desde el 19 nov 2026 (`c9d3dbb`).
 > - 2163 pruebas en verde y 0 fallando, y ESLint en 0 (26 nov 2026, con los [arreglos del 26 nov](documentacion/01-proyecto/cierre-del-proyecto.md#correcciones-del-26-nov-2026), también los del chat). Las fechas planificadas de la [calendarización](documentacion/01-proyecto/calendarizacion.md) no cambian.
 > - Qué quedó, limitaciones y pendientes: [cierre de la línea de Pablo y estado](documentacion/01-proyecto/cierre-del-proyecto.md).
 

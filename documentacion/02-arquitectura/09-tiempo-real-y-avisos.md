@@ -4,8 +4,6 @@
 
 ![Arquitectura de tiempo real y avisos](imagenes/09-tiempo-real-y-avisos.png)
 
-> El dibujo es de antes del 7 dic 2026: todavía muestra el webhook de Vercel sin flecha al hub. La fuente (`fuentes/09-tiempo-real-y-avisos.mmd`) ya tiene la flecha; falta volver a dibujarlo con los íconos. La tabla de abajo es la que vale.
-
 Las flechas del dibujo no llevan texto. Esto es lo que viaja por cada una:
 
 | De → a | Qué viaja |

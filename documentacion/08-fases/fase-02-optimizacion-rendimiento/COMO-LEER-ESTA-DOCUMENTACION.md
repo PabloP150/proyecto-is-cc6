@@ -138,7 +138,7 @@ Esta carpeta contiene **6 documentos**: esta guía y 5 documentos complementario
 3. ANALISIS-DETALLADO-IMPACTO.md
 4. CODIGO-LADO-A-LADO.md
 5. RESUMEN-VISUAL.md
-6. `git show d7bf277 a04a576 a4148dd` (revisar commits)
+6. `git show 483351e f46688f e1698fd` (revisar commits)
 
 ✅ Resultado: Conocimiento completo de la Fase 2
 
@@ -202,12 +202,12 @@ Esta carpeta contiene **6 documentos**: esta guía y 5 documentos complementario
 
 ### Código que cambió (revisar con git)
 ```bash
-git show d7bf277  # Commit 3 — Optimizaciones DB principales
-git show a04a576  # Commit 4 — Más roundtrips, WebSocket cleanup
-git show a4148dd  # Commit 5 — Batch deletes, row explosion fix
-git show 2589b55  # Commit 1 — Code-splitting, API key leak
-git show 4969894  # Commit 2 — Logging removal
-git show --stat 285bf14 349aa02  # Fase 3 — transacciones que reemplazaron parte de lo anterior
+git show 483351e  # Commit 3 — Optimizaciones DB principales
+git show f46688f  # Commit 4 — Más roundtrips, WebSocket cleanup
+git show e1698fd  # Commit 5 — Batch deletes, row explosion fix
+git show d889f68  # Commit 1 — Code-splitting, API key leak
+git show 7c6e69e  # Commit 2 — Logging removal
+git show --stat 444fbdf 5dd16d6  # Fase 3 — transacciones que reemplazaron parte de lo anterior
 ```
 
 ### Tests de rendimiento
@@ -287,4 +287,4 @@ Después de leer esta documentación:
 
 **Documento generado:** 28 ago 2026 (corregido al cierre: 3 nov 2026)  
 **Ubicación:** `documentacion/08-fases/fase-02-optimizacion-rendimiento/`  
-**Commits relacionados:** `d7bf277`, `a04a576`, `a4148dd`, `2589b55`, `4969894`, `48ddea4`, `e959fc0`, `b34a0ee`, `887bfea`, `ba3f1cf`, `2531272`, `2c9673e`
+**Commits relacionados:** `483351e`, `f46688f`, `e1698fd`, `d889f68`, `7c6e69e`, `695cffa`, `670cf8b`, `a1f3f33`, `7b70f65`, `4a90557`, `2c02667`, `b0f94b1`

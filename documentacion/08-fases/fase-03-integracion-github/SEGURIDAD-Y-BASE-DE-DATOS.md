@@ -1,10 +1,10 @@
 # Fase 3 — Seguridad y base de datos
 
-**Documento complementario de [README.md](README.md)** · Escrito sobre el commit `a931a1a` (11 sep 2026); revisado el 3 nov 2026, al cierre del proyecto, contra el código de `master` en `56f7136` (merge de la Fase 4)
+**Documento complementario de [README.md](README.md)** · Escrito sobre el commit `62221ec` (11 sep 2026); revisado el 3 nov 2026, al cierre del proyecto, contra el código de `master` en `a01fccf` (merge de la Fase 4)
 
 Este documento explica **cómo** está protegida la integración con GitHub y el resto de la API, y **por qué** la base de datos quedó como quedó: qué tablas se agregaron, por qué cumplen 3FN, qué operaciones son atómicas, cómo se migra y qué riesgos quedan.
 
-> **Cambios posteriores que ya están reflejados aquí:** la limpieza segura de ramas (`ab2a2a0`, 6 oct 2026) y, de la Fase 4 (22 oct 2026), la regla de que vincular exige permiso de escritura en GitHub (`069da9a`), el regreso sin `state` de «Redirect on update» (`3837c5c`), los permisos y eventos nuevos de la App, el WebSocket `/events` (`5c06466`), la migración 007 con sus cascadas (`8473f9d`) y la corrección del *deadlock* entre completar una tarea y crear su rama (`5bbd220`). La lista completa está en [README → Cambios posteriores (Fase 4)](README.md#cambios-posteriores-fase-4); la seguridad del CI/CD, en la [sección de seguridad de la Fase 4](../fase-04-pipeline-cicd/README.md#seguridad).
+> **Cambios posteriores que ya están reflejados aquí:** la limpieza segura de ramas (`0d0d7ad`, 6 oct 2026) y, de la Fase 4 (22 oct 2026), la regla de que vincular exige permiso de escritura en GitHub (`dcdbd78`), el regreso sin `state` de «Redirect on update» (`7e1a4a5`), los permisos y eventos nuevos de la App, el WebSocket `/events` (`66b931f`), la migración 007 con sus cascadas (`8cea4c8`) y la corrección del *deadlock* entre completar una tarea y crear su rama (`c6c2009`). La lista completa está en [README → Cambios posteriores (Fase 4)](README.md#cambios-posteriores-fase-4); la seguridad del CI/CD, en la [sección de seguridad de la Fase 4](../fase-04-pipeline-cicd/README.md#seguridad).
 
 ---
 
@@ -118,7 +118,7 @@ El riesgo: la API actúa con los permisos de la App. Si confiara en el `installa
 1. **`state` firmado, con propósito y nonce de un solo uso**, ligado al `gid` y al `uid` que iniciaron el flujo (anti-CSRF y anti-replay). Expira a los 10 min.
 2. El callback vuelve a comprobar que ese usuario **sigue siendo admin** del grupo.
 3. **OAuth durante la instalación**: el `code` se canjea por un token del **usuario** y se exige que el `installation_id` esté en `GET /user/installations` de ese usuario.
-4. Los repositorios ofrecidos son los de `/user/installations/:id/repositories` (intersección de la instalación y lo que ve el usuario) donde el usuario tiene permiso **`push`, `maintain` o `admin`**; los que solo tiene con `pull` o `triage` se descartan, y si no queda ninguno el callback termina en `NO_WRITABLE_REPOSITORIES` (403). Esta regla es de la Fase 4 (`069da9a`): vincular le da al grupo el token de la App para ese repositorio (crear ramas, subir el workflow, desplegar), así que alguien con solo lectura no debe poder vincularlo a su propio grupo.
+4. Los repositorios ofrecidos son los de `/user/installations/:id/repositories` (intersección de la instalación y lo que ve el usuario) donde el usuario tiene permiso **`push`, `maintain` o `admin`**; los que solo tiene con `pull` o `triage` se descartan, y si no queda ninguno el callback termina en `NO_WRITABLE_REPOSITORIES` (403). Esta regla es de la Fase 4 (`dcdbd78`): vincular le da al grupo el token de la App para ese repositorio (crear ramas, subir el workflow, desplegar), así que alguien con solo lectura no debe poder vincularlo a su propio grupo.
 5. El token del usuario se **revoca** inmediatamente; nunca se guarda.
 6. **Nunca se vincula en el callback**, ni siquiera con un único repositorio: el `state` prueba quién *empezó* el flujo, no qué navegador lo terminó. Se crea una selección opaca de un solo uso y el vínculo exige `POST /groups/:gid/repository` con el Bearer del mismo usuario, rol de admin y un `repoId` que esté en esa selección.
 7. Los datos de la instalación se leen con el **JWT de la App** (prueba que es una instalación de esta App).
@@ -126,7 +126,7 @@ El riesgo: la API actúa con los permisos de la App. Si confiara en el `installa
 
 Además: los tokens de instalación se piden acotados al repositorio del grupo, y `findTaskByBranch` solo sigue ramas del repositorio **vinculado hoy** al grupo, así que un *merge* en un repositorio anterior no completa tareas.
 
-**Regreso sin `state` («Redirect on update», Fase 4, `3837c5c`).** Cuando el dueño cambia la instalación en github.com (da acceso a otro repositorio, acepta permisos nuevos), GitHub vuelve al callback sin `state`. Ese regreso solo se acepta si no trae `state`, trae `setup_action=update` o `install` y un `installation_id` numérico. No se canjea el `code`, no se guarda nada y la única respuesta es la redirección a `FRONTEND_URL/github?status=updated` (`installFlow.handleCallback`). Después, `GitHubPage` solo actúa si el usuario es admin del grupo seleccionado: llama a `POST /groups/:gid/install` y sigue el flujo normal protegido con `state` (pasos 1–8). Un miembro, o alguien sin grupo seleccionado, solo ve un aviso.
+**Regreso sin `state` («Redirect on update», Fase 4, `7e1a4a5`).** Cuando el dueño cambia la instalación en github.com (da acceso a otro repositorio, acepta permisos nuevos), GitHub vuelve al callback sin `state`. Ese regreso solo se acepta si no trae `state`, trae `setup_action=update` o `install` y un `installation_id` numérico. No se canjea el `code`, no se guarda nada y la única respuesta es la redirección a `FRONTEND_URL/github?status=updated` (`installFlow.handleCallback`). Después, `GitHubPage` solo actúa si el usuario es admin del grupo seleccionado: llama a `POST /groups/:gid/install` y sigue el flujo normal protegido con `state` (pasos 1–8). Un miembro, o alguien sin grupo seleccionado, solo ve un aviso.
 
 ### A.6 Webhooks: HMAC, deduplicación y orden
 
@@ -143,7 +143,7 @@ Además: los tokens de instalación se piden acotados al repositorio del grupo, 
 
 | Flujo | Datos |
 |-------|-------|
-| Análisis del repositorio (funcionalidad 2) | Nombre completo y rama por defecto; descripción (≤ 300); lenguaje; rutas del árbol (≈ 2 600 caracteres, sin `node_modules`, builds, binarios, *lockfiles*, llaves/certificados ni `.env*`); README (≤ 1 500); hasta 3 manifiestos (≤ 450 cada uno; de `package.json` solo nombre, descripción y nombres de dependencias y scripts); 10 commits (SHA corto, primera línea ≤ 120, fecha); 10 títulos de issues abiertos (≤ 120); nombres/listas/porcentajes de tareas e hitos existentes (≈ 1 500); instrucciones del usuario (≤ 500). **Nunca el contenido de archivos de código.** Patrones de secretos (llaves PEM, tokens de GitHub/AWS/Google/Slack/Stripe/Groq/OpenAI, JWT, credenciales en URLs, `clave = valor` con nombres tipo *password/token/secret* y, desde la Fase 4 (`c6c1c22`), las credenciales de cabeceras `Authorization` con esquema `Basic`/`Bearer`/`token`, dejando legibles las referencias `$VAR`) se reemplazan por `[REDACTED]` en Node **y** en Python. Los patrones no cruzan saltos de línea: «Enter password:» no redacta la línea siguiente. |
+| Análisis del repositorio (funcionalidad 2) | Nombre completo y rama por defecto; descripción (≤ 300); lenguaje; rutas del árbol (≈ 2 600 caracteres, sin `node_modules`, builds, binarios, *lockfiles*, llaves/certificados ni `.env*`); README (≤ 1 500); hasta 3 manifiestos (≤ 450 cada uno; de `package.json` solo nombre, descripción y nombres de dependencias y scripts); 10 commits (SHA corto, primera línea ≤ 120, fecha); 10 títulos de issues abiertos (≤ 120); nombres/listas/porcentajes de tareas e hitos existentes (≈ 1 500); instrucciones del usuario (≤ 500). **Nunca el contenido de archivos de código.** Patrones de secretos (llaves PEM, tokens de GitHub/AWS/Google/Slack/Stripe/Groq/OpenAI, JWT, credenciales en URLs, `clave = valor` con nombres tipo *password/token/secret* y, desde la Fase 4 (`b993ef4`), las credenciales de cabeceras `Authorization` con esquema `Basic`/`Bearer`/`token`, dejando legibles las referencias `$VAR`) se reemplazan por `[REDACTED]` en Node **y** en Python. Los patrones no cruzan saltos de línea: «Enter password:» no redacta la línea siguiente. |
 | Chat clásico («Nuevo proyecto») | Los mensajes del usuario y el historial de la conversación |
 | Recomendaciones de asignación (líderes) | Descripción/categoría de la tarea y, por miembro del grupo, nombre de usuario, carga, capacidad y experiencia **calculadas solo con la actividad de ese grupo** |
 
@@ -200,12 +200,12 @@ Detrás de un proxy inverso, `TRUST_PROXY` debe ser el número de saltos (normal
 - Explorador: `path` sin `..`, rutas absolutas, `\` ni caracteres de control (con doble decodificación contra `%2e%2e`); `ref` con las reglas de `git check-ref-format`; solo se llama al host de la API de GitHub.
 - Frontend: markdown del chat con `rehype-sanitize` después de `rehype-raw`; README con sanitize y **sin** `rehype-raw`, imágenes solo de hosts de GitHub (`referrerPolicy="no-referrer"`); build de producción sin *source maps*.
 - Contraseñas con bcrypt (coste 10); se rechazan contraseñas de más de 72 bytes (bcrypt las truncaría).
-- Higiene: `taskmate-api/node_modules` fuera de Git, `*.pem` ignorado, dependencias vulnerables actualizadas (`9917d37`).
+- Higiene: `taskmate-api/node_modules` fuera de Git, `*.pem` ignorado, dependencias vulnerables actualizadas (`00a4c28`).
 
 ### A.12 Resultado de las revisiones
 
-- **Revisión de seguridad** tras la integración: 2 hallazgos altos, 2 medios y 5 bajos; todos atendidos en `349aa02..c1489f8`.
-- **Re-verificación de seguridad:** 15 hallazgos corregidos por completo; los parciales/bajos restantes se cerraron en `a931a1a`.
+- **Revisión de seguridad** tras la integración: 2 hallazgos altos, 2 medios y 5 bajos; todos atendidos en `5dd16d6..5f38e49`.
+- **Re-verificación de seguridad:** 15 hallazgos corregidos por completo; los parciales/bajos restantes se cerraron en `62221ec`.
 - **E2E en vivo** sobre un contenedor nuevo creado con la imagen reconstruida: todos los escenarios en verde, incluidos IDOR entre grupos, ciclo de vida atómico con rollbacks forzados, texto Unicode de ida y vuelta, sucesión del admin por antigüedad, que el login de la app **no** puede ejecutar DDL, que el mismo cuerpo firmado con otro `delivery id` se trata como duplicado, y que Python rechaza secreto ausente/incorrecto y conexiones con `Origin`.
 
 ---
@@ -289,12 +289,12 @@ Pruebas específicas (`tests/db/transaction.dbtest.js`): commit, rollback por ex
 | Registrar entrega de webhook | `beginDelivery` | Verificación de duplicado + alta/reclamo con `UPDLOCK, HOLDLOCK` |
 | Migración | `runner.js`, `run-migrations.sh` | El archivo completo + su fila en `SchemaMigrations` |
 
-**Bloqueo de la rama al sacar una tarea del tablero (`5bbd220`, 22 oct 2026).** `completeTask`, `trashTask` y `deleteTasksByList` leen el vínculo de la rama con `readLinkedBranches` (`tasks.model.js`). Su primera sentencia, aparte y con un solo JOIN (a `Tasks`), bloquea las filas de `TaskBranches` de esas tareas con `UPDLOCK, HOLDLOCK, FORCESEEK (PK_TaskBranches (tid))`. Así, un `insertTaskBranch` simultáneo espera sin tener nada bloqueado y luego falla por la FK (y `createTaskBranch` borra el ref que creó). Antes, el optimizador podía tomar el bloqueo a través de `UQ_TaskBranches_Repo_Branch` y se formaba un *deadlock* entre la inserción y la cascada.
+**Bloqueo de la rama al sacar una tarea del tablero (`c6c2009`, 22 oct 2026).** `completeTask`, `trashTask` y `deleteTasksByList` leen el vínculo de la rama con `readLinkedBranches` (`tasks.model.js`). Su primera sentencia, aparte y con un solo JOIN (a `Tasks`), bloquea las filas de `TaskBranches` de esas tareas con `UPDLOCK, HOLDLOCK, FORCESEEK (PK_TaskBranches (tid))`. Así, un `insertTaskBranch` simultáneo espera sin tener nada bloqueado y luego falla por la FK (y `createTaskBranch` borra el ref que creó). Antes, el optimizador podía tomar el bloqueo a través de `UQ_TaskBranches_Repo_Branch` y se formaba un *deadlock* entre la inserción y la cascada.
 
 **Lo que no es atómico (a propósito o por imposibilidad):**
 - **Crear rama:** GitHub y SQL Server no comparten transacción. Orden: ref en GitHub → fila en BD; si la fila falla se borra solo el ref creado en esa petición; un ref existente se adopta solo si ninguna tarea lo reclama.
 - **Hooks de analytics** tras completar: se ejecutan después del commit, sin bloquear la respuesta.
-- **Limpieza de la rama en GitHub** (`ab2a2a0`): corre después del *commit* de la tarea; nunca la hace fallar ni la revierte. Si una comprobación no se completa, la rama se deja (`error`). Las rutas HTTP esperan como máximo 5 s; el webhook y la sincronización la lanzan en segundo plano.
+- **Limpieza de la rama en GitHub** (`0d0d7ad`): corre después del *commit* de la tarea; nunca la hace fallar ni la revierte. Si una comprobación no se completa, la rama se deja (`error`). Las rutas HTTP esperan como máximo 5 s; el webhook y la sincronización la lanzan en segundo plano.
 - **Revocación del token OAuth**: *best effort* (se registra el fallo, nunca el token).
 - **Repos agregados a una instalación** (webhook): se leen de la API antes de la transacción; si alguno falla se omite y se vuelve a registrar cuando un grupo lo vincule.
 
@@ -342,7 +342,7 @@ node migrations/runner.js reapply 1         # re-ejecuta 001 (p. ej. tras limpia
 
 ### B.7 Pruebas de la base de datos
 
-`npm run test:db` contra un SQL Server desechable en Docker: 8 suites / 91 pruebas al cierre de la Fase 3 (`494f9c0`, 6 oct 2026) y **9 suites / 105 pruebas** el 3 nov 2026 (la Fase 4 agregó `cicd.dbtest.js`). Cubren transacciones (ver B.3), migraciones (arriba/arriba/abajo/arriba, UNIQUE omitidas sin perder datos y agregadas al corregir, FKs compuestas, trigger, reparaciones 004/005, columnas de 005), tareas (`completeTask` concurrente, papelera, borrar lista, filas del flujo viejo), grupos (borrado en cascada, sucesión por antigüedad), proyecto (todo o nada, hitos en `x = 250·i` en una fila nueva debajo de los nodos del grupo), GitHub (cascadas, cambio de repo, ramas sensibles a mayúsculas, orden de eventos, duplicados y *replay*, entregas atascadas, purga), analytics (contexto de equipo acotado al grupo) y Unicode. Cómo levantar el contenedor: [README → Cómo Reproducir](README.md#cómo-reproducir--verificar).
+`npm run test:db` contra un SQL Server desechable en Docker: 8 suites / 91 pruebas al cierre de la Fase 3 (`4a8dce0`, 6 oct 2026) y **9 suites / 105 pruebas** el 3 nov 2026 (la Fase 4 agregó `cicd.dbtest.js`). Cubren transacciones (ver B.3), migraciones (arriba/arriba/abajo/arriba, UNIQUE omitidas sin perder datos y agregadas al corregir, FKs compuestas, trigger, reparaciones 004/005, columnas de 005), tareas (`completeTask` concurrente, papelera, borrar lista, filas del flujo viejo), grupos (borrado en cascada, sucesión por antigüedad), proyecto (todo o nada, hitos en `x = 250·i` en una fila nueva debajo de los nodos del grupo), GitHub (cascadas, cambio de repo, ramas sensibles a mayúsculas, orden de eventos, duplicados y *replay*, entregas atascadas, purga), analytics (contexto de equipo acotado al grupo) y Unicode. Cómo levantar el contenedor: [README → Cómo Reproducir](README.md#cómo-reproducir--verificar).
 
 ---
 
