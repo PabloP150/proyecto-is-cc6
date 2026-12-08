@@ -104,6 +104,7 @@ const Navbar = ({ user, onLogout }) => {
                 fontWeight: 600,
                 fontSize: '0.875rem',
                 letterSpacing: '0.5px',
+                whiteSpace: 'nowrap', // «AI Bot» used to wrap into two lines
                 background: isActiveRoute(path) 
                   ? 'rgba(59, 130, 246, 0.2)' 
                   : 'transparent',

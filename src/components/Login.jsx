@@ -205,6 +205,7 @@ function Login({ onLogin }) {
                   endAdornment={
                     <IconButton
                       onClick={() => setShowPassword(prev => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
                       edge="end"
                       sx={{ color: 'text.secondary' }}
                     >

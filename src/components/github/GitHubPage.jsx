@@ -319,7 +319,7 @@ export default function GitHubPage() {
           <Tab value="files" label="Files" id="gh-tab-files" aria-controls="gh-panel" disabled={!usable} />
           <Tab value="commits" label="Commits" id="gh-tab-commits" aria-controls="gh-panel" disabled={!usable} />
           <Tab value="cicd" label="CI/CD" id="gh-tab-cicd" aria-controls="gh-panel" disabled={!usable} />
-          <Tab value="deploys" label="Vercel (monitoring)" id="gh-tab-deploys" aria-controls="gh-panel" />
+          <Tab value="deploys" label="Vercel (monitoring)" id="gh-tab-deploys" aria-controls="gh-panel" disabled={!usable} />
         </Tabs>
         <Box role="tabpanel" id="gh-panel" aria-labelledby={`gh-tab-${tab}`}>
           {tab === 'repo' &&
