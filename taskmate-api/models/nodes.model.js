@@ -1,6 +1,7 @@
 const { execReadCommand, execWriteCommand } = require('../helpers/execQuery');
 const { useTransaction } = require('../helpers/transaction');
 const { TYPES } = require('tedious');
+const { toLocalDate } = require('../helpers/localDate');
 
 const addNode = async (nodeData, options = {}) => {
     const { nid, gid, name, description, date, completed, percentage, x_pos, y_pos } = nodeData;
@@ -11,7 +12,7 @@ const addNode = async (nodeData, options = {}) => {
         { name: 'gid', type: TYPES.UniqueIdentifier, value: gid },
         { name: 'name', type: TYPES.NVarChar, value: name },
         { name: 'description', type: TYPES.NVarChar, value: description },
-        { name: 'date', type: TYPES.Date, value: new Date(date) },
+        { name: 'date', type: TYPES.Date, value: toLocalDate(date) },
         { name: 'completed', type: TYPES.Bit, value: completed ?? false },
         { name: 'x_pos', type: TYPES.Float, value: x_pos },
         { name: 'y_pos', type: TYPES.Float, value: y_pos },
@@ -27,7 +28,7 @@ const updateNode = async (nodeData) => {
         { name: 'nid', type: TYPES.UniqueIdentifier, value: nid },
         { name: 'name', type: TYPES.NVarChar, value: name },
         { name: 'description', type: TYPES.NVarChar, value: description },
-        { name: 'date', type: TYPES.Date, value: new Date(date) },
+        { name: 'date', type: TYPES.Date, value: toLocalDate(date) },
     ];
     return execWriteCommand(query, params);
 };

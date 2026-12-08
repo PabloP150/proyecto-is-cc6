@@ -18,6 +18,7 @@ import CustomConnectionLine from './CustomConnectionLine';
 import CustomNode from './CustomNode';
 import FloatingEdge from './FloatingEdge';
 import './Flow.css';
+import { toDateInputValue } from '../../utils/dates';
 
 const NODE_TYPES = { custom: CustomNode };
 const EDGE_TYPES = { floating: FloatingEdge };
@@ -31,14 +32,6 @@ const CONNECTION_LINE_STYLE = { strokeWidth: 3, stroke: 'darkgray' };
 // switching groups fits again. maxZoom 1 keeps a lone milestone from being blown up.
 const FIT_VIEW_OPTIONS = { padding: 0.2, maxZoom: 1 };
 
-const formatDateTimeToDate = (datetime) => {
-  const date = new Date(datetime);
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
-  ].join('-');
-};
 
 const Flow = ({ handleNodeEdit, setSelectedNode }) => {
   const { selectedGroupId } = useContext(GroupContext);
@@ -157,7 +150,7 @@ const Flow = ({ handleNodeEdit, setSelectedNode }) => {
         gid: task.gid,
         name: task.name,
         description: task.description,
-        date: formatDateTimeToDate(task.datetime),
+        date: toDateInputValue(task.datetime),
         completed: 0,
         percentage: task.percentage,
         x_pos: 10,
@@ -289,25 +282,23 @@ const Flow = ({ handleNodeEdit, setSelectedNode }) => {
 
   // toggleCompletion ya declarado arriba
 
-  // ReactFlow already removed the element locally; on failure reload so the canvas matches the DB.
-  const onNodesDelete = async (event) => {
-    try {
-      await api.del(`/api/edges/source/${event[0].id}`);
-      await api.del(`/api/nodes/${event[0].id}`);
-    } catch (error) {
-      notifyError(error, 'Could not delete the milestone');
+  // ReactFlow already removed the elements locally (every selected one, not only the first); on
+  // failure reload so the canvas matches the DB. A 404 means it is already gone: deleting a
+  // milestone also deletes its connections on the server, and ReactFlow reports those too.
+  const deleteAll = async (paths, fallback) => {
+    const results = await Promise.allSettled(paths.map((path) => api.del(path)));
+    const failed = results.find((r) => r.status === 'rejected' && r.reason?.status !== 404);
+    if (failed) {
+      notifyError(failed.reason, fallback);
       refreshNodes();
     }
   };
 
-  const onEdgesDelete = async (event) => {
-    try {
-      await api.del(`/api/edges/${event[0].id}`);
-    } catch (error) {
-      notifyError(error, 'Could not delete the connection');
-      refreshNodes();
-    }
-  };
+  const onNodesDelete = (deleted) =>
+    deleteAll(deleted.map((node) => `/api/nodes/${node.id}`), 'Could not delete the milestone');
+
+  const onEdgesDelete = (deleted) =>
+    deleteAll(deleted.map((edge) => `/api/edges/${edge.id}`), 'Could not delete the connection');
 
   return (
     <div className='flow'>
