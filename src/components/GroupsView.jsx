@@ -12,6 +12,7 @@ import GroupRolesPanel from './GroupRolesPanel';
 import useGroupRoles from './hooks/useGroupRoles';
 import Button from './ui/Button';
 import Card from './ui/Card';
+import ConfirmDialog from './ui/ConfirmDialog';
 import UserRolesChips from './UserRolesChips';
 import { sameId } from '../utils/ids';
 
@@ -33,6 +34,8 @@ function GroupsView() {
   // Controla si mostramos los detalles (miembros/roles) dentro de esta vista. Persistimos en localStorage.
   const [showDetails, setShowDetails] = useState(() => localStorage.getItem('showGroupDetails') === '1');
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const {
     selectedGroupId,
     setSelectedGroupId,
@@ -185,12 +188,18 @@ function GroupsView() {
     }
     const uid = await lookupUid(newUsername);
     if (!uid) return;
+    const existing = members.find(m => sameId(m.uid, uid));
+    if (existing) {
+      notify(`${existing.username} is already a member of this group`, 'info');
+      return;
+    }
     try {
       await api.post('/api/groups/join', { uid, gid: selectedGroup.gid });
-      setMembers(prev => [...prev, { uid, username: newUsername.trim() }]);
       setOpenAddUser(false);
       setNewUsername('');
       notify('User added to the group');
+      // The server has the username as it was registered (the one typed may differ in case).
+      loadMembers(selectedGroup.gid);
     } catch (err) {
       notifyError(err, 'Could not add the user');
     }
@@ -251,7 +260,12 @@ function GroupsView() {
     }
 
     try {
-      await api.del('/api/groups/leave', { body: { uid: userId, gid: selectedGroup.gid } });
+      const outcome = await api.del('/api/groups/leave', { body: { uid: userId, gid: selectedGroup.gid } });
+      const groupName = selectedGroup.name;
+      const newAdmin = outcome?.newAdminId ? members.find(m => sameId(m.uid, outcome.newAdminId)) : null;
+      if (outcome?.result === 'deleted') notify(`Group “${groupName}” deleted`);
+      else if (newAdmin) notify(`You left “${groupName}”. ${newAdmin.username} is now the admin`);
+      else notify(`You left “${groupName}”`);
       // En cualquier caso (transferred/deleted/left), el usuario ya no pertenece al grupo
       const leftGid = selectedGroup.gid;
       if (sameId(selectedGroupId, leftGid)) {
@@ -267,6 +281,16 @@ function GroupsView() {
       cargarGrupos();
     } catch (err) {
       notifyError(err, 'Could not leave the group');
+    }
+  };
+
+  const confirmAndLeave = async () => {
+    setLeaving(true);
+    try {
+      await handleLeaveGroup();
+    } finally {
+      setLeaving(false);
+      setConfirmLeave(false);
     }
   };
 
@@ -474,7 +498,7 @@ function GroupsView() {
                             </Button>
                           )}
                           <Button variant="primary" onClick={() => setOpenAddUser(true)}>Add User</Button>
-                          <Button variant="primary" onClick={handleLeaveGroup} sx={{
+                          <Button variant="primary" onClick={() => setConfirmLeave(true)} sx={{
                             background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
                             '&:hover': {
                               background: 'linear-gradient(135deg, #f87171 0%, #ef4444 100%)',
@@ -485,7 +509,7 @@ function GroupsView() {
                           </Button>
                         </>
                       ) : (
-                        <Button variant="primary" onClick={handleLeaveGroup} sx={{
+                        <Button variant="primary" onClick={() => setConfirmLeave(true)} sx={{
                           background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
                           '&:hover': {
                             background: 'linear-gradient(135deg, #f87171 0%, #ef4444 100%)',
@@ -677,7 +701,7 @@ function GroupsView() {
                     Select a group from the sidebar to view its details and manage members, or create a new group to get started.
                   </Typography>
                   <Button variant="secondary" onClick={() => setOpenCreateGroup(true)} sx={{ mt: 1 }}>
-                    Create Your First Group
+                    {groups.length === 0 ? 'Create Your First Group' : 'Create a Group'}
                   </Button>
                 </Box>
               )}
@@ -742,6 +766,7 @@ function GroupsView() {
             fullWidth
             value={newUsername}
             onChange={(e) => setNewUsername(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddUserToGroup(); } }}
           />
         </DialogContent>
         <DialogActions sx={{ padding: 2, gap: 1 }}>
@@ -772,6 +797,7 @@ function GroupsView() {
             fullWidth
             value={usernameToDelete}
             onChange={(e) => setUsernameToDelete(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleDeleteUser(); } }}
           />
         </DialogContent>
         <DialogActions sx={{ padding: 2, gap: 1 }}>
@@ -808,6 +834,7 @@ function GroupsView() {
             fullWidth
             value={newGroupName}
             onChange={(e) => setNewGroupName(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleCreateGroup(); } }}
           />
         </DialogContent>
         <DialogActions sx={{ padding: 2, gap: 1 }}>
@@ -815,6 +842,28 @@ function GroupsView() {
           <Button variant="secondary" onClick={handleCreateGroup}>Create</Button>
         </DialogActions>
       </Dialog>
+
+      {selectedGroup && (() => {
+        const isAdmin = sameId(selectedGroup.adminId, localStorage.getItem('userId'));
+        const deletes = isAdmin && members.length === 1;
+        let message = 'You will stop being a member of this group. An admin can add you again.';
+        if (deletes) message = 'You are its only member: the group is deleted with all its tasks, milestones and roles. This cannot be undone.';
+        else if (isAdmin) message = 'You will stop being a member, and the admin role passes to the member who joined the group earliest.';
+        let confirmLabel = 'Abandon Group';
+        if (deletes) confirmLabel = 'Delete Group';
+        else if (isAdmin) confirmLabel = 'Leave Group';
+        return (
+          <ConfirmDialog
+            open={confirmLeave}
+            title={deletes ? `Delete “${selectedGroup.name}”?` : `Leave “${selectedGroup.name}”?`}
+            message={message}
+            confirmLabel={confirmLabel}
+            busy={leaving}
+            onConfirm={confirmAndLeave}
+            onClose={() => setConfirmLeave(false)}
+          />
+        );
+      })()}
 
       <Snackbar
         open={snackbar.open}

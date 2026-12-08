@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/client';
+import { sameId } from '../utils/ids';
 
 export const GroupContext = createContext();
 
@@ -41,6 +42,9 @@ export const GroupProvider = ({ children }) => {
   const [selectedGroupName, setSelectedGroupName] = useState(() => readStorage(GROUP_NAME_KEY) || '');
   const [groups, setGroups] = useState([]);
 
+  const selectedRef = useRef(selectedGroupId);
+  selectedRef.current = selectedGroupId;
+
   useEffect(() => writeStorage(GROUP_ID_KEY, selectedGroupId), [selectedGroupId]);
   useEffect(() => writeStorage(GROUP_NAME_KEY, selectedGroupName), [selectedGroupName]);
 
@@ -54,6 +58,14 @@ export const GroupProvider = ({ children }) => {
     const data = await api.get(`/api/groups/user-groups?uid=${encodeURIComponent(uid)}`, { signal });
     const list = Array.isArray(data?.groups) ? data.groups : [];
     setGroups(list);
+    // A stored group the user no longer has (deleted, left or removed) would keep every page
+    // answering "not a member" even after a reload: fall back to their first group, or none.
+    const current = selectedRef.current;
+    if (current && !list.some((group) => sameId(group.gid, current))) {
+      const first = list[0] || null;
+      setSelectedGroupId(first ? first.gid : null);
+      setSelectedGroupName(first ? first.name || '' : '');
+    }
     return list;
   }, []);
 

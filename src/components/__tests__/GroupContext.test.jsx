@@ -63,4 +63,42 @@ describe('GroupContext', () => {
     expect(list).toEqual([{ gid: 'g1', name: 'Uno' }]);
     expect(ctx.groups).toEqual([{ gid: 'g1', name: 'Uno' }]);
   });
+
+  it('a stored group the user no longer has falls back to their first group', async () => {
+    localStorage.setItem('userId', 'u-1');
+    localStorage.setItem('selectedGroupId', 'gone');
+    localStorage.setItem('selectedGroupName', 'Deleted group');
+    api.get.mockResolvedValue({ groups: [{ gid: 'g1', name: 'Uno' }, { gid: 'g2', name: 'Dos' }] });
+    renderProvider();
+
+    await act(async () => { await ctx.refreshGroups(); });
+
+    expect(screen.getByTestId('group')).toHaveTextContent('g1|Uno');
+    expect(localStorage.getItem('selectedGroupId')).toBe('g1');
+  });
+
+  it('with no groups left the stale selection is cleared', async () => {
+    localStorage.setItem('userId', 'u-1');
+    localStorage.setItem('selectedGroupId', 'gone');
+    localStorage.setItem('selectedGroupName', 'Deleted group');
+    api.get.mockResolvedValue({ groups: [] });
+    renderProvider();
+
+    await act(async () => { await ctx.refreshGroups(); });
+
+    expect(screen.getByTestId('group')).toHaveTextContent('none|');
+    expect(localStorage.getItem('selectedGroupId')).toBeNull();
+  });
+
+  it('a group the user still has stays selected (ids compared without case)', async () => {
+    localStorage.setItem('userId', 'u-1');
+    localStorage.setItem('selectedGroupId', 'abc-def');
+    localStorage.setItem('selectedGroupName', 'Mine');
+    api.get.mockResolvedValue({ groups: [{ gid: 'g1', name: 'Uno' }, { gid: 'ABC-DEF', name: 'Mine' }] });
+    renderProvider();
+
+    await act(async () => { await ctx.refreshGroups(); });
+
+    expect(screen.getByTestId('group')).toHaveTextContent('abc-def|Mine');
+  });
 });

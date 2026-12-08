@@ -30,12 +30,15 @@ const createGroupWithAdmin = async ({ gid, adminId, name }, options = {}) => use
 
 // Pure read. Admins that stopped being members are fixed once by migration 004 and can no
 // longer appear: leaveGroup/removeMemberFromGroup hand the admin role over in the same transaction.
+// Oldest membership first (the personal group made at sign-up leads), so the list and the group
+// picked at login are stable.
 const getGroupsByUserId = async (uid) => {
     const query = `
         SELECT g.gid, g.adminId, g.name
         FROM dbo.Groups g
         INNER JOIN dbo.UserGroups ug ON ug.gid = g.gid
         WHERE ug.uid = @uid
+        ORDER BY ug.joined_at, g.name, g.gid
     `;
     const params = [{ name: 'uid', type: TYPES.UniqueIdentifier, value: uid }];
     return execReadCommand(query, params);
