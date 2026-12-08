@@ -585,3 +585,17 @@ async def test_a_save_result_after_switching_applies_to_its_own_project(llm, fak
     state = agent.sessions["S"]
     assert "dog walkers" not in state["project_info"]
     assert state["conversation_history"][0] == 'Assistant: The project plan was saved to the workspace as "Dog Walker".'
+
+
+def test_plan_summary_lists_role_names_without_icon_names():
+    plan = {"recommendations": {**PLAN["recommendations"],
+                                "roles": [{"name": "Dev", "icon": "code"}, {"name": "Designer", "icon": "brush"},
+                                          {"icon": "build"}]}}
+    summary = OrchestratorAgent._summarize_plan(plan)
+    roles = summary.split("### 👥 Team Roles\n", 1)[1].split("\n", 1)[0]
+    assert roles == "**Dev**, **Designer**"
+
+
+def test_plan_summary_without_roles_says_so():
+    plan = {"recommendations": {**PLAN["recommendations"], "roles": []}}
+    assert "### 👥 Team Roles\nN/A\n" in OrchestratorAgent._summarize_plan(plan)
