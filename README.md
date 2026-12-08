@@ -50,7 +50,7 @@ Paso a paso completo, con cómo obtener cada secreto y los problemas comunes: [p
 1. **Requisitos:** Node.js 18+, Python 3.9+ y Docker Desktop (o Podman).
 2. **Clonar e instalar Node** (instala también el workspace `taskmate-api`):
    ```bash
-   git clone https://github.com/PabloP150/proyecto-is-cc6.git && cd proyecto-is-cc6
+   git clone https://github.com/PabloP150/taskmate-app.git && cd taskmate-app
    npm install
    ```
 3. **Entorno de Python** del servicio Python del chat:

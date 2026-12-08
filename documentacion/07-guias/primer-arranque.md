@@ -46,7 +46,7 @@ flowchart TD
 
 **2. Clonar e instalar Node** (la raíz instala también el workspace `taskmate-api`):
 ```bash
-git clone https://github.com/PabloP150/proyecto-is-cc6.git && cd proyecto-is-cc6
+git clone https://github.com/PabloP150/taskmate-app.git && cd taskmate-app
 npm install
 ```
 - La línea de Christian (lo más nuevo) está en `master` desde el 26 nov 2026: no hace falta cambiar de rama.
@@ -147,7 +147,7 @@ cd -
 - No arranques nada a mano: `local-up.sh` llama a `../ai-server/scripts/up.sh`, que levanta Ollama (`127.0.0.1:11434`), Postgres 17 + pgvector (`127.0.0.1:5432`, contenedor `taskmate-ai-db`, con sus migraciones) y la API del servidor de IA (`127.0.0.1:8000`, Swagger en `/docs`).
 - `up.sh` genera `AI_SERVER_SECRET` en `../ai-server/.env` (32+ caracteres; sin él el servidor no arranca) y `local-up.sh` lo copia a la `.env` de TaskMate.
 - Sin `../ai-server`, el script solo arranca Ollama (Ollama sigue siendo obligatorio, en `~/.local/ollama/bin/ollama` u `OLLAMA_BIN`): el chat funciona sin el conocimiento del proyecto, y «Audit», «Generate tests» y «Review PR» fallan porque no hay servidor en `:8000`.
-- Opcional, para que el chat conozca los documentos y el código de TaskMate: con el servidor arriba, indexa el repositorio una vez desde `../ai-server`: `./.venv/bin/python scripts/taskmate.py --project TaskMate ingest-repo ../proyecto-is-cc6`.
+- Opcional, para que el chat conozca los documentos y el código de TaskMate: con el servidor arriba, indexa el repositorio una vez desde `../ai-server`: `./.venv/bin/python scripts/taskmate.py --project TaskMate ingest-repo ../taskmate-app`.
 
 **B3. Arrancar todo:**
 ```bash

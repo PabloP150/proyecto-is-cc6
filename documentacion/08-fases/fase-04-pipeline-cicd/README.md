@@ -7,7 +7,7 @@
 > - **Cómo usarlo:** el admin configura el pipeline en la pestaña CI/CD; los miembros ven las ejecuciones y piden producción; el admin publica, aprueba o hace rollback. Paso a paso: [guía de CI/CD](../../07-guias/guia-cicd.md).
 > - **Requisito:** el repositorio conectado en la Fase 3 y la GitHub App con los permisos de esta fase ([guía de la GitHub App](../../07-guias/guia-github-app.md#4-registrar-la-github-app)).
 > - **Estado:** ✅ completa, la última fase del proyecto. Implementada el 9–22 oct 2026, con E2E con GitHub real el 22 oct.
-> - **PR:** [#5](https://github.com/PabloP150/proyecto-is-cc6/pull/5), merge `a01fccf` en `master` (22 oct 2026).
+> - **PR:** [#5](https://github.com/PabloP150/taskmate-app/pull/5), merge `a01fccf` en `master` (22 oct 2026).
 > - **Pruebas:** las cifras de este capítulo son las del **cierre de la fase** (22 oct 2026): 1914 pasando (API 1228, frontend 404, Python 177 y BD 105). Al cierre del proyecto son 1919, con 5 pruebas nuevas de rutas ([estado verificado](../../01-proyecto/cierre-del-proyecto.md#estado-verificado-al-3-nov-2026)).
 > - **Dónde está el detalle:** el resto de esta página es el anexo (arquitectura, workflow, seguridad, BD, rutas y E2E); limitaciones y pendientes en el [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
 
@@ -28,7 +28,7 @@
 | **Fechas Planificadas** | 18 sep 2026 — 9 oct 2026 |
 | **Fechas Reales** | 9 oct 2026 — 22 oct 2026 (alcance, plan y paso 1 el 9 oct, 14:40–15:28; mejoras y pasos 2–3 el 22 oct, 09:07–09:40; paso 4 (IA) a las 10:20; revisión, verificación y correcciones a las 11:03; E2E con GitHub real y documentación el 22 oct) |
 | **Estado** | ✅ Completada · última fase del proyecto (cerrado el 3 nov 2026) |
-| **Rama Git** | `feature/fase-4-cicd-github-actions` (creada desde `master` con las Fases 1–3 ya fusionadas) · PR [#5](https://github.com/PabloP150/proyecto-is-cc6/pull/5), fusionado en `master` el 22 oct 2026 a las 11:25 (merge `a01fccf`) |
+| **Rama Git** | `feature/fase-4-cicd-github-actions` (creada desde `master` con las Fases 1–3 ya fusionadas) · PR [#5](https://github.com/PabloP150/taskmate-app/pull/5), fusionado en `master` el 22 oct 2026 a las 11:25 (merge `a01fccf`) |
 | **Responsable** | Pablo Pineda |
 
 ### Documentos de esta fase

@@ -7,7 +7,7 @@
 > - **«CI inicial»:** son los scripts de pruebas locales. El repositorio de TaskMate no tiene un workflow de CI propio; el CI/CD de la Fase 4 es para el repositorio de cada grupo.
 > - **Cómo usarlo:** copiar la plantilla al `.env` de la raíz, crear el contenedor `taskmate-sql`, `./start.sh` (BD, IA y API) y `npm start` (frontend). Pasos: [Cómo reproducir](#cómo-reproducir).
 > - **Estado:** ✅ completa. Hecha antes de la calendarización (setup y limpieza del repositorio el 10–12 mar 2026) y documentada el 31 ago 2026.
-> - **PR:** [#2](https://github.com/PabloP150/proyecto-is-cc6/pull/2) (Fases 1 y 2), merge `0c056ed` en `master` (6 oct 2026).
+> - **PR:** [#2](https://github.com/PabloP150/taskmate-app/pull/2) (Fases 1 y 2), merge `0c056ed` en `master` (6 oct 2026).
 > - **Pruebas:** las cifras de esta fase son las de su cierre: solo había dos capas, API y frontend, con 155 pruebas de las que 52 fallaban (las corrigió la Fase 3). Las del cierre del proyecto (1919) están en el [estado verificado](../../01-proyecto/cierre-del-proyecto.md#estado-verificado-al-3-nov-2026).
 > - **Dónde está el detalle:** el resto de esta página es el anexo; limitaciones y pendientes en el [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
 
@@ -54,7 +54,7 @@ Establecer los fundamentos técnicos de TaskMate: estructura de monorepo, config
 ### Estructura de Monorepo
 
 ```
-proyecto-is-cc6/
+taskmate-app/
 ├── src/                          # Frontend React 18 (todas las páginas son componentes; no hay pages/)
 │   ├── App.js                    # Rutas con React.lazy (Fase 2)
 │   ├── index.js
@@ -200,7 +200,7 @@ El nombre «MCP» de la carpeta `taskmate-api/mcp/` es histórico: el servidor n
 ```bash
 # 1. Clonar repo
 git clone <repo>
-cd proyecto-is-cc6
+cd taskmate-app
 
 # 2. Instalar dependencias (la raíz instala también el workspace taskmate-api)
 npm install

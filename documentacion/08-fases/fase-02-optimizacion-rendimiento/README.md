@@ -7,7 +7,7 @@
 > - **Las mejoras son estimaciones, no mediciones:** -71 % de latencia, -97,5 % de operaciones de BD y -65 % de bundle. La única medición (28 ago 2026) toma tiempos de lecturas que la fase no cambió.
 > - **Qué cambió después:** la Fase 3 reemplazó los borrados en lote y las inserciones en paralelo por transacciones ACID.
 > - **Cómo usarlo:** no hay nada que activar: es código interno. El código exacto de cada cambio se ve con `git show <hash>` ([tabla de commits](#tabla-de-commits)).
-> - **Estado:** ✅ código completo; mejoras sin medir. **PR:** [#2](https://github.com/PabloP150/proyecto-is-cc6/pull/2) (Fases 1 y 2), merge `0c056ed` en `master` (6 oct 2026).
+> - **Estado:** ✅ código completo; mejoras sin medir. **PR:** [#2](https://github.com/PabloP150/taskmate-app/pull/2) (Fases 1 y 2), merge `0c056ed` en `master` (6 oct 2026).
 > - **Pruebas:** las cifras de esta fase son las de su cierre: API y frontend, con 155 pruebas de las que 52 fallaban (las corrigió la Fase 3). Las del cierre del proyecto (1919) están en el [estado verificado](../../01-proyecto/cierre-del-proyecto.md#estado-verificado-al-3-nov-2026).
 > - **Dónde está el detalle:** el resto de esta página y los 5 documentos de la carpeta son el anexo ([cómo leerlos](COMO-LEER-ESTA-DOCUMENTACION.md)); limitaciones y pendientes en el [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
 

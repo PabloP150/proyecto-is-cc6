@@ -41,7 +41,7 @@ Desde la Fase 3 el grupo conecta **su** repositorio de GitHub (GitHub App): expl
 
 Fechas planificadas y reales: [calendarización](../01-proyecto/calendarizacion.md) (con la [línea de Christian](../01-proyecto/calendarizacion.md#línea-de-trabajo-de-christian-martínez)) y [capítulos de las fases](../08-fases/README.md).
 
-**Monorepo** `proyecto-is-cc6` con un workspace npm, `taskmate-api`. El servidor de IA local es otro repositorio (`taskmate-ai-server`, privado) que se clona al lado, en `../ai-server`.
+**Monorepo** `taskmate-app` con un workspace npm, `taskmate-api`. El servidor de IA local es otro repositorio (`taskmate-ai-server`, privado) que se clona al lado, en `../ai-server`.
 
 ### Stack (versiones instaladas)
 | Capa | Tecnología |
@@ -132,7 +132,7 @@ Diagramas completos: [arquitectura](../02-arquitectura/00-general.md), [IA sobre
 Archivos versionados (`git ls-files`), sin `node_modules`, `taskmate-api/mcp/venv/`, `.local/` (pids y logs de `local-up.sh`, ignorada) ni los entregables PDF/DOCX sin versionar de la raíz.
 
 ```
-proyecto-is-cc6/
+taskmate-app/
 ├── package.json                  ← workspaces ["taskmate-api"]; scripts start, build, test, start:api
 ├── start.sh                      ← arranca SQL Server (Podman si responde, si no Docker), el servicio Python y la API (pensado para macOS)
 ├── scripts/
@@ -635,7 +635,7 @@ Las 009–011 solo crean tablas e índices (sin triggers ni `ALTER`), y sus `.do
 ### Primera vez
 Paso a paso, con cómo obtener cada secreto: [primer arranque](primer-arranque.md).
 ```bash
-cd proyecto-is-cc6
+cd taskmate-app
 npm install                                   # instala también el workspace taskmate-api
 cd taskmate-api/mcp && python3 -m venv venv \
   && ./venv/bin/pip install -r requirements-dev.txt && cd ../..   # incluye requirements.txt

@@ -7,7 +7,7 @@
 > - **Además:** corrigió los problemas existentes que encontró: JWT en todas las rutas, autorización por grupo, transacciones ACID y 3FN, migraciones versionadas, servidor de IA autenticado y XSS del chat.
 > - **Cómo usarlo:** registrar la App ([guía de la GitHub App](../../07-guias/guia-github-app.md)); el admin conecta el repositorio en `/github`; cada miembro crea la rama de su tarea en `/tasks`; el análisis con IA se pide en `/chat`.
 > - **Estado:** ✅ completa. Implementada el 10–11 sep 2026; E2E con GitHub real y limpieza segura de ramas el 5–6 oct 2026.
-> - **PR:** [#4](https://github.com/PabloP150/proyecto-is-cc6/pull/4), merge `d6e4b20` en `master` (6 oct 2026).
+> - **PR:** [#4](https://github.com/PabloP150/taskmate-app/pull/4), merge `d6e4b20` en `master` (6 oct 2026).
 > - **Pruebas:** las cifras de este capítulo son las del **cierre de la fase** (6 oct 2026): 1353 pasando y 0 fallando (API 846, frontend 310, BD 91 y Python 106). Las del cierre del proyecto (1919) están en el [estado verificado](../../01-proyecto/cierre-del-proyecto.md#estado-verificado-al-3-nov-2026).
 > - **Dónde está el detalle:** el resto de esta página es el anexo; seguridad y diseño de la BD en [SEGURIDAD-Y-BASE-DE-DATOS.md](SEGURIDAD-Y-BASE-DE-DATOS.md); lo que cambió la Fase 4 en [Cambios posteriores](#cambios-posteriores-fase-4); limitaciones y pendientes en el [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
 
