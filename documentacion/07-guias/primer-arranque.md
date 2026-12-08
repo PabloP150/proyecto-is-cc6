@@ -196,7 +196,7 @@ En orden, `local-up.sh`:
 | Con `LLM_PROVIDER=ollama`, el chat responde «The AI assistant is temporarily unavailable. Please try again in a moment.» | Ver `.local/logs/mcp.log` (o `/tmp/taskmate-mcp.log`). Si dice «The local model … is not installed (ollama pull …)»: `~/.local/ollama/bin/ollama pull <modelo>` con el `OLLAMA_MODEL` de la `.env`. Si dice «Could not reach the local model (is Ollama running?)»: arrancar Ollama (`../ai-server/scripts/up.sh`) |
 | «Audit», «Generate tests» o «Review PR» fallan | 503 `AI_SERVER_DISABLED`: falta `AI_SERVER_URL`. 502 `AI_SERVER_UNAVAILABLE`: el servidor de IA local no corre (`../ai-server/scripts/up.sh`). 502 `AI_SERVER_AUTH`: `AI_SERVER_SECRET` distinto en las dos `.env` (volver a correr `local-up.sh` lo copia) |
 | Errores CORS o el chat no conecta | Abrir `http://localhost:3000` (no `127.0.0.1`), o poner ese origen exacto en `FRONTEND_URL`. Desde otro equipo de la red: `ALLOW_LAN_ORIGINS=true` y reiniciar la API |
-| Una pestaña nueva pide iniciar sesión otra vez | Es por diseño: cada pestaña nueva empieza sin sesión |
+| Al abrir el navegador pide iniciar sesión otra vez | Es por diseño: un navegador recién abierto empieza sin sesión. Las pestañas de un navegador abierto comparten la sesión; si una nueva la pide, revisar que el navegador acepte cookies de `localhost` |
 
 Más casos: [guía de la GitHub App, §10](guia-github-app.md#10-solución-de-problemas) y [SQL Server en Docker](base-de-datos-docker.md).
 

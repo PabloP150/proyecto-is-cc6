@@ -149,6 +149,31 @@ async def test_dates_are_clamped(llm):
     assert dates == [TODAY, "2028-09-10", TODAY]
 
 
+async def test_an_existing_milestone_copied_with_its_listed_date_gets_its_name_back(llm):
+    # The prompt lists existing milestones as "MVP (2026-08-01, completed)"; a local model copied
+    # "Beta (2026-12-18)" whole as the name, so the group would get a second, renamed milestone.
+    llm["outputs"] = [{
+        "milestones": [{"key": "m1", "name": "MVP (2026-08-01, completed)", "target_date": "2026-10-01"},
+                       {"key": "m2", "name": "Release (2026-10-20)", "target_date": "2026-10-20"}],
+        "tasks": [{"name": "Docs", "due_date": "2026-09-20", "milestone_key": "m1"}],
+    }]
+    plan = await analyze()
+    assert [m["name"] for m in plan["milestones"]] == ["MVP", "Release (2026-10-20)"]
+    prompt = llm["calls"][0]["messages"][-1]["content"]
+    assert "MVP (2026-08-01, completed)" in prompt
+
+
+async def test_a_task_is_never_due_after_its_milestone(llm):
+    llm["outputs"] = [{
+        "milestones": [{"key": "m1", "name": "Alpha", "target_date": "2026-10-15"}],
+        "tasks": [{"name": "Late", "due_date": "2026-10-16", "milestone_key": "m1"},
+                  {"name": "Early", "due_date": "2026-10-10", "milestone_key": "m1"},
+                  {"name": "Loose", "due_date": "2026-11-20"}],
+    }]
+    plan = await analyze()
+    assert [task["due_date"] for task in plan["tasks"]] == ["2026-10-15", "2026-10-10", "2026-11-20"]
+
+
 async def test_bad_milestone_key_becomes_null(llm):
     llm["outputs"] = [{
         "milestones": [{"key": "m1", "name": "Uno", "target_date": "2026-10-01"}],

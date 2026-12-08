@@ -15,7 +15,7 @@ architecture-beta
     junction jh in api
     service hook(mdi:api)[webhook Handler] in api
     junction jx in api
-    service vhook(mdi:webhook)[webhook Vercel no pasa por el hub] in api
+    service vhook(mdi:webhook)[webhook Vercel] in api
 
     group docker(logos:docker-icon)[Contenedor]
     service db(mdi:database)[SQL Server 2019 en Docker o Podman] in docker
@@ -40,3 +40,4 @@ architecture-beta
     smee:L --> R:hook
     gh:L --> R:smee
     vercel:L --> R:vhook
+    vhook:T --> B:hub

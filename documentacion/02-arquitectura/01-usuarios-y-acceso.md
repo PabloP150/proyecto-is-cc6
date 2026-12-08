@@ -11,7 +11,7 @@ Las flechas del dibujo no llevan texto. Esto es lo que viaja por cada una:
 | Login y Register → authLimiter | `POST /api/users` (registro) y `POST /api/users/login`, sin token |
 | authLimiter → Rutas `/api/users` | La petición pasa si la IP lleva menos de 10 intentos en 15 min; si no, responde 429 |
 | Rutas `/api/users` → SQL Server | Registro: crea usuario, grupo personal y membresía en una transacción. Login: lee el hash de la contraseña |
-| App y cliente HTTP → localStorage y sessionStorage | Guarda y lee `user`, `token` y `userId`; marca la pestaña con `sessionStarted` |
+| App y cliente HTTP → localStorage, sessionStorage y la cookie `taskmate_session` | Guarda y lee `user`, `token` y `userId`; la cookie de sesión del navegador (y `sessionStarted` en la pestaña) distingue un navegador recién abierto de otra pestaña |
 | App y cliente HTTP → requireAuth | Cada llamada lleva `Authorization: Bearer <JWT>`. Justo después del login se pide la lista de grupos del usuario (`GET /api/groups/user-groups`) |
 | requireAuth → Resto de la API | Solo deja pasar un JWT de acceso válido; si no, 401 |
 | Resto de la API → SQL Server | Las consultas de cada módulo |

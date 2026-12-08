@@ -166,7 +166,7 @@ Un miembro sin rol de líder ve «Team leaders only» en `/analytics`.
 
 - El servidor manda los eventos del grupo a todos sus miembros. Qué aviso se muestra lo decide el navegador (`CicdNotifications.jsx`).
 - `Origin` permitido = el de `FRONTEND_URL`. Con `ALLOW_LAN_ORIGINS=true` (solo desarrollo) también se aceptan orígenes `http` de IPv4 privadas, para abrir la app desde otro equipo de la red.
-- Los despliegues de Vercel no llegan por `/events`: la pestaña se refresca con «Refresh».
+- Los despliegues de Vercel llegan por `/events` (`vercel_deployment`) a todos los miembros del grupo; «Refresh» sigue disponible.
 
 ## 10 · IA sobre el código · [módulo](10-ia-sobre-el-codigo.md)
 

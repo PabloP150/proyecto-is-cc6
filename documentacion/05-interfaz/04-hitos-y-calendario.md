@@ -10,6 +10,7 @@
 
 - Barra de arriba: nombre, descripción, fecha y el botón para crear. El botón dice qué falta: «Select a group first», «Name required» o «Date required»; con todo listo dice «Add Milestone».
 - «Import Task»: lista las tareas del grupo que todavía no son hito.
+- Un hito nuevo o importado aparece en el primer lugar libre de la parte visible del lienzo, sin tapar a otro.
 - Lienzo: cada tarjeta muestra nombre, descripción, «Deadline», «Progress: N %» y el botón «Edit». Con 100 % se pone verde y dice «✓ Completed».
 - Cada flecha lleva una etiqueta, «Prerequisite» o «Progressor». Un clic la cambia.
 - Abajo a la izquierda: acercar, alejar, ajustar a la vista y bloquear el lienzo.
@@ -35,7 +36,7 @@
 Cómo se hace cada acción en el lienzo:
 - **Conectar:** arrastrar desde uno de los 4 puntos del borde de una tarjeta y soltar sobre otra. La flecha apunta al hito donde se suelta.
 - **Mover:** arrastrar la tarjeta. La posición se guarda al soltarla.
-- **Fijar el %:** escribir un número de 0 a 100 en «Progress» y salir del campo. Otro valor vuelve al anterior.
+- **Fijar el %:** escribir un número de 0 a 100 en «Progress» y salir del campo. Otro valor vuelve al anterior. Si el hito es una tarea importada, la tarea toma el mismo %; y si se edita el % de la tarea en «Tasks», el hito lo sigue.
 - **Editar:** botón «Edit» → ventana «Edit Milestone» con nombre, descripción y fecha → «Save».
 - **Borrar:** clic en la tarjeta o en la flecha y tecla Backspace.
 

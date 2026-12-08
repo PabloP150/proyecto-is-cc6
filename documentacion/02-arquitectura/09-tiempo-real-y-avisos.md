@@ -1,8 +1,10 @@
 # Tiempo real y avisos: arquitectura
 
-**En una frase:** el navegador abre un WebSocket a `/events`, se suscribe a sus grupos y la API le empuja al momento los eventos de CI/CD de esos grupos; con ellos aparecen avisos en cualquier pantalla y la pestaña CI/CD se recarga sola. Los despliegues de Vercel no pasan por aquí.
+**En una frase:** el navegador abre un WebSocket a `/events`, se suscribe a sus grupos y la API le empuja al momento los eventos de CI/CD de esos grupos; con ellos aparecen avisos en cualquier pantalla y la pestaña CI/CD se recarga sola. Desde el 7 dic 2026 también pasan por aquí los despliegues de Vercel (`vercel_deployment`), que recargan su pestaña sin dar aviso.
 
 ![Arquitectura de tiempo real y avisos](imagenes/09-tiempo-real-y-avisos.png)
+
+> El dibujo es de antes del 7 dic 2026: todavía muestra el webhook de Vercel sin flecha al hub. La fuente (`fuentes/09-tiempo-real-y-avisos.mmd`) ya tiene la flecha; falta volver a dibujarlo con los íconos. La tabla de abajo es la que vale.
 
 Las flechas del dibujo no llevan texto. Esto es lo que viaja por cada una:
 
@@ -16,7 +18,8 @@ Las flechas del dibujo no llevan texto. Esto es lo que viaja por cada una:
 | WebSocket Server → Hub realtime | Alta y baja del socket, y la lista de grupos de cada `subscribe` |
 | Realtime Provider → Avisos | Cada `event`; `CicdNotifications` (se descarga aparte, con `React.lazy`) decide si merece un aviso para ese usuario |
 | Realtime Provider → Pantallas de CI/CD | Los eventos de su grupo; la pantalla vuelve a pedir sus datos a la API |
-| Vercel → webhook Vercel | Eventos `deployment.*` firmados (HMAC SHA-1) a `POST /api/deploy/webhook/vercel`. Si el Project ID está vinculado a un grupo, se guardan en `Deployments`; **no** se publican en el hub: no hay evento en vivo ni aviso ([08-cicd.md](08-cicd.md)) |
+| Vercel → webhook Vercel | Eventos `deployment.*` firmados (HMAC SHA-1) a `POST /api/deploy/webhook/vercel`. Si el Project ID está vinculado a un grupo, se guardan en `Deployments` ([08-cicd.md](08-cicd.md)) |
+| webhook Vercel → Hub realtime | `vercel_deployment` (`deploymentId`, `state`, `environment`) al grupo del proyecto, después de guardarlo. Un reintento atrasado no se anuncia. No da aviso flotante: solo recarga la pestaña «Vercel (monitoring)» |
 
 Términos:
 - **WebSocket**: conexión que queda abierta; el servidor puede mandar mensajes sin que el navegador pregunte.
@@ -39,6 +42,7 @@ Términos:
 | Datos mínimos de cada evento | Node.js | `taskmate-api/services/github/cicdEvents.js` |
 | Webhooks de CI/CD → eventos | Express 4 | `taskmate-api/services/github/webhookHandler.js` |
 | Solicitudes de producción → `deploy_request` | Node.js | `taskmate-api/services/github/deployService.js` |
+| Webhook de Vercel → `vercel_deployment` | Express 4 | `taskmate-api/services/deploy/deployWebhookHandler.js` |
 | URL del WebSocket (`WS_BASE`): por defecto `ws://<host de la página>:9000` | JavaScript | `src/config.js` |
 | Cliente WebSocket con reconexión y latido | WebSocket del navegador | `src/hooks/useWebSocket.js` |
 | Conexión única, suscripción y `useGroupEvents` | React 18 Context | `src/components/realtime/RealtimeContext.jsx` |
@@ -57,7 +61,7 @@ Este módulo no tiene tablas propias: solo lee `UserGroups` (membresía) y `Grou
 - **Avisos bajo demanda.** `App.js` carga `CicdNotifications` con `React.lazy` y lo monta, solo con sesión, dentro del mismo `Suspense` que la navbar y las páginas. `RealtimeProvider` no es diferido: la conexión no depende de esa descarga.
 - **Membresía re-verificada.** El hub solo deja los grupos donde el usuario es miembro. Antes de entregar un evento, si esa comprobación tiene más de 5 min, la repite. Si la BD falla, el grupo queda `pending` y no se da de baja.
 - **Origen de los eventos.** Los webhooks de CI/CD no se guardan en la BD: solo se marca la entrega y se reparten a los grupos del repositorio (`GroupRepositories`). `deploy_request` lo publica la API al cambiar una solicitud.
-- **Vercel no va por `/events`.** En `taskmate-api/services/deploy/` no hay ninguna llamada a `realtime.publish`: el webhook de Vercel solo guarda el despliegue. La pestaña «Vercel (monitoring)» no escucha eventos; pide la lista al abrirse o con «Refresh».
+- **Vercel también va por `/events`** (desde el 7 dic 2026). `deployWebhookHandler.processEvent` guarda el despliegue y publica `vercel_deployment` (`deploymentId`, `state`, `environment`) al grupo del proyecto; un reintento atrasado (`stale`) no se anuncia y un fallo al publicar no cambia la respuesta a Vercel. La pestaña «Vercel (monitoring)» lo escucha con `useGroupEvents` y se recarga sola.
 - **Respaldo.** Si no hay conexión confirmada, las pantallas de CI/CD consultan cada 10–15 s; con conexión, cada 60 s. En los dos casos, solo mientras algo corre y con la pestaña visible.
 - **Una sola instancia.** Suscripciones y sockets viven en memoria: TaskMate corre como un solo proceso de API.
 

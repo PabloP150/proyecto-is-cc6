@@ -184,7 +184,7 @@ const commitWorkflow = async (repo, text, { username } = {}) => {
     const result = await githubApp.request(auth.auth, 'PUT', url, {
         ...auth.scope,
         body: {
-            message: `ci: configurar el pipeline de TaskMate\n\nConfigurado por ${cleanUsername(username)} desde TaskMate.`,
+            message: `ci: set up the TaskMate pipeline\n\nSet up by ${cleanUsername(username)} from TaskMate.`,
             content: Buffer.from(text, 'utf8').toString('base64'),
             branch: repo.defaultBranch,
             ...(existingSha ? { sha: existingSha } : {}),

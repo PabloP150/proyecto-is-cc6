@@ -118,7 +118,7 @@ flowchart LR
 
 Puntos clave:
 - **REST** para todo el CRUD. Todas las rutas piden JWT salvo registro, login, el callback de GitHub (lo autentica su `state` firmado) y los dos webhooks (los autentica su firma HMAC: SHA-256 con prefijo `sha256=` en GitHub, SHA-1 en hexadecimal sin prefijo en Vercel).
-- **Tiempo real** solo en tres canales WebSocket: `/chat` (chat con IA, con respuestas en streaming), `/insights` (recomendaciones de asignación del dashboard) y `/events` (eventos de CI/CD: ejecuciones, jobs, deploys y solicitudes de producción). Los cambios de tareas, nodos y aristas **no** se difunden a otros clientes, y los despliegues de Vercel tampoco: se ven al recargar o con «Refresh».
+- **Tiempo real** solo en tres canales WebSocket: `/chat` (chat con IA, con respuestas en streaming), `/insights` (recomendaciones de asignación del dashboard) y `/events` (eventos de CI/CD: ejecuciones, jobs, deploys, solicitudes de producción y, desde el 7 dic 2026, los despliegues de Vercel). Los cambios de tareas, nodos y aristas **no** se difunden a otros clientes.
 - **Servicio Python del chat** (`taskmate-api/mcp/`): FastAPI con un único WebSocket `/ws` y un protocolo JSON propio (`{sessionId, requestId, method, params}`). La carpeta se llama `mcp/` por el diseño inicial, pero **no** implementa el Model Context Protocol (no hay SDK de MCP, JSON-RPC ni `tools/list`).
 - **Servidor de IA local** (`taskmate-ai-server`): API HTTP aparte, opcional. Sin `AI_SERVER_URL`, las rutas de IA sobre el código responden 503 `AI_SERVER_DISABLED` y el chat funciona sin la búsqueda de conocimiento. Comparación con el servicio Python en la [sección 4](#servicio-python-del-chat-vs-servidor-de-ia-local).
 - **Una sola instancia de la API**: guarda estado en memoria (sesiones de chat y su contexto del proyecto, planes pendientes, flujos de instalación de GitHub en `ttlStore`, contadores de `express-rate-limit`, suscripciones de `/events`).
@@ -156,7 +156,7 @@ proyecto-is-cc6/
 │   │   ├── Recordatorios, ListaRecordatorios, BarraLateral, Dialogos, SeleccionarPersona   ← tareas
 │   │   ├── CalendarView · BlockDiagram (hitos) · AnalyticsDashboard · ChatPage
 │   │   ├── GroupsView, GroupRolesPanel, RoleForm, AssignRolesDialog, UserRolesChips
-│   │   ├── flow/                 ← Flow, CustomNode, FloatingEdge, CustomConnectionLine, utils
+│   │   ├── flow/                 ← Flow, CustomNode, FloatingEdge, CustomConnectionLine, utils, placement
 │   │   ├── github/               ← GitHubPage, RepositoryPanel, RepoSelection, RepoExplorer, FileViewer,
 │   │   │   │                       CommitList, TaskGitHubActions, TaskFilesDialog, TaskAiPanel, BranchToastMessage,
 │   │   │   │                       ChatProjectInfo, RepoPlanCard, useTaskLinks, githubUtils
@@ -169,7 +169,7 @@ proyecto-is-cc6/
 │   ├── hooks/useWebSocket.js     ← reconexión exponencial 1 s → 30 s (5 intentos), heartbeat 30 s
 │   ├── theme/                    ← ThemeProvider, theme.js, themeUtils, useTheme, globalStyles.css
 │   ├── constants/                ← limits.js (límites de formularios = validación del servidor), ws.js (códigos de cierre)
-│   └── utils/ids.js              ← comparación de GUID sin distinguir mayúsculas
+│   └── utils/                    ← ids.js (GUID sin distinguir mayúsculas), dates.js (días en hora local), browserSession.js (sesión compartida entre pestañas)
 └── taskmate-api/                 ← API Node.js + servicio Python del chat
     ├── server.js                 ← carga .env, valida JWT_SECRET, crea HTTP + WebSocketServer, pool, jobs
     ├── app.js                    ← createApp(): helmet, CORS, los 2 webhooks (raw), express.json, routers, errores
@@ -226,7 +226,7 @@ No existen (las mencionaban versiones anteriores de esta guía): `helpers/getCon
 | `github/GitHubPage.jsx` | Página `/github` con pestañas «Repository», «Files», «Commits», «CI/CD» (`?tab=cicd`) y «Vercel (monitoring)» |
 | `github/TaskGitHubActions.jsx` · `TaskFilesDialog.jsx` · `TaskAiPanel.jsx` | En cada tarea, con repositorio conectado: «Create branch on GitHub» si aún no tiene rama; con rama, el chip de la rama, «View task files» y el chip del PR. El diálogo «Task files» lista los archivos del PR («Also changed by» si otra tarea los toca) y, dentro, el panel «AI on the branch» trae «Audit», «Generate tests» y «Review PR» |
 | `github/cicd/*` | Pipeline (propuesta, vista previa, aplicar), ejecuciones, logs, anotaciones, entornos y solicitudes |
-| `deploy/DeploymentPanel.jsx` | Pestaña «Vercel (monitoring)»: el admin vincula el Vercel Project ID; todos ven los despliegues y los recargan con «Refresh». No necesita repositorio conectado |
+| `deploy/DeploymentPanel.jsx` | Pestaña «Vercel (monitoring)»: el admin vincula el Vercel Project ID; todos ven los despliegues, que se recargan solos con el evento `vercel_deployment` (y con «Refresh»). Necesita el repositorio de GitHub conectado |
 | `realtime/*` | Un WS `/events` por pestaña; refresco en vivo de CI/CD y avisos globales |
 | `theme/` | Tema MUI: primario `#3b82f6`, secundario `#f59e0b`, éxito `#10b981`, error `#ef4444`; fuente Inter |
 
@@ -492,7 +492,7 @@ Conteo: users 3 · tasks 8 · groups 8 · nodes 9 · edges 6 · completados 2 ·
 |---|---|---|---|
 | `/chat?token=` | Auth | `user`, `ping`, `analytics`, `set_context`, `repo_analysis`, `repo_plan_confirm`, `repo_plan_discard` | `assistant`, `assistant_chunk` (texto en streaming con `requestId`; no se guarda en el historial), `system` (p. ej. `project_created`), `history_restore` (con `chatOf`: de qué proyecto es), `context` (con `empty` y `fillable`), `repo_analysis_status`, `repo_plan`, `repo_plan_saved`, `repo_plan_discarded`, `error` (con `kind: 'analysis'` si viene del análisis), `analytics_response`, `analytics_error`, `pong` |
 | `/insights?token=` | Auth; acciones de equipo solo para Líder | `ping`, `analytics` (lista blanca de acciones; 10 / min) | `analytics_response`, `analytics_error`, `pong` |
-| `/events?token=` | Auth; solo recibe eventos de grupos donde es miembro | `ping`, `subscribe` (lista de grupos; 20 / min, máx. 10 sockets por usuario) | `subscribed`, `event` con `ci_run`, `ci_job`, `deployment` o `deploy_request`, `pong` |
+| `/events?token=` | Auth; solo recibe eventos de grupos donde es miembro | `ping`, `subscribe` (lista de grupos; 20 / min, máx. 10 sockets por usuario) | `subscribed`, `event` con `ci_run`, `ci_job`, `deployment`, `deploy_request` o `vercel_deployment`, `pong` |
 
 Rechazos del handshake: sin token o token inválido → 401; `Origin` no permitido → 403 (se permiten `FRONTEND_URL` y, con `ALLOW_LAN_ORIGINS=true`, los `http://` de IPv4 privada; solo desarrollo); ruta desconocida → 404. Mensajes de más de 64 KB cierran con 1009.
 

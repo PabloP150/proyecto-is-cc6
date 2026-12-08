@@ -262,6 +262,10 @@ describe('GitHubPage', () => {
     showPage();
     fireEvent.click(await screen.findByRole('button', { name: /Sync PRs/ }));
     expect(await screen.findByText('Sync complete: 4 branches checked, 3 PRs found, 1 updated.')).toBeInTheDocument();
+    // One of each reads in the singular («1 branches checked» before).
+    github.syncGroup.mockResolvedValueOnce({ branchesChecked: 1, pullRequestsFound: 1, updated: 0 });
+    fireEvent.click(screen.getByRole('button', { name: /Sync PRs/ }));
+    expect(await screen.findByText('Sync complete: 1 branch checked, 1 PR found, 0 updated.')).toBeInTheDocument();
 
     github.syncGroup.mockRejectedValueOnce(Object.assign(new Error('429'), { code: 'RATE_LIMITED', status: 429 }));
     fireEvent.click(screen.getByRole('button', { name: /Sync PRs/ }));

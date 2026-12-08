@@ -80,4 +80,4 @@ flowchart TD
 - Paso a paso del login y mensajes de error: [06-flujos/01-usuarios-y-acceso.md](../06-flujos/01-usuarios-y-acceso.md)
 - Quién puede hacer qué: [04-casos-de-uso/01-usuarios-y-acceso.md](../04-casos-de-uso/01-usuarios-y-acceso.md)
 - Grupo activo y selector de la barra: [02-grupos-y-roles.md](02-grupos-y-roles.md)
-- Limitaciones conocidas de la interfaz (por ejemplo, los pocos textos que siguen en español en otras pantallas): [cierre de la línea de Pablo y estado](../01-proyecto/cierre-del-proyecto.md#limitaciones-conocidas)
+- Limitaciones conocidas de la interfaz: [cierre de la línea de Pablo y estado](../01-proyecto/cierre-del-proyecto.md#limitaciones-conocidas)

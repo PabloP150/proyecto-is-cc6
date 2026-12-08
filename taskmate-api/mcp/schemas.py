@@ -6,6 +6,7 @@ describe exactly the plan shape Node receives. Pipeline input comes from facts N
 so it is validated strictly (only unknown keys are ignored).
 """
 import json
+import re
 from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationError, field_validator
@@ -134,11 +135,19 @@ class ExistingTask(_Lenient):
     name: str
     list: str = ''
     percentage: Optional[float] = None
+    # 'YYYY-MM-DD' or 'YYYY-MM-DD HH:mm', as the task list shows it; anything else is dropped.
+    due: str = ''
 
     @field_validator('list', mode='before')
     @classmethod
     def _as_text(cls, value):
         return _text(value)
+
+    @field_validator('due', mode='before')
+    @classmethod
+    def _as_due(cls, value):
+        text = _text(value).strip()[:16]
+        return text if re.fullmatch(r'\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?', text) else ''
 
     @field_validator('percentage', mode='before')
     @classmethod

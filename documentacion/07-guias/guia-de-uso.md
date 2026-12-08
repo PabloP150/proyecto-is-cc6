@@ -30,7 +30,7 @@ La interfaz está en inglés desde el 19 nov 2026; esta guía cita los botones t
 2. Elige el **grupo activo** con el selector junto al logo (muestra su nombre, o «Select a group»). El menú lista tus grupos y trae «Manage groups». También sirve un clic en el grupo dentro de **Groups**. Al entrar se activa el primero de tu lista.
 3. El grupo activo vale para todas las pantallas, también para el chat.
 4. Muévete con la barra: Home, Tasks, Calendar, Milestones, Groups, Analytics, GitHub y AI Bot ([mapa de pantallas](../05-interfaz/00-general.md)).
-5. Para salir: menú con tu nombre → **Logout**. Una pestaña nueva del navegador empieza sin sesión.
+5. Para salir: menú con tu nombre → **Logout**. Las pestañas comparten la sesión: abrir otra no cierra la de las demás, y salir en una sale en todas. Al cerrar el navegador, la próxima vez empieza sin sesión.
 
 ## Miembro
 
@@ -46,7 +46,7 @@ La interfaz está en inglés desde el 19 nov 2026; esta guía cita los botones t
 | Tareas con rama → **View task files** | El ícono abre «Task files»: los archivos que cambió el PR de la rama, con +/−, «Open on GitHub» y «Also changed by: …» si otra tarea activa toca el mismo archivo. Solo en tareas activas; la lista se trae del PR al abrir el diálogo y no se refresca ([limitaciones](../01-proyecto/cierre-del-proyecto.md#limitaciones-conocidas)) | [GitHub](../05-interfaz/07-github.md) |
 | «Task files» → **AI on the branch** | «Audit» (revisa la rama), «Generate tests» (propone pruebas: no las corre ni las sube) y «Review PR» (solo con el PR abierto). Requiere «Allow AI analysis» | [IA sobre el código](../05-interfaz/10-ia-sobre-el-codigo.md) |
 | **GitHub → CI/CD** | Ver pipeline, ejecuciones, logs y entornos; «Run pipeline», «Re-run failed» y «Cancel» en el CI; «Request production» con la versión de staging | [CI/CD](../05-interfaz/08-cicd.md) · [guía de CI/CD](guia-cicd.md) |
-| **GitHub → Vercel (monitoring)** | Ver los despliegues que reporta Vercel (Queued, Building, Deployed, Failed, Cancelled) y pulsar «Refresh». No se actualiza solo y necesita el repositorio de GitHub conectado | [GitHub](../05-interfaz/07-github.md) · [guía de CI/CD](guia-cicd.md#13-monitoreo-de-despliegues-de-vercel) |
+| **GitHub → Vercel (monitoring)** | Ver los despliegues que reporta Vercel (Queued, Building, Deployed, Failed, Cancelled) La lista se actualiza sola cuando Vercel avisa (también hay «Refresh») y necesita el repositorio de GitHub conectado | [GitHub](../05-interfaz/07-github.md) · [guía de CI/CD](guia-cicd.md#13-monitoreo-de-despliegues-de-vercel) |
 | **AI Bot** (`/chat`) | Conversar con el asistente sobre el grupo activo («Project: …»). Pedir un plan en el chat o pulsar «Propose tasks» (una vez por minuto, con repositorio y permiso de IA) y luego «Confirm» o «Discard». Para empezar otro proyecto, «New project» (y «Back to “<grupo>”» para volver): el plan que pidas es de un proyecto nuevo y se crea como grupo nuevo cuando respondes «yes». Si tu grupo está sin usar (como tu grupo personal al registrarte), el chat te ayuda a definir el proyecto y el plan se guarda en ese grupo. Cada proyecto tiene su propia conversación | [Chat IA](../05-interfaz/05-chat-ia.md) |
 | Avisos (todas) | Abajo a la derecha: CI fallido y deploys terminados. **View** abre la pestaña CI/CD de ese grupo | [Tiempo real y avisos](../05-interfaz/09-tiempo-real-y-avisos.md) |
 
@@ -76,7 +76,7 @@ El rol lo crea y lo asigna el admin en **Groups** (por ejemplo, un rol llamado �
 | **Analytics** | Lo mismo que el líder | [Analytics](../05-interfaz/06-analytics.md) |
 | **GitHub** | «Connect repository» o «I already installed the App», y «Link repository» (necesitas permiso de escritura en él en GitHub). «Allow AI analysis» (habilita «Analyze with AI», el repositorio en el chat, «Propose with AI» del pipeline y la IA de la rama) y «Disconnect» | [GitHub](../05-interfaz/07-github.md) · [guía de la GitHub App](guia-github-app.md) |
 | **GitHub → CI/CD** | «Set up pipeline» o «Edit pipeline», «Propose with AI» y «Push to repository». «Publish to production», «Approve» o «Reject» solicitudes, «Rollback…» y controlar las ejecuciones de deploy | [CI/CD](../05-interfaz/08-cicd.md) · [guía de CI/CD](guia-cicd.md) |
-| **GitHub → Vercel (monitoring)** | Pegar el «Vercel Project ID» y pulsar «Vincular» (el botón quedó en español); «Unlink» para quitarlo. En Vercel hay que agregar el webhook `/api/deploy/webhook/vercel` | [guía de CI/CD](guia-cicd.md#13-monitoreo-de-despliegues-de-vercel) |
+| **GitHub → Vercel (monitoring)** | Pegar el «Vercel Project ID» y pulsar «Link»; «Unlink» para quitarlo. En Vercel hay que agregar el webhook `/api/deploy/webhook/vercel` | [guía de CI/CD](guia-cicd.md#13-monitoreo-de-despliegues-de-vercel) |
 | Avisos | Además: solicitudes de producción de los miembros y deploys cancelados | [Tiempo real y avisos](../05-interfaz/09-tiempo-real-y-avisos.md) |
 
 ## Dónde está en el código
@@ -96,4 +96,4 @@ El rol lo crea y lo asigna el admin en **Groups** (por ejemplo, un rol llamado �
 - Recorridos paso a paso: [recorridos de usuario](../04-casos-de-uso/00-recorridos-de-usuario.md).
 - Conectar GitHub por primera vez: [guía de la GitHub App](guia-github-app.md).
 - Auditar, generar pruebas y revisar PRs con IA: [IA sobre el código](../02-arquitectura/10-ia-sobre-el-codigo.md).
-- Defectos conocidos (por ejemplo, los pocos textos que siguen en español o la lista de archivos que no se guarda al fusionar): [cierre de la línea de Pablo y estado](../01-proyecto/cierre-del-proyecto.md#limitaciones-conocidas).
+- Defectos conocidos (por ejemplo, la lista de archivos que no se guarda al fusionar): [cierre de la línea de Pablo y estado](../01-proyecto/cierre-del-proyecto.md#limitaciones-conocidas).

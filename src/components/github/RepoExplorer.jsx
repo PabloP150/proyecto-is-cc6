@@ -262,7 +262,7 @@ export default function RepoExplorer({ gid, repo }) {
               ? 'No file matches the filter.'
               : capped
                 ? `Showing ${MAX_FILTER_RESULTS} of ${matchCount} matches.`
-                : `${matchCount} ${matchCount === 1 ? 'coincidencia' : 'coincidencias'}.`}
+                : `${matchCount} ${matchCount === 1 ? 'match' : 'matches'}.`}
           </Typography>
         )}
 

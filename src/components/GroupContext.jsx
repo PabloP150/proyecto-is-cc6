@@ -44,9 +44,29 @@ export const GroupProvider = ({ children }) => {
 
   const selectedRef = useRef(selectedGroupId);
   selectedRef.current = selectedGroupId;
+  const adoptedRef = useRef(null);
 
   useEffect(() => writeStorage(GROUP_ID_KEY, selectedGroupId), [selectedGroupId]);
   useEffect(() => writeStorage(GROUP_NAME_KEY, selectedGroupName), [selectedGroupName]);
+
+  // A tab with no group takes the one another tab picks (it logged in there, so this tab logged in
+  // too, see App.js). A tab that already has a group keeps it: each tab can work on its own group.
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.storageArea !== localStorage || !event.newValue) return;
+      if (event.key === GROUP_ID_KEY && !selectedRef.current) {
+        adoptedRef.current = event.newValue;
+        setSelectedGroupId(event.newValue);
+        setSelectedGroupName(readStorage(GROUP_NAME_KEY) || '');
+      } else if (event.key === GROUP_NAME_KEY && adoptedRef.current
+        && sameId(adoptedRef.current, selectedRef.current) && sameId(readStorage(GROUP_ID_KEY), selectedRef.current)) {
+        // The other tab writes the name right after the id.
+        setSelectedGroupName(event.newValue);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   // Single place that knows how to (re)load the user's groups; throws ApiError on failure.
   const refreshGroups = useCallback(async ({ signal } = {}) => {

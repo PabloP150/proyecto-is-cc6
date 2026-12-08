@@ -101,7 +101,9 @@ export default function CustomNode({ data, id }) {
             Progress:
             <input
               type="text"
+              inputMode="numeric"
               className="nodrag"
+              aria-label={`Progress of ${data.name}`}
               value={inputValue}
               style={{
                 fontWeight: 'bold',

@@ -18,7 +18,7 @@ Fuente del diagrama: [fuentes/08-cicd.mmd](fuentes/08-cicd.mmd)
 | API de GitHub → Actions → Pages | El workflow `taskmate-ci.yml` corre los jobs `ci → build → deploy → close` («CI (…)», «Deploy build», «Deploy to GitHub Pages» y «Close the deploy») y publica el sitio |
 | GitHub → smee → webhookHandler | Webhooks `workflow_run`, `workflow_job` y `deployment_status`. smee reenvía los webhooks de GitHub a la máquina local, solo en desarrollo |
 | webhookHandler → Hub realtime → Avisos en vivo | Eventos `ci_run`, `ci_job` y `deployment` por el WebSocket `/events`. `deployService` publica además `deploy_request` en el hub (no dibujado) |
-| Pestaña Vercel (monitoring) → Rutas /api/deploy | REST con el JWT a `/api/deploy/groups/:gid/...`: ver, vincular o desvincular el proyecto de Vercel y leer los últimos 20 despliegues. No hay tiempo real: la lista se recarga al abrir la pestaña o con «Refresh» |
+| Pestaña Vercel (monitoring) → Rutas /api/deploy | REST con el JWT a `/api/deploy/groups/:gid/...`: ver, vincular o desvincular el proyecto de Vercel y leer los últimos 20 despliegues. La lista se recarga sola con el evento `vercel_deployment` de `/events` (y con «Refresh») |
 | Vercel → Webhook Vercel | `POST /api/deploy/webhook/vercel`, público (sin JWT ni limitador), con eventos `deployment.*` firmados con HMAC-SHA1 en `x-vercel-signature` y el secreto `VERCEL_WEBHOOK_SECRET`. No pasa por smee: con una cuenta real hay que exponer la API con un túnel público ([ENTORNO-LOCAL.md](../09-linea-christian/ENTORNO-LOCAL.md)) |
 
 ## Piezas
@@ -52,11 +52,11 @@ Fuente del diagrama: [fuentes/08-cicd.mmd](fuentes/08-cicd.mmd)
 - **En CI/CD, GitHub es la fuente de verdad:** las ejecuciones, los logs y el historial de deploys se leen en vivo. La base de datos solo guarda el pipeline configurado y las solicitudes de producción (y cada webhook queda en el registro de entregas del módulo GitHub).
 - **La IA solo propone:** Node valida la propuesta contra el repositorio y genera el YAML con una plantilla fija. Nadie puede meter comandos libres en el workflow.
 - **Camino de vuelta de GitHub:** webhook firmado → hub → `/events` → pantallas y avisos. Si se pierde un aviso, las pantallas consultan cada 60 s mientras algo corre (cada 10–15 s sin conexión en vivo).
-- **Nombres del workflow en inglés (19 nov 2026):** jobs, pasos y títulos ahora salen en inglés («Deploy to production from TaskMate»), salvo el paso «Pruebas». Un workflow subido antes conserva los nombres en español hasta que el admin lo vuelva a subir, y TaskMate no lo marca como desactualizado (la versión de la plantilla sigue en 2). Por eso la API reconoce un deploy por los dos títulos (`/^Deploy (a|to) /`).
+- **Nombres del workflow en inglés (19 nov 2026):** jobs, pasos y títulos ahora salen en inglés («Deploy to production from TaskMate»); el paso «Pruebas» pasó a «Tests» el 7 dic 2026, sin cambiar la versión de la plantilla. Un workflow subido antes conserva los nombres en español hasta que el admin lo vuelva a subir, y TaskMate no lo marca como desactualizado (la versión de la plantilla sigue en 2). Por eso la API reconoce un deploy por los dos títulos (`/^Deploy (a|to) /`).
 - **Vercel solo se monitorea:** TaskMate nunca llama a la API de Vercel ni despliega ahí; solo recibe sus webhooks. Los despliegues que hace TaskMate siguen siendo los de GitHub Pages.
 - **El webhook de Vercel se enruta por el Project ID:** el admin del grupo vincula el Project ID (`GroupDeployTargets`). Un evento de un proyecto sin vincular queda solo en la bitácora, como `ignored`.
 - **Idempotente y en orden:** la clave de cada entrega es el `id` del evento (o el SHA-256 del cuerpo); un `id` repetido responde `duplicate`. Un despliegue solo avanza si el evento es más nuevo que lo guardado. Después de reclamar la entrega siempre se responde 200 (`processed`, `ignored`, `failed` o `timeout` a los 8 s); sin firma válida o sin `VERCEL_WEBHOOK_SECRET`, 401.
-- **Sin tiempo real en Vercel:** el webhook de Vercel no publica nada en el hub ni en `/events`.
+- **Vercel en tiempo real (7 dic 2026):** el webhook de Vercel publica `vercel_deployment` en el hub después de guardar el despliegue; antes solo se veía con «Refresh».
 - **Solo Vercel:** el esquema y las rutas aceptan el proveedor `aws`, pero solo existe el webhook de Vercel.
 
 ## Para saber más

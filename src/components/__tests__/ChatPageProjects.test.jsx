@@ -157,7 +157,7 @@ describe('ChatPage — projects and their conversations', () => {
     renderChat('G2');
     receive({ type: 'context', groupId: 'G2', groupName: "Test's Group", repo: null, empty: true });
     mockSend.mockClear();
-    receive({ type: 'system', event: 'project_created', content: 'Proyecto "Tienda online" creado en este grupo', groupId: 'G2', groupName: 'Tienda online', filled: true });
+    receive({ type: 'system', event: 'project_created', content: 'Project "Tienda online" created in this group', groupId: 'G2', groupName: 'Tienda online', filled: true });
     expect(setSelectedGroupName).toHaveBeenCalledWith('Tienda online');
     expect(contextsSent()).toEqual([{ type: 'set_context', groupId: 'G2' }]);
     expect(screen.queryByText(/This group is empty/)).not.toBeInTheDocument();
@@ -165,7 +165,7 @@ describe('ChatPage — projects and their conversations', () => {
 
   it('a plan saved as a new group leaves the selected group alone', () => {
     renderChat('G1');
-    receive({ type: 'system', event: 'project_created', content: 'Proyecto "Tienda online" creado', groupId: 'G9', groupName: 'Tienda online', filled: false });
+    receive({ type: 'system', event: 'project_created', content: 'Project "Tienda online" created', groupId: 'G9', groupName: 'Tienda online', filled: false });
     expect(setSelectedGroupName).not.toHaveBeenCalled();
   });
 });

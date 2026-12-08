@@ -1,12 +1,17 @@
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import MenuIcon from '@mui/icons-material/Menu';
 import {
   AppBar,
   Box,
   Button,
+  Divider,
+  IconButton,
+  ListItemText,
   Menu,
   MenuItem,
   Toolbar,
-  Typography
+  Typography,
+  useMediaQuery
 } from '@mui/material';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -23,9 +28,39 @@ const NAV_ITEMS = [
   { path: '/chat', label: 'AI Bot' },
 ];
 
+// Below this width the eight links, the group and the user's name no longer fit in one row (the
+// links alone take ~765px; at 1280px the group's name was already cut to ~120px), so they move into
+// one menu.
+export const COMPACT_NAV_QUERY = '(max-width: 1365.95px)';
+
+const menuSx = {
+  '& .MuiPaper-root': {
+    background: 'rgba(30, 58, 138, 0.9)',
+    backdropFilter: 'blur(20px)',
+    border: '1px solid rgba(59, 130, 246, 0.3)',
+    borderRadius: (theme) => theme.shape.borderRadius,
+    boxShadow: '0 8px 32px 0 rgba(30, 58, 138, 0.5)',
+    mt: 1,
+  },
+  '& .MuiMenuItem-root': {
+    color: 'text.primary',
+    padding: (theme) => theme.spacing(1.5, 2),
+    borderRadius: (theme) => theme.shape.borderRadius - 2,
+    margin: (theme) => theme.spacing(0.5),
+    transition: 'all 0.2s ease',
+
+    '&:hover': {
+      background: 'rgba(59, 130, 246, 0.2)',
+      transform: 'translateX(4px)',
+    }
+  }
+};
+
 const Navbar = ({ user, onLogout }) => {
   const [anchorEl, setAnchorEl] = useState(null);
+  const [navAnchorEl, setNavAnchorEl] = useState(null);
   const location = useLocation();
+  const compact = useMediaQuery(COMPACT_NAV_QUERY);
 
   const handleClick = (event) => {
     setAnchorEl(event.currentTarget);
@@ -34,6 +69,8 @@ const Navbar = ({ user, onLogout }) => {
   const handleClose = () => {
     setAnchorEl(null);
   };
+
+  const closeNavMenu = () => setNavAnchorEl(null);
 
   const isActiveRoute = (path) => {
     return location.pathname === path;
@@ -55,18 +92,18 @@ const Navbar = ({ user, onLogout }) => {
       }}
       elevation={0}
     >
-      <Toolbar sx={{ 
+      <Toolbar sx={{
         justifyContent: 'space-between',
-        padding: (theme) => theme.spacing(1, 3),
-        minHeight: '72px',
+        padding: (theme) => (compact ? theme.spacing(1, 1.5) : theme.spacing(1, 3)),
+        minHeight: compact ? '64px' : '72px',
       }}>
         <Typography 
           variant="h4" 
           component={Link}
           to="/home"
           sx={{ 
-            fontWeight: 'bold', 
-            fontSize: '2.5rem', 
+            fontWeight: 'bold',
+            fontSize: compact ? '1.6rem' : '2.5rem',
             letterSpacing: '1px',
             color: 'text.primary',
             textDecoration: 'none',
@@ -84,9 +121,61 @@ const Navbar = ({ user, onLogout }) => {
           TaskMate
         </Typography>
         {user && <NavGroupSelector />}
-        <Box sx={{ 
-          display: 'flex', 
-          justifyContent: 'right', 
+        {compact ? (
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', flexGrow: 1 }}>
+            <IconButton
+              onClick={(event) => setNavAnchorEl(event.currentTarget)}
+              aria-label="Open menu"
+              aria-haspopup="menu"
+              aria-controls={navAnchorEl ? 'nav-menu' : undefined}
+              aria-expanded={Boolean(navAnchorEl)}
+              sx={{
+                color: 'text.primary',
+                background: 'rgba(59, 130, 246, 0.15)',
+                border: '1px solid rgba(59, 130, 246, 0.3)',
+                borderRadius: (theme) => theme.shape.borderRadius,
+              }}
+            >
+              <MenuIcon />
+            </IconButton>
+            <Menu
+              id="nav-menu"
+              anchorEl={navAnchorEl}
+              open={Boolean(navAnchorEl)}
+              onClose={closeNavMenu}
+              anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+              transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+              sx={menuSx}
+            >
+              {NAV_ITEMS.map(({ path, label }) => (
+                <MenuItem
+                  key={path}
+                  component={Link}
+                  to={path}
+                  selected={isActiveRoute(path)}
+                  aria-current={isActiveRoute(path) ? 'page' : undefined}
+                  onClick={closeNavMenu}
+                >
+                  {label}
+                </MenuItem>
+              ))}
+              {user && <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.15)' }} />}
+              {user && (
+                <MenuItem disabled sx={{ '&.Mui-disabled': { opacity: 0.8 } }}>
+                  <ListItemText primary={user.name} secondary="Signed in" primaryTypographyProps={{ noWrap: true }} />
+                </MenuItem>
+              )}
+              {user && (
+                <MenuItem onClick={() => { closeNavMenu(); onLogout(); }}>
+                  Logout
+                </MenuItem>
+              )}
+            </Menu>
+          </Box>
+        ) : (
+        <Box sx={{
+          display: 'flex',
+          justifyContent: 'right',
           flexGrow: 1,
           gap: 1,
         }}>
@@ -145,13 +234,15 @@ const Navbar = ({ user, onLogout }) => {
             </Button>
           ))}
         </Box>
+        )}
 
-        {user && (
+        {user && !compact && (
           <Box sx={{ flexGrow: 0 }}>
             <Button
               onClick={handleClick}
               endIcon={<ArrowDropDownIcon />}
               sx={{
+                maxWidth: 220,
                 color: 'text.primary',
                 background: 'rgba(59, 130, 246, 0.15)',
                 border: '1px solid rgba(59, 130, 246, 0.3)',
@@ -173,34 +264,15 @@ const Navbar = ({ user, onLogout }) => {
                 }
               }}
             >
-              {user.name}
+              <Typography component="span" noWrap sx={{ font: 'inherit' }}>
+                {user.name}
+              </Typography>
             </Button>
             <Menu
               anchorEl={anchorEl}
               open={Boolean(anchorEl)}
               onClose={handleClose}
-              sx={{
-                '& .MuiPaper-root': {
-                  background: 'rgba(30, 58, 138, 0.9)',
-                  backdropFilter: 'blur(20px)',
-                  border: '1px solid rgba(59, 130, 246, 0.3)',
-                  borderRadius: (theme) => theme.shape.borderRadius,
-                  boxShadow: '0 8px 32px 0 rgba(30, 58, 138, 0.5)',
-                  mt: 1,
-                },
-                '& .MuiMenuItem-root': {
-                  color: 'text.primary',
-                  padding: (theme) => theme.spacing(1.5, 2),
-                  borderRadius: (theme) => theme.shape.borderRadius - 2,
-                  margin: (theme) => theme.spacing(0.5),
-                  transition: 'all 0.2s ease',
-                  
-                  '&:hover': {
-                    background: 'rgba(59, 130, 246, 0.2)',
-                    transform: 'translateX(4px)',
-                  }
-                }
-              }}
+              sx={menuSx}
             >
               <MenuItem onClick={() => { handleClose(); onLogout(); }}>
                 Logout

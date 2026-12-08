@@ -19,6 +19,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { getDeployTarget, getDeployments, linkDeployTarget, unlinkDeployTarget } from '../../api/deploy';
 import { errorMessage, formatDateTime, isAbortError, staticCardSx } from '../github/githubUtils';
+import { useGroupEvents } from '../realtime/RealtimeContext';
 import Button from '../ui/Button';
 import Card from '../ui/Card';
 
@@ -125,7 +126,7 @@ function TargetSetup({ gid, isAdmin, onLinked }) {
           inputProps={{ 'aria-label': 'Vercel Project ID' }}
         />
         <Button onClick={handleLink} disabled={saving || !projectRef.trim()}>
-          {saving ? 'Vinculando…' : 'Vincular'}
+          {saving ? 'Linking…' : 'Link'}
         </Button>
       </Stack>
     </Stack>
@@ -140,10 +141,14 @@ export default function DeploymentPanel({ gid, isAdmin = false }) {
   const [target, setTarget] = useState(null);
   const [deployments, setDeployments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadedGid, setLoadedGid] = useState(null); // the group whose data is on screen
   const [error, setError] = useState(null);
   const [version, setVersion] = useState(0);
 
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  // A deployment webhook reloads the list by itself (before, only Refresh did); after a
+  // reconnection it reloads too, to catch up on the events it missed.
+  useGroupEvents(gid, ['vercel_deployment'], refresh, { debounceMs: 800 });
 
   useEffect(() => {
     if (!gid) return undefined;
@@ -164,7 +169,10 @@ export default function DeploymentPanel({ gid, isAdmin = false }) {
         if (!active || isAbortError(err)) return;
         setError(errorMessage(err, 'Could not load the deployments.'));
       } finally {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          setLoadedGid(gid);
+        }
       }
     })();
 
@@ -183,7 +191,8 @@ export default function DeploymentPanel({ gid, isAdmin = false }) {
     }
   };
 
-  if (loading) {
+  // The spinner only replaces the panel on the first load: a live reload keeps the list on screen.
+  if (loading && loadedGid !== gid) {
     return (
       <Box role="status" sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
         <CircularProgress size={28} />
@@ -193,7 +202,7 @@ export default function DeploymentPanel({ gid, isAdmin = false }) {
 
   return (
     <Card sx={staticCardSx}>
-      <Stack spacing={2} sx={{ p: 2 }}>
+      <Stack spacing={2} sx={{ p: 2 }} aria-busy={loading}>
         <Stack direction="row" alignItems="center" spacing={1}>
           <Typography variant="h6" sx={{ flexGrow: 1 }}>
             Deployments

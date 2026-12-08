@@ -453,7 +453,7 @@ describe('deploy requests', () => {
         cicdModel.reopenDeployRequest.mockRejectedValue(new AppError('DEPLOY_REQUEST_PENDING', 'taken', 409));
         await expect(deployService.approveRequest({ gid: GID, uid: ADMIN, requestId: REQ })).rejects.toMatchObject({ code: 'PIPELINE_NOT_CONFIGURED' });
         expect(cicdModel.cancelApprovedDeployRequest).toHaveBeenCalledWith({
-            requestId: REQ, gid: GID, note: 'No se pudo iniciar el deploy en GitHub; pide de nuevo.',
+            requestId: REQ, gid: GID, note: 'Could not start the deploy on GitHub; request it again.',
         });
         expect(realtime.publish).toHaveBeenCalledWith(GID, 'deploy_request', expect.objectContaining({ status: 'cancelled' }));
     });
@@ -464,7 +464,7 @@ describe('deploy requests', () => {
         await expect(deployService.approveRequest({ gid: GID, uid: ADMIN, requestId: REQ })).rejects.toMatchObject({ code: 'PIPELINE_NOT_CONFIGURED' });
         expect(cicdModel.reopenDeployRequest).toHaveBeenCalledWith({ requestId: REQ, gid: GID });
         expect(cicdModel.cancelApprovedDeployRequest).toHaveBeenCalledWith({
-            requestId: REQ, gid: GID, note: 'No se pudo iniciar el deploy en GitHub; pide de nuevo.',
+            requestId: REQ, gid: GID, note: 'Could not start the deploy on GitHub; request it again.',
         });
         expect(realtime.publish).toHaveBeenCalledWith(GID, 'deploy_request', expect.objectContaining({ status: 'cancelled' }));
     });

@@ -21,6 +21,9 @@ const cleanText = (value, max, { multiline = false } = {}) => {
 };
 
 const nameKey = (name) => name.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+// A milestone name as the database compares it (case-insensitive, accent-sensitive): the same key
+// ProjectService.addPlanToGroup uses to reuse a milestone the group already has.
+const milestoneKeyOf = (name) => String(name).normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
 
 const isRealDate = (value) => {
     const match = typeof value === 'string' && value.match(DATE_RE);
@@ -38,15 +41,31 @@ const normalizeDate = (value, today) => {
 
 const invalidOutput = () => new AppError('LLM_INVALID_OUTPUT', 'The AI returned an invalid plan', 502);
 
+// A stored milestone date (Date from the driver, or text) as YYYY-MM-DD in local time, or null.
+const dayOf = (value) => {
+    if (typeof value === 'string' && isRealDate(value.slice(0, 10))) return value.slice(0, 10);
+    if (value instanceof Date && !Number.isNaN(value.getTime())) return localToday(value);
+    return null;
+};
+
 // Python validates too; Node re-validates because the plan is later written to the DB.
-const sanitizePlan = (raw, { today = localToday(), existingTaskNames = [], limits = PLAN_LIMITS } = {}) => {
+// existingMilestones ([{name, date}], the group's): a proposed milestone with one of their names is
+// marked `existing: true` and takes its name and date, since saving puts its tasks into it.
+const sanitizePlan = (raw, { today = localToday(), existingTaskNames = [], existingMilestones = [], limits = PLAN_LIMITS } = {}) => {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw invalidOutput();
     const rawMilestones = Array.isArray(raw.milestones) ? raw.milestones : [];
     const rawTasks = Array.isArray(raw.tasks) ? raw.tasks : [];
 
+    const existingByName = new Map();
+    for (const item of Array.isArray(existingMilestones) ? existingMilestones : []) {
+        const name = item && typeof item.name === 'string' ? cleanText(item.name, MAX_NAME) : '';
+        if (name && !existingByName.has(milestoneKeyOf(name))) existingByName.set(milestoneKeyOf(name), { name, date: dayOf(item.date) });
+    }
+
     const milestones = [];
     const milestoneKeys = new Set();
     const milestoneNames = new Set();
+    const milestoneDates = new Map();
     for (const [i, item] of rawMilestones.entries()) {
         if (milestones.length >= limits.maxMilestones) break;
         if (!item || typeof item !== 'object') continue;
@@ -57,7 +76,12 @@ const sanitizePlan = (raw, { today = localToday(), existingTaskNames = [], limit
         if (milestoneKeys.has(key)) key = `${key}-${i + 1}`;
         milestoneKeys.add(key);
         milestoneNames.add(nameKey(name));
-        milestones.push({ key, name, description: cleanText(item.description, MAX_DESCRIPTION, { multiline: true }), target_date: targetDate });
+        const existing = existingByName.get(milestoneKeyOf(name));
+        const milestone = existing
+            ? { key, name: existing.name, description: cleanText(item.description, MAX_DESCRIPTION, { multiline: true }), target_date: existing.date || targetDate, existing: true }
+            : { key, name, description: cleanText(item.description, MAX_DESCRIPTION, { multiline: true }), target_date: targetDate };
+        milestoneDates.set(key, milestone.target_date);
+        milestones.push(milestone);
     }
 
     const taken = new Set(existingTaskNames.filter((n) => typeof n === 'string').map(nameKey));
@@ -66,36 +90,47 @@ const sanitizePlan = (raw, { today = localToday(), existingTaskNames = [], limit
         if (tasks.length >= limits.maxTasks) break;
         if (!item || typeof item !== 'object') continue;
         const name = cleanText(item.name, MAX_NAME);
-        const dueDate = normalizeDate(item.due_date, today);
+        let dueDate = normalizeDate(item.due_date, today);
         if (!name || !dueDate || taken.has(nameKey(name))) continue;
         taken.add(nameKey(name));
-        const milestoneKey = item.milestone_key === undefined || item.milestone_key === null ? null : String(item.milestone_key);
+        const rawKey = item.milestone_key === undefined || item.milestone_key === null ? null : String(item.milestone_key);
+        const milestoneKey = rawKey !== null && milestoneKeys.has(rawKey) ? rawKey : null;
+        // Not due after its milestone (unless that milestone is already overdue: then by today).
+        const target = milestoneKey !== null ? milestoneDates.get(milestoneKey) : null;
+        if (target && dueDate > target) dueDate = target < today ? today : target;
         tasks.push({
             name,
             description: cleanText(item.description, MAX_DESCRIPTION, { multiline: true }),
-            milestone_key: milestoneKey !== null && milestoneKeys.has(milestoneKey) ? milestoneKey : null,
+            milestone_key: milestoneKey,
             due_date: dueDate,
             category: CATEGORIES.includes(item.category) ? item.category : 'general',
         });
     }
 
     if (tasks.length === 0 && milestones.length === 0) throw invalidOutput();
-    return { summary: cleanText(raw.summary, MAX_SUMMARY, { multiline: true }), milestones, tasks };
+    // An existing milestone only matters for the tasks it gets: alone it adds nothing.
+    const used = new Set(tasks.map((t) => t.milestone_key));
+    const kept = milestones.filter((m) => !m.existing || used.has(m.key));
+    // Every task was already in the group and every milestone too: confirming would add nothing.
+    if (tasks.length === 0 && kept.length === 0) {
+        throw new AppError('REPO_PLAN_NOTHING_NEW', 'The plan adds nothing the group does not have', 422);
+    }
+    return { summary: cleanText(raw.summary, MAX_SUMMARY, { multiline: true }), milestones: kept, tasks };
 };
 
 // Plain-text fallback for clients that cannot render the plan card.
 const planToText = (plan, groupName) => {
-    const lines = [`Plan propuesto para "${groupName || 'el proyecto'}"`];
+    const lines = [`Proposed plan for "${groupName || 'the project'}"`];
     if (plan.summary) lines.push('', plan.summary);
     if (plan.milestones.length) {
-        lines.push('', 'Hitos:');
-        plan.milestones.forEach((m) => lines.push(`- ${m.name} (${m.target_date})`));
+        lines.push('', 'Milestones:');
+        plan.milestones.forEach((m) => lines.push(`- ${m.name} (${m.target_date})${m.existing ? ' (existing)' : ''}`));
     }
     if (plan.tasks.length) {
-        lines.push('', 'Tareas:');
+        lines.push('', 'Tasks:');
         plan.tasks.forEach((t) => lines.push(`- ${t.name} [${t.category}] - ${t.due_date}`));
     }
-    lines.push('', 'Confirma o descarta el plan desde la tarjeta.');
+    lines.push('', 'Confirm or discard the plan from the card.');
     return lines.join('\n');
 };
 

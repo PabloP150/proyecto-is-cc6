@@ -101,4 +101,29 @@ describe('GroupContext', () => {
 
     expect(screen.getByTestId('group')).toHaveTextContent('abc-def|Mine');
   });
+
+  describe('another tab picks a group', () => {
+    const fromAnotherTab = (key, value) => {
+      localStorage.setItem(key, value);
+      act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key, newValue: value, storageArea: localStorage }));
+      });
+    };
+
+    it('a tab without a group takes it, name included', () => {
+      renderProvider();
+      fromAnotherTab('selectedGroupId', 'g-7');
+      fromAnotherTab('selectedGroupName', 'Equipo 7');
+      expect(screen.getByTestId('group')).toHaveTextContent('g-7|Equipo 7');
+    });
+
+    it('a tab that has a group keeps its own', () => {
+      localStorage.setItem('selectedGroupId', 'g-1');
+      localStorage.setItem('selectedGroupName', 'Mine');
+      renderProvider();
+      fromAnotherTab('selectedGroupId', 'g-7');
+      fromAnotherTab('selectedGroupName', 'Equipo 7');
+      expect(screen.getByTestId('group')).toHaveTextContent('g-1|Mine');
+    });
+  });
 });

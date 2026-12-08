@@ -107,6 +107,25 @@ describe('run controls', () => {
     expect(screen.queryByRole('button', { name: 'Re-run failed' })).not.toBeInTheDocument();
   });
 
+  test('a run that finished before the click: the list and its jobs reload with the real state', async () => {
+    const running = run(4, { status: 'in_progress', conclusion: null });
+    const finished = run(4, { status: 'completed', conclusion: 'failure', updatedAt: '2026-10-09T10:01:00Z' });
+    listRuns.mockResolvedValueOnce({ runs: [running], totalCount: 1, page: 1 }).mockResolvedValue({ runs: [finished], totalCount: 1, page: 1 });
+    getRun.mockResolvedValueOnce({ run: running, jobs: [{ ...failedJob, status: 'in_progress', conclusion: null }] })
+      .mockResolvedValue({ run: finished, jobs: [failedJob] });
+    cancelRun.mockRejectedValue(Object.assign(new Error('x'), { code: 'RUN_NOT_CANCELLABLE' }));
+    renderList();
+    fireEvent.click(await screen.findByRole('button', { name: /Commit 4/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    expect(await screen.findByText('The run has already finished.')).toBeInTheDocument();
+    // The list reloads 2 s after any action, as after a successful one (GitHub needs a moment).
+    expect(await screen.findByRole('button', { name: 'Re-run failed' }, { timeout: 3500 })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+    expect(listRuns).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(getRun).toHaveBeenCalledTimes(2));
+  });
+
   test('deploy runs: members see why they cannot act, admins get the buttons', async () => {
     const deploy = run(3, { event: 'workflow_dispatch', title: 'Deploy a producción desde TaskMate', conclusion: 'failure' });
     listRuns.mockResolvedValue({ runs: [deploy], totalCount: 1, page: 1 });

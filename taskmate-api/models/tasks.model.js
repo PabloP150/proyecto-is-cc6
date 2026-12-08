@@ -2,6 +2,7 @@ const { execReadCommand, execWriteCommand } = require('../helpers/execQuery');
 const { useTransaction } = require('../helpers/transaction');
 const { TYPES } = require('tedious');
 const { toLocalDate, DATE_ONLY_RE } = require('../helpers/localDate');
+const nodesModel = require('./nodes.model');
 
 // Tasks.datetime is SMALLDATETIME, but the value is sent as DATETIME and SQL Server converts it.
 // tedious' SmallDateTime writer (useUTC: false) floors the day count after correcting with the
@@ -169,6 +170,8 @@ const completeTask = async (tid, options = {}) => {
         await tx.write('DELETE FROM dbo.UserTask WHERE tid = @tid', params);
         const [branch = null] = await readLinkedBranches(tx, 'tb.tid = @tid', params);
         await tx.write('DELETE FROM dbo.Tasks WHERE tid = @tid', params);
+        // The milestone imported from the task (same id) is done too.
+        await nodesModel.followTaskProgress({ tid, gid: rows[0].gid, percentage: 100 }, { tx });
 
         return { status: 'completed', task: { ...rows[0], percentage: 100 }, branch };
     });

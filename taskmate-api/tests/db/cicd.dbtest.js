@@ -205,9 +205,9 @@ describe('an approval whose dispatch failed (Phase 4, D5)', () => {
         expect(await cicd.getDeployRequest(request.requestId)).toEqual(expect.objectContaining({ status: 'approved' }));
 
         await expect(cicd.cancelApprovedDeployRequest({ requestId: request.requestId, gid: uuidv4(), note: 'x' })).resolves.toBeNull();
-        const cancelled = await cicd.cancelApprovedDeployRequest({ requestId: request.requestId, gid, note: 'No se pudo iniciar el deploy en GitHub; pide de nuevo.' });
+        const cancelled = await cicd.cancelApprovedDeployRequest({ requestId: request.requestId, gid, note: 'Could not start the deploy on GitHub; request it again.' });
         expect(cancelled).toEqual(expect.objectContaining({
-            status: 'cancelled', note: 'No se pudo iniciar el deploy en GitHub; pide de nuevo.', decidedByUsername: user.username,
+            status: 'cancelled', note: 'Could not start the deploy on GitHub; request it again.', decidedByUsername: user.username,
         }));
         expect(cancelled.decidedAt).toBeInstanceOf(Date);
         // Only approved requests: a second call and a pending request change nothing.
@@ -217,7 +217,7 @@ describe('an approval whose dispatch failed (Phase 4, D5)', () => {
     });
 
     const pendingOf = async (gid) => h.count("dbo.DeployRequests WHERE gid = @gid AND status = 'pending'", [h.guid('gid', gid)]);
-    const NOTE = 'No se pudo iniciar el deploy en GitHub; pide de nuevo.';
+    const NOTE = 'Could not start the deploy on GitHub; request it again.';
 
     it('is not reopened for a repository the group switched away from meanwhile; it is cancelled instead', async () => {
         const { user, gid, installationId, repoId } = await setup();

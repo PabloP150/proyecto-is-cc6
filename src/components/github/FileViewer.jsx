@@ -56,7 +56,7 @@ function MarkdownImage({ src, alt, title }) {
   if (isGitHubImageUrl(src)) {
     return <img src={src} alt={alt || ''} title={title} loading="lazy" referrerPolicy="no-referrer" />;
   }
-  const label = alt ? `[Imagen: ${alt}]` : '[Imagen externa]';
+  const label = alt ? `[Image: ${alt}]` : '[External image]';
   if (insideLink || typeof src !== 'string' || !/^https?:\/\//i.test(src)) return <span title={title}>{label}</span>;
   return (
     <a href={src} target="_blank" rel="noopener noreferrer" title="Image hosted outside GitHub: opens in another tab">

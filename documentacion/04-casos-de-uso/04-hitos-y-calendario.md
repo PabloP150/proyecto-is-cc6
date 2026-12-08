@@ -49,11 +49,11 @@ flowchart LR
 | Caso | Quién | Qué pasa |
 |---|---|---|
 | Ver el diagrama | Miembro | `GET /api/nodes/group/:gid` y `GET /api/edges/group/:gid`; se dibujan tarjetas y flechas |
-| Crear un hito | Miembro | Nombre y fecha obligatorios. `POST /api/nodes`; nace con 0 % en la posición (10, 10) del lienzo |
-| Importar una tarea | Miembro | «Import Task» lista las tareas activas que aún no son hito. El hito usa el mismo id que la tarea, y su nombre, fecha y porcentaje |
+| Crear un hito | Miembro | Nombre y fecha obligatorios. `POST /api/nodes`; nace con 0 % en el primer lugar libre de la parte visible del lienzo, sin tapar otro hito |
+| Importar una tarea | Miembro | «Import Task» lista las tareas activas que aún no son hito. El hito usa el mismo id que la tarea, y su nombre, fecha y porcentaje. Desde ahí comparten el %: cambiar uno mueve al otro |
 | Editar | Miembro | «Edit» abre la ventana con el día del hito. `PUT /api/nodes/:id` y `PUT /api/tasks/nodes/:id`: si el hito es una tarea importada, la tarea toma el nombre, la descripción y el día, y conserva su hora |
 | Mover | Miembro | Al soltar la tarjeta: `PUT /api/nodes/:id/coords` |
-| Fijar el % | Miembro | Número de 0 a 100 en «Progress». `PUT /api/nodes/:id/percentage`; el trigger actualiza los hitos que dependen de este |
+| Fijar el % | Miembro | Número de 0 a 100 en «Progress». `PUT /api/nodes/:id/percentage`; el trigger actualiza los hitos que dependen de este, y cada hito importado que se movió pasa su % a su tarea |
 | Completar | Miembro | Escribir 100: la tarjeta se pone verde con «✓ Completed». `PUT /api/nodes/:id/toggleComplete` y luego el % |
 | Conectar | Miembro | Arrastrar de un hito a otro. `POST /api/edges`; la conexión nace como prerrequisito |
 | Cambiar la conexión | Miembro | Clic en la etiqueta de la flecha. `PUT /api/edges/:eid`; el trigger recalcula el destino |

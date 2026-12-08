@@ -28,7 +28,7 @@ test('runs the audit and lists findings with their source', async () => {
   renderPanel();
   fireEvent.click(screen.getByRole('button', { name: /audit/i }));
   expect(screen.getByRole('status')).toBeInTheDocument();
-  expect(await screen.findByText(/Serious issues/)).toBeInTheDocument();
+  expect(await screen.findByText(/Serious issues/)).toHaveTextContent('· 1 file ·');
   expect(screen.getByText('Hardcoded credential')).toBeInTheDocument();
   expect(screen.getByText('a.py:3')).toBeInTheDocument();
   expect(screen.getAllByText('AI, advisory')).toHaveLength(1);
@@ -64,6 +64,9 @@ test('generates tests and shows proposals, flags and skips', async () => {
   expect(await screen.findByText(/2 proposed test files/)).toBeInTheDocument();
   expect(screen.getByText('tests/test_calc.py')).toBeInTheDocument();
   expect(screen.getByText('syntax ok')).toBeInTheDocument();
+  expect(screen.getByText('for calc.py')).toBeInTheDocument();
+  expect(screen.getByText('1 case')).toBeInTheDocument();
+  expect(screen.getByText('0 cases')).toBeInTheDocument();
   expect(screen.getByText('invalid')).toBeInTheDocument();
   expect(screen.getByText(/Skipped README.md/)).toBeInTheDocument();
 });

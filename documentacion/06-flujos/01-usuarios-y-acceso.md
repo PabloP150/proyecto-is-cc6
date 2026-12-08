@@ -70,19 +70,20 @@ stateDiagram-v2
 
     [*] --> Abrir
     Abrir --> revisar
-    revisar --> Sin: pestaña nueva, borra la sesión guardada
-    revisar --> Con: misma pestaña con user guardado
-    revisar --> Sin: misma pestaña sin user guardado
-    Sin --> Con: login correcto
-    Con --> Abrir: recargar
-    Con --> Sin: Logout
+    revisar --> Sin: navegador recién abierto, borra la sesión guardada
+    revisar --> Con: recarga u otra pestaña, con user guardado
+    revisar --> Sin: recarga u otra pestaña, sin user guardado
+    Sin --> Con: login correcto, aquí o en otra pestaña
+    Con --> Abrir: recargar o abrir otra pestaña
+    Con --> Sin: Logout, aquí o en otra pestaña
     Con --> Sin: 401 de la API o cierre 4001
 ```
 
-- `sessionStorage` (memoria de una sola pestaña) guarda la marca `sessionStarted`.
-- `localStorage` (memoria del sitio, compartida entre pestañas) guarda `user`, `token`, `userId` y el grupo activo.
-- Si la pestaña no tiene la marca, `App.js` la pone y borra esas claves de `localStorage`. Por eso una pestaña nueva empieza sin sesión.
-- Como `localStorage` es compartido, una pestaña que ya tenía sesión queda sin token guardado: su siguiente llamada a la API recibe 401 y vuelve a «Sign In».
+- `localStorage` (memoria del sitio, compartida entre pestañas y que sobrevive al cierre) guarda `user`, `token`, `userId` y el grupo activo.
+- La cookie `taskmate_session` no tiene vencimiento: la comparten todas las pestañas y el navegador la borra al cerrarse. `sessionStorage` (memoria de una sola pestaña) guarda además la marca `sessionStarted`. La lógica está en `src/utils/browserSession.js`.
+- Si la pestaña no encuentra ni la cookie ni la marca, es la primera de un navegador recién abierto: `App.js` borra esas claves de `localStorage` y empieza sin sesión. Si encuentra alguna, es una recarga u otra pestaña de la misma sesión y conserva el usuario.
+- Cada pestaña escucha el evento `storage`. Si otra pestaña cierra sesión (o la cierra un 401), esta también vuelve a «Sign In». Si otra pestaña inicia sesión, esta entra con ese usuario.
+- Si el navegador restaura la sesión anterior al abrirse, también restaura la cookie, y TaskMate sigue con la sesión.
 
 ## Paso a paso
 

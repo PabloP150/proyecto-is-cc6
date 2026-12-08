@@ -48,6 +48,7 @@ describe('RepoPlanCard', () => {
     expect(screen.getByText('Frontend')).toBeInTheDocument();
     expect(screen.getByText('Testing')).toBeInTheDocument();
     expect(screen.getByText('2 tasks · 1 milestone')).toBeInTheDocument();
+    expect(screen.getAllByText(/^Due: /)).toHaveLength(2);
     expect(screen.getByText(/Proposed plan for “Equipo Web”/)).toBeInTheDocument();
   });
 
@@ -105,6 +106,34 @@ describe('RepoPlanCard', () => {
     });
     expect(screen.getByText('Plan expired')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+  });
+
+  it('a milestone the group already has is shown as existing and not counted as created', () => {
+    const base = makeMessage().plan;
+    const plan = {
+      ...base,
+      milestones: [
+        { key: 'm1', name: 'MVP', description: '', target_date: '2026-10-15', existing: true },
+        { key: 'm2', name: 'Beta', description: '', target_date: '2026-11-15' },
+      ],
+    };
+    renderCard({ message: makeMessage({ plan }) });
+    expect(screen.getByText(/^Existing milestone · Target: /)).toBeInTheDocument();
+    expect(screen.getAllByText(/^Target: /)).toHaveLength(1);
+    expect(screen.getByText(/2 tasks · 2 milestones/)).toHaveTextContent('2 tasks · 2 milestones (1 existing)');
+    expect(screen.getByText(/Confirming creates/)).toHaveTextContent(
+      'Confirming creates 2 tasks and 1 milestone in “Equipo Web”. Tasks for an existing milestone go into it.'
+    );
+  });
+
+  it('only existing milestones: confirming creates tasks only; saved says so', () => {
+    const base = makeMessage().plan;
+    const plan = { ...base, milestones: [{ ...base.milestones[0], existing: true }] };
+    const { unmount } = renderCard({ message: makeMessage({ plan }) });
+    expect(screen.getByText(/Confirming creates/)).toHaveTextContent('Confirming creates 2 tasks in “Equipo Web”.');
+    unmount();
+    renderCard({ message: makeMessage({ plan, status: 'saved' }) });
+    expect(screen.getByTestId('repo-plan-compact')).toHaveTextContent('Plan saved to “Equipo Web”: 2 tasks created.');
   });
 
   it('renders a compact read-only summary once saved', () => {

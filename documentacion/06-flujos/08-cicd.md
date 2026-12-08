@@ -61,7 +61,7 @@ flowchart TD
     D -. "falla o no corre" .-> C
 ```
 
-Los nombres de jobs y pasos están en inglés desde el 19 nov 2026 (salvo el paso «Pruebas»). Un workflow subido antes conserva los nombres en español («Build del deploy», «Deploy a producción desde TaskMate») hasta que el admin vuelva a subir el pipeline; TaskMate reconoce los dos títulos de deploy.
+Los nombres de jobs y pasos están en inglés desde el 19 nov 2026 (el paso «Pruebas», desde el 7 dic: «Tests»). Un workflow subido antes conserva los nombres en español («Build del deploy», «Deploy a producción desde TaskMate») hasta que el admin vuelva a subir el pipeline; TaskMate reconoce los dos títulos de deploy.
 
 ## Ciclo de vida de una solicitud de producción
 
@@ -133,7 +133,7 @@ sequenceDiagram
     participant DB as SQL Server
     participant V as Vercel
 
-    A->>FE: pega el Project ID y pulsa «Vincular»
+    A->>FE: pega el Project ID y pulsa «Link»
     FE->>API: PUT /api/deploy/groups/:gid/target
     API->>DB: guarda GroupDeployTargets (409 si el proyecto es de otro grupo)
     V->>API: POST /api/deploy/webhook/vercel con x-vercel-signature
@@ -172,7 +172,7 @@ sequenceDiagram
 
 **Paso a paso:**
 
-1. El admin abre **GitHub → Vercel (monitoring)**, pega el Project ID de Vercel (Settings → General) y pulsa **«Vincular»**. TaskMate guarda el vínculo sin consultar a Vercel.
+1. El admin abre **GitHub → Vercel (monitoring)**, pega el Project ID de Vercel (Settings → General) y pulsa **«Link»**. TaskMate guarda el vínculo sin consultar a Vercel.
 2. En Vercel (Settings → Webhooks) se registra `https://<host público>/api/deploy/webhook/vercel` con los eventos `deployment.*`, y su secreto va en `VERCEL_WEBHOOK_SECRET` de la API. En local hace falta un túnel público; smee solo reenvía el webhook de GitHub.
 3. Cada cambio de un despliegue llega firmado. La API verifica la firma sobre los bytes exactos (por eso la ruta usa `express.raw`, antes de `express.json`).
 4. La API reclama la entrega con el `id` del evento (o el SHA-256 del cuerpo). Si ya estaba, responde `duplicate` y no hace nada más.

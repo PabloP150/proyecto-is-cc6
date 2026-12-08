@@ -83,7 +83,7 @@ flowchart LR
    - **Vite:** TaskMate le agrega `--base=…` al script `build`, y npm se lo pasa al **último** comando del script. Por eso el script debe terminar en un `vite build` simple, sin `--base` propio: sirven `vite build` o `tsc && vite build`; no sirven `vite build && cp …` (el `--base` le llegaría a `cp`) ni `vite build --base=/x/`. Si tu script no cumple, la propuesta no trae deploy y lo explica en una nota; elegir Vite a mano da «The pipeline configuration is not valid for this repository.». Ajusta el script o usa «Static (relative paths)».
    - Sitio estático: **Site folder** (la que tiene el `index.html`). Nunca una carpeta que contenga otro proyecto Node.js o Python del repositorio: publicarla expondría ese código. Si tu `index.html` está en la raíz junto a `api/`, TaskMate propone `docs/` o `site/` si existe, o no propone el sitio y lo dice en una nota.
    - Python: no hay deploy («Python projects are not deployed to GitHub Pages (static sites only).»).
-7. **Stages:** la lista se actualiza con cada cambio (TaskMate valida y regenera en el servidor): Install dependencies, Static analysis, Dependency audit, Pruebas, Build, Check the site y Deploy to GitHub Pages, según el proyecto. La etapa de pruebas sigue llamándose «Pruebas». **«Show the YAML file»** muestra exactamente lo que se subirá.
+7. **Stages:** la lista se actualiza con cada cambio (TaskMate valida y regenera en el servidor): Install dependencies, Static analysis, Dependency audit, Tests, Build, Check the site y Deploy to GitHub Pages, según el proyecto. La etapa de pruebas se llama «Tests» desde el 7 dic 2026 (antes, «Pruebas»). **«Show the YAML file»** muestra exactamente lo que se subirá.
 8. **«Propose with AI»** (aparece si el grupo tiene activado «Allow AI analysis» en la pestaña Repository; si no, el diálogo dice «Turn on “Allow AI analysis” in the Repository tab so the AI can propose the pipeline.»): pide una propuesta nueva a la IA para el proyecto elegido. Se envía la lista de proyectos y scripts del repositorio, **nunca el código fuente**, al modelo de IA de TaskMate: el modelo local (Gemma 4 en Ollama, `LLM_PROVIDER=ollama`) o, solo si se usa el respaldo en la nube, Groq (`LLM_PROVIDER=groq`). El diálogo dice «…is sent to Groq…» aunque se use el modelo local. La IA solo elige entre las opciones que TaskMate detectó (y conoce las reglas de Vite y de los sitios estáticos de arriba); TaskMate valida su respuesta como cualquier otra; si no sirve, tarda o la IA no está disponible, verás la propuesta detectada con «The AI could not be used (it …); this is the automatic detection proposal.». Se ajusta igual que cualquier propuesta.
 9. Lee el aviso: «On push, TaskMate will commit to **main** with `.github/workflows/taskmate-ci.yml` and will enable GitHub Pages to publish from GitHub Actions.»
 10. Pulsa **«Push to repository»**. Verás «Pipeline pushed to the repository. GitHub will run it in a few seconds.», el enlace **«View commit»** y la URL del sitio («GitHub Pages site:»). Cierra el diálogo («Close»): en **Runs** aparece la primera corrida.
@@ -157,7 +157,7 @@ La tarjeta **Environments** aparece cuando el pipeline tiene deploy. Ambos entor
 | **Production** | `https://<dueño>.github.io/<repo>/` | Cuando un admin publica o aprueba una solicitud, o hace rollback |
 
 Cada tarjeta muestra:
-- **Estado:** «Live», «Desplegando…» (este chip quedó en español), «Last deploy failed» (con enlace **«view run»**) o «No version». Un deploy que lleva más de una hora sin terminar (se perdió el *runner* o se canceló antes de registrarse) se muestra como fallido. Mientras publica, debajo se lee «Publicando `abc1234`…» (también en español).
+- **Estado:** «Live», «Deploying…», «Last deploy failed» (con enlace **«view run»**) o «No version». Un deploy que lleva más de una hora sin terminar (se perdió el *runner* o se canceló antes de registrarse) se muestra como fallido. Mientras publica, debajo se lee «Publishing `abc1234`…». Al publicar o volver a una versión, el aviso «Publishing X to production.» (o «Production goes back to X.») se va solo cuando esa versión ya está en vivo.
 - **Versión publicada:** «Version» con el commit (enlace a GitHub), hace cuánto y «Automatic after CI passed on the main branch» o «Requested by *usuario*».
 - **URL del sitio.**
 
@@ -193,7 +193,7 @@ En ambos casos el diálogo usa la versión de staging que se mostraba **al abrir
    - **«Reject»** → **Reason (optional)**, hasta 500 caracteres → **«Reject»**.
 3. Si otro admin ya respondió, verás «Another admin already answered that request.».
 4. Si desde que se pidió **staging cambió de versión** o el grupo **cambió de repositorio**, la solicitud ya no aplica: TaskMate la cancela, quien la pidió recibe la razón («The staging version changed; ask again.» o «The group changed repository.») y tú ves «The request became outdated (the staging version or the repository changed) and was cancelled; ask again.».
-5. Si GitHub no acepta el deploy, se muestra el error y la solicitud **vuelve a pendiente**; si eso ya no es posible, se cancela con la nota «No se pudo iniciar el deploy en GitHub; pide de nuevo.» (esta nota quedó en español). Una solicitud nunca queda «Approved» sin un deploy.
+5. Si GitHub no acepta el deploy, se muestra el error y la solicitud **vuelve a pendiente**; si eso ya no es posible, se cancela con la nota «Could not start the deploy on GitHub; request it again.» (en español hasta el 7 dic 2026). Una solicitud nunca queda «Approved» sin un deploy.
 
 Reglas:
 - Solo se publican versiones **verificadas**: las que TaskMate ya publicó antes, o commits de la **rama principal** cuyo CI de TaskMate («CI (…)») pasó. Un deploy lanzado desde TaskMate no cuenta como CI, y un commit que solo está en otra rama o en un *fork* no se puede publicar. Si no: «That commit did not pass TaskMate CI, so it cannot be deployed.».
@@ -252,7 +252,7 @@ Llegan en cualquier pantalla de TaskMate (abajo a la derecha), con el nombre del
 | Aprobar o rechazar solicitudes | — | ✅ |
 | Cancelar una solicitud | Solo la propia | Solo la propia |
 | Rollback de producción | — | ✅ |
-| Ver los despliegues de Vercel («Refresh») | ✅ | ✅ |
+| Ver los despliegues de Vercel (se actualizan solos; también «Refresh») | ✅ | ✅ |
 | Vincular o desvincular el proyecto de Vercel | — | ✅ (un líder no puede) |
 
 > La aprobación controla lo que se hace **desde TaskMate**. Quien tenga permiso de escritura en el repositorio de GitHub puede lanzar el workflow o editarlo desde GitHub; si el grupo quiere cerrar eso, puede agregar reglas de protección al entorno `github-pages` o a la rama principal en GitHub. Como conectar el repositorio exige ese mismo permiso de escritura, TaskMate no le da a nadie más poder del que ya tiene en GitHub.
@@ -340,9 +340,9 @@ Para grupos cuyo proyecto se despliega en **Vercel** (con la integración de Ver
 
 **Vincular el proyecto (admin)**
 1. En Vercel, en el proyecto: **Settings → General** → copia el **Project ID** (`prj_…`).
-2. En TaskMate: **GitHub** → **Vercel (monitoring)** → pega el ID en «Vercel Project ID» → **«Vincular»** (el botón quedó en español; mientras guarda dice «Vinculando…»).
+2. En TaskMate: **GitHub** → **Vercel (monitoring)** → pega el ID en «Vercel Project ID» → **«Link»** (mientras guarda dice «Linking…»).
 3. En Vercel, **Settings → Webhooks** (de la cuenta o del equipo): URL `https://<host público>/api/deploy/webhook/vercel`, eventos de *deployment*. Copia su secreto a `VERCEL_WEBHOOK_SECRET` y reinicia la API.
-4. Haz un deploy en Vercel y pulsa **«Refresh»** en TaskMate.
+4. Haz un deploy en Vercel: la lista de TaskMate se actualiza sola en menos de un segundo (o pulsa **«Refresh»**).
 
 **Qué se ve**
 - Encabezado **«Deployments»**, la línea «Vercel project: `prj_…`», **«Refresh»** (todos) y **«Unlink»** (solo el admin; no pide confirmación).

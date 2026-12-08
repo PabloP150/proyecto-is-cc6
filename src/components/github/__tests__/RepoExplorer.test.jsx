@@ -89,7 +89,7 @@ describe('RepoExplorer', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Filter files by name or path' }), { target: { value: 'app' } });
     expect(within(tree()).getByRole('button', { name: 'App.jsx' })).toBeInTheDocument();
     expect(within(tree()).queryByRole('button', { name: 'index.js' })).not.toBeInTheDocument();
-    expect(screen.getByText('1 coincidencia.')).toBeInTheDocument();
+    expect(screen.getByText('1 match.')).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Filter files by name or path' }), { target: { value: 'zzz' } });
     expect(screen.getByText('No file matches the filter.')).toBeInTheDocument();
@@ -167,7 +167,7 @@ describe('RepoExplorer', () => {
       expect(screen.getByRole('img', { name: 'logo' })).toHaveAttribute('src', 'https://raw.githubusercontent.com/acme/app/main/logo.png');
       expect(screen.getByRole('img', { name: 'shot' })).toBeInTheDocument();
       expect(screen.queryByRole('img', { name: 'pixel' })).not.toBeInTheDocument();
-      expect(screen.getByRole('link', { name: '[Imagen: pixel]' })).toHaveAttribute('href', 'https://evil.example/pixel.gif');
+      expect(screen.getByRole('link', { name: '[Image: pixel]' })).toHaveAttribute('href', 'https://evil.example/pixel.gif');
     });
 
     it('resolves relative images to the repository raw URL', async () => {
@@ -186,7 +186,7 @@ describe('RepoExplorer', () => {
         </div>
       );
       const badge = within(screen.getByTestId('badge'));
-      expect(badge.getByRole('link', { name: '[Imagen: build]' })).toHaveAttribute('href', 'https://ci.example/build');
+      expect(badge.getByRole('link', { name: '[Image: build]' })).toHaveAttribute('href', 'https://ci.example/build');
       expect(badge.getAllByRole('link')).toHaveLength(1);
     });
   });

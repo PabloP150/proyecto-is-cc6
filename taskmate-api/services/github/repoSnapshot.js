@@ -2,9 +2,10 @@ const { isAppError } = require('../../helpers/errors');
 const { githubApp, PERMISSIONS } = require('./githubApp');
 const repoService = require('./repoService');
 
-// Budget agreed with the Python agent: ~7k chars of snapshot + ~1.5k of existing tasks.
+// Budget agreed with the Python agent: ~7k chars of snapshot + ~2k of existing tasks (each task
+// carries its due date, so the chat can answer "when is X due?").
 const SNAPSHOT_BUDGET = 7000;
-const EXISTING_BUDGET = 1500;
+const EXISTING_BUDGET = 2000;
 const LIMITS = Object.freeze({
     description: 300,
     treeChars: 2600,
@@ -218,19 +219,37 @@ const buildRepoSnapshot = async (repo) => {
     return enforceBudget(snapshot, SNAPSHOT_BUDGET);
 };
 
+const pad2 = (n) => String(n).padStart(2, '0');
+
+// The local calendar day. Nodes.date (DATE) comes back as local midnight, which toISOString would
+// turn into the previous day in zones east of UTC.
 const toDateString = (value) => {
     if (!value) return null;
     const date = value instanceof Date ? value : new Date(value);
-    return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
+    if (Number.isNaN(date.getTime())) return null;
+    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+};
+
+// A task's due date as the UI shows it: 'YYYY-MM-DD HH:mm' (tasks.model's datetimeStr, read as text
+// so no time zone applies), or only the day when it is due at midnight (the date picker's default).
+const toDueString = (task) => {
+    const text = typeof task.datetimeStr === 'string' ? task.datetimeStr.trim() : '';
+    if (!/^\d{4}-\d{2}-\d{2}/.test(text)) return null;
+    const due = text.slice(0, 16);
+    return due.endsWith(' 00:00') ? due.slice(0, 10) : due;
 };
 
 const buildExisting = (tasks = [], nodes = [], budget = EXISTING_BUDGET) => {
     const existing = {
-        tasks: tasks.slice(0, LIMITS.existingTasks).map((t) => ({
-            name: clip(t.name, 40),
-            list: clip(t.list, 25),
-            percentage: Number(t.percentage) || 0,
-        })),
+        tasks: tasks.slice(0, LIMITS.existingTasks).map((t) => {
+            const due = toDueString(t);
+            return {
+                name: clip(t.name, 40),
+                list: clip(t.list, 25),
+                percentage: Number(t.percentage) || 0,
+                ...(due ? { due } : {}),
+            };
+        }),
         milestones: nodes.slice(0, LIMITS.existingMilestones).map((n) => ({
             name: clip(n.name, 40),
             date: toDateString(n.date),

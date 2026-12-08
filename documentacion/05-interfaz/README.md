@@ -9,13 +9,13 @@ flowchart LR
     C -.-> M
 ```
 
-**Idioma:** desde el 19 nov 2026 (commit `d148763`) la app está casi toda en inglés. Estas páginas siguen en español, pero citan los textos de la app tal como se ven hoy («Create branch on GitHub», «Task files»…). Quedan unos pocos textos en español: ver las [limitaciones de la interfaz](../01-proyecto/cierre-del-proyecto.md#interfaz).
+**Idioma:** desde el 19 nov 2026 (commit `d148763`) la app está casi toda en inglés. Estas páginas siguen en español, pero citan los textos de la app tal como se ven hoy («Create branch on GitHub», «Task files»…). Los últimos textos que seguían en español («Vincular», «Desplegando…», «Pruebas», los avisos del plan en el chat…) pasaron al inglés el 7 dic 2026; las capturas son anteriores y todavía los muestran.
 
 ## Páginas generales
 
 | Página | Qué explica |
 |---|---|
-| [Visión general](00-general.md) | El mapa de pantallas, la barra de navegación con el selector de grupo, las rutas que redirigen, la sesión por pestaña y la carga bajo demanda |
+| [Visión general](00-general.md) | El mapa de pantallas, la barra de navegación con el selector de grupo, las rutas que redirigen, la sesión compartida entre pestañas, el menú compacto y la carga bajo demanda |
 
 ## Páginas por módulo
 
@@ -37,7 +37,7 @@ flowchart LR
 Capturas JPG de 1440 × 1000 en [`capturas/`](capturas/), tomadas el **26 nov 2026** con la interfaz en inglés (Chrome sin ventana). El nombre dice quién la ve: `anon-` (sin sesión), `admin-` (admin del grupo) o `miembro-` (`demo-miembro`, que no es admin).
 
 - Las 19 con sesión muestran el selector de grupo junto al logo.
-- Lo que se ve en español son datos (nombres de grupos, tareas, commits y el README del repo de prueba), los pasos del workflow subido el 23 oct («Pruebas», «Instalar dependencias»…) y el botón «Vincular» de Vercel, que la app sigue mostrando así ([limitaciones de la interfaz](../01-proyecto/cierre-del-proyecto.md#interfaz)).
+- Lo que se ve en español son datos (nombres de grupos, tareas, commits y el README del repo de prueba), los pasos del workflow subido el 23 oct («Pruebas», «Instalar dependencias»…) y el botón «Vincular» de Vercel, que desde el 7 dic 2026 dice «Link».
 
 | Captura | Qué muestra | Página |
 |---|---|---|

@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const { AppError, sendError } = require('../../helpers/errors');
 const deploymentModel = require('../../models/deployment.model');
 const githubModel = require('../../models/github.model');
+const { realtime } = require('../realtime');
 const { verifyVercelSignature } = require('./deploySignature');
 const { toDeploymentRecord } = require('./vercelEvents');
 
@@ -36,6 +37,16 @@ const processEvent = async (body) => {
     }
 
     const outcome = await deploymentModel.applyDeployment({ ...record, gid, repoId });
+    // The Vercel tab said deployments "show up as soon as Vercel sends the webhook" but only
+    // reloaded with Refresh: open pages now hear about it, like the CI/CD tab. A stale retry
+    // changed nothing, so it is not announced; a failed publish never fails the delivery.
+    if (!outcome.stale) {
+        realtime.publish(gid, 'vercel_deployment', {
+            deploymentId: record.deploymentId,
+            state: record.state,
+            environment: record.environment,
+        }).catch((err) => console.error('Realtime publish failed:', err && err.message));
+    }
     return { status: 'processed', gid, state: record.state, stale: outcome.stale };
 };
 

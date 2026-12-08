@@ -14,7 +14,7 @@ describe('nodesModel.getNodeLayout', () => {
         await expect(nodesModel.getNodeLayout(GID, { tx })).resolves.toBe(rows);
         expect(execReadCommand).not.toHaveBeenCalled();
         const [sql, params] = tx.read.mock.calls[0];
-        expect(sql).toMatch(/SELECT y_pos, LEN\(description\) AS descriptionLength\s+FROM dbo\.Nodes WITH \(UPDLOCK, HOLDLOCK\) WHERE gid=@gid/);
+        expect(sql).toMatch(/SELECT name, y_pos, LEN\(description\) AS descriptionLength\s+FROM dbo\.Nodes WITH \(UPDLOCK, HOLDLOCK\) WHERE gid=@gid/);
         expect(params).toEqual([{ name: 'gid', type: TYPES.UniqueIdentifier, value: GID }]);
     });
 

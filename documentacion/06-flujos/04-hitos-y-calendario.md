@@ -86,8 +86,8 @@ Ejemplo: A (80 %) y B (40 %) apuntan a C como progresores → C = 60 %. Si C es 
 ## Paso a paso
 
 1. **Abrir:** el lienzo pide hitos y flechas del grupo activo y ajusta la vista sin pasar de 100 % de zoom. Si se cambia el grupo en el selector de la barra, el lienzo se vuelve a montar y pide los del grupo nuevo; el calendario también.
-2. **Crear:** nombre y fecha → «Add Milestone» → `POST /api/nodes` → la tarjeta aparece con 0 %.
-3. **Importar:** «Import Task» → elegir tarea → `POST /api/nodes` con el id de la tarea, su fecha y su %.
+2. **Crear:** nombre y fecha → «Add Milestone» → `POST /api/nodes` → la tarjeta aparece con 0 % en el primer lugar libre de la parte visible del lienzo, sin tapar otra (`flow/placement.js`).
+3. **Importar:** «Import Task» → elegir tarea → `POST /api/nodes` con el id de la tarea, su fecha y su %, también en un lugar libre.
 4. **Mover:** soltar la tarjeta → `PUT /api/nodes/:id/coords`.
 5. **Editar:** «Edit» → «Save» → `PUT /api/nodes/:id` y `PUT /api/tasks/nodes/:id` a la vez → el lienzo se recarga.
 6. **Conectar:** arrastrar → `POST /api/edges` → la flecha nace como «Prerequisite».
@@ -97,7 +97,8 @@ Ejemplo: A (80 %) y B (40 %) apuntan a C como progresores → C = 60 %. Si C es 
 10. **Borrar:** Backspace. Hito: `DELETE /api/edges/source/:id` y `DELETE /api/nodes/:id`, que borra también las flechas que llegan. Flecha: `DELETE /api/edges/:eid`, sin recalcular porcentajes.
 11. **Calendario:** `GET /api/nodes/tasks/:gid` une `Nodes` y `Tasks` del grupo; cada fila es un evento de un día.
 
-- Editar desde el lienzo copia nombre, descripción y fecha a la tarea importada. Editar la tarea en «Tasks» no cambia el hito.
+- Editar desde el lienzo copia nombre, descripción y fecha a la tarea importada. Editar la tarea en «Tasks» no cambia el nombre ni la fecha del hito.
+- El % va en los dos sentidos. Fijar el % del hito (o que lo mueva una flecha progresora) cambia el de su tarea, en la misma transacción (`nodes.model.withTaskSync`). Editar el % de la tarea en «Tasks» o completarla mueve el hito (`followTaskProgress`): con 100 % queda completado y por debajo, no. Solo se tocan los pares que el cambio movió: un par que ya estaba desfasado antes de esta corrección sigue así hasta que se edite.
 - Una tarea importada aparece dos veces en el calendario: como tarea y como hito. Al completarla o mandarla a la papelera sale de `Tasks` y solo queda el hito.
 
 ## Qué ve el usuario si algo falla

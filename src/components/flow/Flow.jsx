@@ -10,7 +10,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Alert, Snackbar } from '@mui/material';
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api, errorMessage } from '../../api/client';
 import { LIMITS } from '../../constants/limits';
 import { GroupContext } from '../GroupContext';
@@ -18,6 +18,7 @@ import CustomConnectionLine from './CustomConnectionLine';
 import CustomNode from './CustomNode';
 import FloatingEdge from './FloatingEdge';
 import './Flow.css';
+import { findFreePosition, visibleGrid } from './placement';
 import { toDateInputValue } from '../../utils/dates';
 
 const NODE_TYPES = { custom: CustomNode };
@@ -74,6 +75,36 @@ const Flow = ({ handleNodeEdit, setSelectedNode }) => {
 
   const refreshNodes = useCallback(() => setRefresh(prev => !prev), []);
 
+  // A new milestone takes the first free spot of the visible canvas instead of (10, 10), where it
+  // used to land on top of the previous one.
+  const flowRef = useRef(null);
+  const canvasRef = useRef(null);
+  const onInit = useCallback((instance) => { flowRef.current = instance; }, []);
+
+  // One shape for every card, loaded, imported or new: a card built without setRefresh or
+  // percentage could not save its progress (the input reported an error after saving it).
+  const toFlowNode = useCallback((node) => ({
+    id: node.nid,
+    type: 'custom',
+    data: {
+      name: node.name,
+      description: node.description,
+      date: node.date,
+      completed: node.completed === 1 || node.completed === true,
+      percentage: node.percentage ?? 0,
+      toggleCompletion,
+      onClick: () => handleNodeEdit(node),
+      onError: notifyError,
+      setSelectedNode,
+      setRefresh
+    },
+    position: { x: node.x_pos, y: node.y_pos },
+  }), [toggleCompletion, handleNodeEdit, notifyError, setSelectedNode]);
+  const nextFreePosition = () => findFreePosition(
+    nodes,
+    visibleGrid(flowRef.current?.getViewport?.(), canvasRef.current?.clientWidth)
+  );
+
   useEffect(() => {
     if (!selectedGroupId) {
       // limpiar si se des-selecciona
@@ -90,24 +121,7 @@ const Flow = ({ handleNodeEdit, setSelectedNode }) => {
           api.get(`/api/edges/group/${selectedGroupId}`, { signal }),
         ]);
 
-        const formattedNodes = (nodesData?.data || []).map(node => ({
-          id: node.nid,
-          type: 'custom',
-          data: {
-            name: node.name,
-            description: node.description,
-            date: node.date,
-            completed: node.completed === 1,
-            percentage: node.percentage,
-            toggleCompletion,
-            onClick: () => handleNodeEdit(node),
-            onError: notifyError,
-            setSelectedNode,
-            refresh: refresh,
-            setRefresh
-          },
-          position: { x: node.x_pos, y: node.y_pos },
-        }));
+        const formattedNodes = (nodesData?.data || []).map(toFlowNode);
         const formattedEdges = (edgesData?.data || []).map(edge => ({
           id: edge.eid,
           type: 'floating',
@@ -129,7 +143,7 @@ const Flow = ({ handleNodeEdit, setSelectedNode }) => {
     };
     loadNodesAndEdges();
     return () => controller.abort();
-  }, [refresh, selectedGroupId, handleNodeEdit, setSelectedNode, toggleCompletion, refreshNodes, notifyError]);
+  }, [refresh, selectedGroupId, toFlowNode, refreshNodes, notifyError]);
 
   useEffect(() => {
     if (!selectedGroupId) {
@@ -145,6 +159,7 @@ const Flow = ({ handleNodeEdit, setSelectedNode }) => {
 
   const handleImportTask = async (task) => {
     try {
+      const { x, y } = nextFreePosition();
       const data = await api.post('/api/nodes', {
         nid: task.tid,
         gid: task.gid,
@@ -153,27 +168,10 @@ const Flow = ({ handleNodeEdit, setSelectedNode }) => {
         date: toDateInputValue(task.datetime),
         completed: 0,
         percentage: task.percentage,
-        x_pos: 10,
-        y_pos: 10
+        x_pos: x,
+        y_pos: y
       });
-      const newNode = {
-        id: data.data.nid,
-        type: 'custom',
-        data: {
-          id: data.data.nid,
-          name: data.data.name,
-          description: data.data.description,
-          date: data.data.date,
-          completed: false,
-          percentage: data.data.percentage,
-          toggleCompletion,
-          onClick: () => handleNodeEdit(data.data),
-          onError: notifyError,
-        },
-        position: { x: data.data.x_pos, y: data.data.y_pos },
-      };
-
-      setNodes((prevNodes) => [...prevNodes, newNode]);
+      setNodes((prevNodes) => [...prevNodes, toFlowNode(data.data)]);
     } catch (error) {
       notifyError(error, 'Could not import the task');
     }
@@ -182,38 +180,24 @@ const Flow = ({ handleNodeEdit, setSelectedNode }) => {
   const addNode = async (e) => {
     e.preventDefault();
     try {
+      const { x, y } = nextFreePosition();
       const data = await api.post('/api/nodes', {
         gid: selectedGroupId,
         name: nodeData.name,
         description: nodeData.description,
         date: nodeData.date,
         completed: 0,
-        x_pos: 10,
-        y_pos: 10
+        x_pos: x,
+        y_pos: y
       });
-      const newNode = {
-        id: data.data.nid,
-        type: 'custom',
-        data: {
-          ...nodeData,
-          id: data.data.nid,
-          completed: false,
-          toggleCompletion,
-          onClick: () => handleNodeEdit(data.data),
-          onError: notifyError,
-        },
-        position: { x: data.data.x_pos, y: data.data.y_pos },
-      };
-      setNodes((prevNodes) => [...prevNodes, newNode]);
+      setNodes((prevNodes) => [...prevNodes, toFlowNode(data.data)]);
 
       // Reset form
       setNodeData({
         name: '',
         description: '',
         date: '',
-        completed: 0,
-        x_pos: 10,
-        y_pos: 10
+        completed: 0
       });
     } catch (error) {
       notifyError(error, 'Could not create the milestone');
@@ -301,7 +285,7 @@ const Flow = ({ handleNodeEdit, setSelectedNode }) => {
     deleteAll(deleted.map((edge) => `/api/edges/${edge.id}`), 'Could not delete the connection');
 
   return (
-    <div className='flow'>
+    <div className='flow' ref={canvasRef}>
       <div style={{
         display: 'flex',
         flexDirection: 'row',
@@ -333,6 +317,7 @@ const Flow = ({ handleNodeEdit, setSelectedNode }) => {
           name="description"
           value={nodeData.description}
           onChange={handleInputChange}
+          aria-label="Milestone description"
           placeholder="Enter description"
           style={{
             padding: '5px',
@@ -347,6 +332,7 @@ const Flow = ({ handleNodeEdit, setSelectedNode }) => {
           name="date"
           value={nodeData.date}
           onChange={handleInputChange}
+          aria-label="Milestone date"
           style={{
             padding: '5px',
             borderRadius: '4px',
@@ -418,6 +404,7 @@ const Flow = ({ handleNodeEdit, setSelectedNode }) => {
         key={selectedGroupId}
         fitView
         fitViewOptions={FIT_VIEW_OPTIONS}
+        onInit={onInit}
         nodes={nodes}
         edges={edges}
         nodeTypes={NODE_TYPES}

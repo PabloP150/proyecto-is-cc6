@@ -69,6 +69,16 @@ describe('ProjectService.addPlanToGroup', () => {
         ],
     };
 
+    // A second plan with other milestones (the same ones would be reused, not placed again).
+    const otherPlan = {
+        summary: 's',
+        milestones: [
+            { key: 'm1', name: 'Monitoring', description: 'd', target_date: '2030-03-10' },
+            { key: 'm2', name: 'Release', description: 'd', target_date: '2030-04-10' },
+        ],
+        tasks: [{ name: 'Alerts', description: 'd', milestone_key: 'm1', due_date: '2030-03-05', category: 'backend' }],
+    };
+
     it('creates nodes at x = 250*i (first row of an empty group) and tasks listed under their milestone or GitHub', async () => {
         const user = await h.createUser('plan');
         const gid = await h.createGroup(user.uid);
@@ -99,7 +109,7 @@ describe('ProjectService.addPlanToGroup', () => {
         await placed('Development', 166, 397);
 
         await projectService.addPlanToGroup(gid, plan, user.uid);
-        await projectService.addPlanToGroup(gid, plan, user.uid);
+        await projectService.addPlanToGroup(gid, otherPlan, user.uid);
 
         const nodes = await execReadCommand('SELECT name, x_pos, y_pos FROM dbo.Nodes WHERE gid = @gid ORDER BY y_pos, x_pos', [h.guid('gid', gid)]);
         expect(nodes).toEqual([
@@ -107,8 +117,8 @@ describe('ProjectService.addPlanToGroup', () => {
             { name: 'Development', x_pos: 166, y_pos: 397 },
             { name: 'Autenticación y sesion...', x_pos: 0, y_pos: 697 },
             { name: 'Deploy', x_pos: 250, y_pos: 697 },
-            { name: 'Autenticación y sesion...', x_pos: 0, y_pos: 997 },
-            { name: 'Deploy', x_pos: 250, y_pos: 997 },
+            { name: 'Monitoring', x_pos: 0, y_pos: 997 },
+            { name: 'Release', x_pos: 250, y_pos: 997 },
         ]);
         const layout = await nodesModel.getNodeLayout(gid);
         expect(layout.map(n => n.y_pos).sort((a, b) => a - b)).toEqual([81, 397, 697, 697, 997, 997]);
@@ -132,10 +142,28 @@ describe('ProjectService.addPlanToGroup', () => {
         const gid = await h.createGroup(user.uid);
         await Promise.all([
             projectService.addPlanToGroup(gid, plan, user.uid),
-            projectService.addPlanToGroup(gid, plan, user.uid),
+            projectService.addPlanToGroup(gid, otherPlan, user.uid),
         ]);
         const rows = await execReadCommand('SELECT y_pos, COUNT(*) AS n FROM dbo.Nodes WHERE gid = @gid GROUP BY y_pos ORDER BY y_pos', [h.guid('gid', gid)]);
         expect(rows).toEqual([{ y_pos: 0, n: 2 }, { y_pos: 300, n: 2 }]);
+    });
+
+    it('a milestone the group already has is reused, even by a plan saved at the same time', async () => {
+        const user = await h.createUser('plan');
+        const gid = await h.createGroup(user.uid);
+        const p = [h.guid('gid', gid)];
+        await nodesModel.addNode({ nid: uuidv4(), gid, name: 'deploy', description: 'd', date: '2030-01-01', x_pos: 0, y_pos: 0 });
+
+        await Promise.all([
+            projectService.addPlanToGroup(gid, plan, user.uid),
+            projectService.addPlanToGroup(gid, plan, user.uid),
+        ]);
+
+        const nodes = await execReadCommand('SELECT name, COUNT(*) AS n FROM dbo.Nodes WHERE gid = @gid GROUP BY name ORDER BY name', p);
+        expect(nodes).toEqual([{ name: 'Autenticación y sesion...', n: 1 }, { name: 'deploy', n: 1 }]);
+        // Both plans' tasks are in the one «deploy» list (the existing name, as written).
+        const lists = await execReadCommand("SELECT list, COUNT(*) AS n FROM dbo.Tasks WHERE gid = @gid AND name = 'Docker' GROUP BY list", p);
+        expect(lists).toEqual([{ list: 'deploy', n: 2 }]);
     });
 
     it('rejects non-members and invalid plans without writing anything', async () => {

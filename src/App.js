@@ -5,6 +5,7 @@ import { UNAUTHORIZED_EVENT } from './api/client';
 import { GroupContext, GroupProvider } from './components/GroupContext';
 import { RealtimeProvider } from './components/realtime/RealtimeContext';
 import { ThemeProvider } from './theme';
+import { continueBrowserSession } from './utils/browserSession';
 
 const AnalyticsDashboard = lazy(() => import('./components/AnalyticsDashboard'));
 const BlockDiagram = lazy(() => import('./components/BlockDiagram'));
@@ -29,17 +30,23 @@ const clearStoredSession = () => {
   }
 };
 
-// Runs before GroupProvider reads storage, so a brand-new browser session starts logged out
-// and a reload in the same tab keeps both the user and the selected group.
-const restoreSession = () => {
+const parseUser = (value) => {
   try {
-    if (!sessionStorage.getItem('sessionStarted')) {
-      sessionStorage.setItem('sessionStarted', 'true');
-      clearStoredSession();
-      return null;
-    }
-    const storedUser = localStorage.getItem('user');
-    return storedUser ? JSON.parse(storedUser) : null;
+    return value ? JSON.parse(value) : null;
+  } catch {
+    return null;
+  }
+};
+
+// Runs before GroupProvider reads storage, so a brand-new browser session starts logged out, while
+// a reload or a new tab of the open session keeps both the user and the selected group.
+const restoreSession = () => {
+  if (!continueBrowserSession()) {
+    clearStoredSession();
+    return null;
+  }
+  try {
+    return parseUser(localStorage.getItem('user'));
   } catch {
     return null;
   }
@@ -74,6 +81,27 @@ function AppRoutes({ user, setUser }) {
     window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, [handleLogout, navigate]);
+
+  // Every tab shares one login: logging out (or in as someone else) in one tab does the same in
+  // the others, instead of leaving them on a token that is gone.
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.storageArea !== localStorage || (event.key !== 'user' && event.key !== null)) return;
+      const next = event.key === null ? null : parseUser(event.newValue);
+      if (!next) {
+        if (!user) return;
+        setUser(null);
+        clearGroupState();
+        navigate('/', { replace: true });
+        return;
+      }
+      if (user && user.uid === next.uid && JSON.stringify(user) === event.newValue) return;
+      if (user && user.uid !== next.uid) clearGroupState();
+      setUser(next);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [user, setUser, clearGroupState, navigate]);
 
   return (
     <RealtimeProvider user={user}>

@@ -48,7 +48,7 @@ En la captura (grupo «E-Component», tarea «Pipeline CI») la rama aún no tie
 - Files: filtrar el árbol, abrir archivos de texto de hasta 1 MB, leer el README y activar «Wrap lines».
 - Commits: ver los recientes y recargarlos («Refresh»).
 - «Sync PRs»: al terminar, el aviso «Sync complete: N branches checked, M PRs found, K updated.».
-- «Analyze with AI», solo si el admin lo permitió (si no, el botón está apagado y el texto pide activarlo): elige ese grupo en el navbar, abre el chat y empieza el análisis. El plan llega como una tarjeta con «Confirm» y «Discard».
+- «Analyze with AI», solo si el admin lo permitió (si no, el botón está apagado y el texto pide activarlo): elige ese grupo en el navbar, abre el chat y empieza el análisis. El plan llega como una tarjeta con «Confirm» y «Discard»: cada tarea con su categoría y «Due: <fecha>», agrupada bajo su hito; un hito que el grupo ya tiene dice «Existing milestone · Target: …» y la cuenta lo separa («2 tasks · 2 milestones (1 existing)»). «Confirming creates …» cuenta solo los hitos nuevos.
 - En `/tasks`, en cada tarea activa (no en los filtros «Completed» ni «Deleted») y solo si el grupo tiene repositorio:
   - si aún no tiene rama, el botón «Create branch on GitHub»;
   - el chip con el nombre de la rama: al pulsarlo copia `git checkout <rama>` («Command copied: …»);

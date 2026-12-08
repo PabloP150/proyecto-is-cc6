@@ -162,8 +162,8 @@ describe('ChatPage — GitHub project analysis', () => {
     expect(sentOfType('repo_plan_confirm')).toEqual([{ type: 'repo_plan_confirm', planId: 'plan-1' }]);
     expect(screen.getByRole('button', { name: /Confirm/ })).toBeDisabled();
 
-    receive({ type: 'repo_plan_saved', planId: 'plan-1', groupId: 'G1', created: { tasks: 1, milestones: 0 }, content: 'Plan guardado' });
-    expect(screen.getByTestId('repo-plan-compact')).toHaveTextContent('Plan saved to “Equipo Web”: 1 task created and 0 milestones.');
+    receive({ type: 'repo_plan_saved', planId: 'plan-1', groupId: 'G1', created: { tasks: 1, milestones: 0 }, content: 'Plan saved' });
+    expect(screen.getByTestId('repo-plan-compact')).toHaveTextContent('Plan saved to “Equipo Web”: 1 task created.');
   });
 
   it('with a project, typing sends a chat message; a plan asked in the chat shows the analysis progress', () => {
@@ -196,7 +196,7 @@ describe('ChatPage — GitHub project analysis', () => {
     receive(PLAN_MESSAGE);
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
     expect(sentOfType('repo_plan_discard')).toEqual([{ type: 'repo_plan_discard', planId: 'plan-1' }]);
-    receive({ type: 'repo_plan_discarded', planId: 'plan-1', content: 'Plan descartado.' });
+    receive({ type: 'repo_plan_discarded', planId: 'plan-1', content: 'Plan discarded.' });
     expect(screen.getByTestId('repo-plan-compact')).toHaveTextContent('Plan discarded');
   });
 
@@ -341,11 +341,11 @@ describe('ChatPage — GitHub project analysis', () => {
       type: 'history_restore',
       messages: [
         PLAN_MESSAGE,
-        { type: 'repo_plan_saved', planId: 'plan-1', groupId: 'G1', created: { tasks: 1, milestones: 0 }, content: 'Plan guardado: 1 tareas y 0 hitos.' },
+        { type: 'repo_plan_saved', planId: 'plan-1', groupId: 'G1', created: { tasks: 1, milestones: 0 }, content: 'Plan saved: 1 task and 0 new milestones.' },
       ],
     });
     expect(screen.getByTestId('repo-plan-compact')).toHaveTextContent('Plan saved');
-    expect(screen.queryByText('Plan guardado: 1 tareas y 0 hitos.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Plan saved: 1 task and 0 new milestones.')).not.toBeInTheDocument();
   });
 
   describe('limits, errors and timeouts', () => {

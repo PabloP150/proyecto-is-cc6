@@ -100,6 +100,53 @@ describe('ProjectService.addPlanToGroup node placement', () => {
         nodeModel.addNode.mock.calls.forEach(([, options]) => expect(options).toEqual({ tx: TX }));
     });
 
+    test('a milestone the group already has is reused: its tasks go into it, no copy is created', async () => {
+        // Seen in the app: a second analysis proposed «Alpha», «Beta» and «Login page» again and the
+        // group ended with two of each.
+        nodeModel.getNodeLayout.mockResolvedValue([
+            { name: 'Pruebas', y_pos: 0, descriptionLength: 1 },
+            { name: 'DESARROLLO ', y_pos: 0, descriptionLength: 1 },
+        ]);
+        const withTasks = {
+            ...plan,
+            tasks: [
+                { name: 'Login', description: 'd', milestone_key: 'm1', due_date: '2030-01-05' },
+                { name: 'E2E', description: 'd', milestone_key: 'm2', due_date: '2030-02-05' },
+                { name: 'Docker', description: 'd', milestone_key: 'm3', due_date: '2030-03-05' },
+            ],
+        };
+        const { nodeIds, taskIds } = await projectService.addPlanToGroup(GID, withTasks, UID);
+        expect(taskIds).toHaveLength(3);
+        expect(nodeIds).toHaveLength(1);
+        expect(nodeModel.addNode).toHaveBeenCalledTimes(1);
+        // Only «Despliegue» is new: first spot of a row below the existing cards.
+        expect(nodeModel.addNode).toHaveBeenCalledWith(expect.objectContaining({ name: 'Despliegue', x_pos: 0, y_pos: 300 }), { tx: TX });
+        const lists = taskModel.addTask.mock.calls.map(([task]) => [task.name, task.list]);
+        expect(lists).toEqual([['Login', 'DESARROLLO '], ['E2E', 'Pruebas'], ['Docker', 'Despliegue']]);
+        taskModel.addTask.mock.calls.forEach(([task]) => expect(task).not.toHaveProperty('milestoneKey'));
+    });
+
+    test('a plan whose milestones all exist adds only tasks and takes no new row', async () => {
+        nodeModel.getNodeLayout.mockResolvedValue(plan.milestones.map((m) => ({ name: m.name, y_pos: 0, descriptionLength: 1 })));
+        const { nodeIds } = await projectService.addPlanToGroup(GID, plan, UID);
+        expect(nodeIds).toEqual([]);
+        expect(nodeModel.addNode).not.toHaveBeenCalled();
+        expect(taskModel.addTask).toHaveBeenCalledWith(expect.objectContaining({ name: 'Login', list: 'Desarrollo' }), { tx: TX });
+    });
+
+    test('two milestones of one plan with the same name become one', async () => {
+        const twice = {
+            milestones: [
+                { key: 'a', name: 'Alpha', target_date: '2030-01-10' },
+                { key: 'b', name: 'alpha', target_date: '2030-01-20' },
+            ],
+            tasks: [{ name: 'T', milestone_key: 'b', due_date: '2030-01-05' }],
+        };
+        const { nodeIds } = await projectService.addPlanToGroup(GID, twice, UID);
+        expect(nodeIds).toHaveLength(1);
+        expect(taskModel.addTask).toHaveBeenCalledWith(expect.objectContaining({ list: 'Alpha' }), { tx: TX });
+    });
+
     test('a plan with only tasks does not read (or lock) the group nodes', async () => {
         const { taskIds, nodeIds } = await projectService.addPlanToGroup(GID, { tasks: plan.tasks }, UID);
         expect(taskIds).toHaveLength(1);

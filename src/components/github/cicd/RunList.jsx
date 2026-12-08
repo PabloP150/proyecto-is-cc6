@@ -41,6 +41,10 @@ const RERUNNABLE = new Set(['failure', 'cancelled', 'timed_out', 'startup_failur
 // Same rule as the API: deploys TaskMate dispatched are re-run or cancelled only by the admin.
 const isDeployRun = (run) => run.isTaskmate && run.event === 'workflow_dispatch' && /^Deploy (a|to) /.test(run.title || '');
 
+// The run changed on GitHub since the list was read (it finished, or is running again): the
+// action is refused and the list reloads to show its real state.
+const OUTDATED_CODES = new Set(['RUN_NOT_CANCELLABLE', 'RUN_NOT_RERUNNABLE', 'RUN_NOT_FOUND']);
+
 function RunActions({ gid, run, isAdmin, onChanged }) {
   const [busy, setBusy] = useState(null);
   const [feedback, setFeedback] = useState(null);
@@ -66,6 +70,7 @@ function RunActions({ gid, run, isAdmin, onChanged }) {
       if (onChanged) onChanged();
     } catch (err) {
       setFeedback({ severity: 'error', message: errorMessage(err, 'GitHub did not accept the action.') });
+      if (err && OUTDATED_CODES.has(err.code) && onChanged) onChanged();
     } finally {
       setBusy(null);
     }
@@ -209,7 +214,7 @@ function RunRow({ gid, run, expanded, onToggle, isAdmin, onChanged }) {
             </Link>
           )}
           <RunActions gid={gid} run={run} isAdmin={isAdmin} onChanged={onChanged} />
-          <RunDetail gid={gid} runId={run.id} />
+          <RunDetail gid={gid} runId={run.id} summary={`${run.status}|${run.conclusion}|${run.attempt}|${run.updatedAt}`} />
         </Box>
       </Collapse>
     </Box>

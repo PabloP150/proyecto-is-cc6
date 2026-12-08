@@ -5,14 +5,14 @@
 ```mermaid
 flowchart LR
     subgraph SIN["Sin servicios: todo simulado"]
-        API["API · Jest 30<br/>1385 en 56 suites"]
-        FE["Frontend · CRA<br/>488 en 43 suites"]
-        PY["Servicio Python del chat · pytest<br/>240"]
+        API["API · Jest 30<br/>1402 en 58 suites"]
+        FE["Frontend · CRA<br/>519 en 48 suites"]
+        PY["Servicio Python del chat · pytest<br/>243"]
     end
     subgraph CON["Con un SQL Server desechable"]
-        DB["BD · Jest<br/>126 en 11 suites"]
+        DB["BD · Jest<br/>134 en 12 suites"]
     end
-    SIN --> T(["Total: 2239 pruebas"])
+    SIN --> T(["Total: 2298 pruebas"])
     CON --> T
     LINT["ESLint: 0 problemas"]
     BUILD["npm run build"]
@@ -21,7 +21,7 @@ flowchart LR
 ## Qué hace
 - Tres suites corren sin BD, sin GitHub, sin Ollama, sin Groq y sin el servidor de IA local: usan dobles de prueba.
 - La suite de BD corre migraciones arriba y abajo contra un SQL Server **desechable**, nunca contra `taskmate-sql`.
-- Resultado al 7 dic 2026, con la revisión módulo por módulo (`fix/e2e-module-findings`): **2239 pruebas en verde, 0 fallando**. Con las recomendaciones de Analytics guardadas (`fix/analytics-keep-ai-answers`) eran 2193. El 26 nov, con las correcciones del chat, eran 2163. Al fusionar `test/e2e` con los arreglos de `fix/christian-bugs` eran 2091; el 25 nov, 2087; al 5 nov, 1960 (1246 + 423 + 177 + 114); al cerrar la Fase 3, 1353.
+- Resultado al 7 dic 2026, con la revisión módulo por módulo, lo que quedó «visto y sin cambiar» y lo que falló al probar GitHub con `taskmate-fase4-demo` ya corregido (`fix/e2e-module-findings`): **2298 pruebas en verde, 0 fallando**. Antes de lo de GitHub eran 2273, y antes de las cinco correcciones de lo visto, 2239. Con las recomendaciones de Analytics guardadas (`fix/analytics-keep-ai-answers`) eran 2193. El 26 nov, con las correcciones del chat, eran 2163. Al fusionar `test/e2e` con los arreglos de `fix/christian-bugs` eran 2091; el 25 nov, 2087; al 5 nov, 1960 (1246 + 423 + 177 + 114); al cerrar la Fase 3, 1353.
 - Las 131 de más (saldo neto frente al 5 nov) son de la línea de Christian: monitoreo de Vercel, archivos por tarea, IA sobre el código, chat con modelo local y streaming, selector de grupo del navbar y CORS en la red local. 4 de ellas (2 de API y 2 de BD) llegaron el 26 nov con los arreglos del webhook de Vercel y de la revisión de PR. Las 72 de las correcciones del chat del 26 nov (API 31, frontend 10, Python 28 y BD 3) se suman aparte.
 - La suite de BD de esta línea se corrió por primera vez el 26 nov, contra un SQL Server desechable: las 117 del 25 nov salían de contar las pruebas en el código; con las 2 nuevas, 119, y con las 3 del chat, 122.
 
@@ -29,15 +29,16 @@ flowchart LR
 
 | Capa | Comando | Resultado al 7 dic 2026 |
 |---|---|---|
-| API (Jest 30 + supertest) | `cd taskmate-api && npm test` | **1385/1385**, 56 suites |
-| Frontend (Jest de react-scripts + Testing Library) | `CI=true npm test -- --watchAll=false` (desde la raíz) | **488/488**, 43 suites |
-| Servicio Python del chat (pytest) | `cd taskmate-api/mcp && ./venv/bin/python -m pytest` | **240/240** |
-| BD real | `cd taskmate-api && TEST_DB_ENV_FILE="$HOME/taskmate-testdb.env" npm run test:db` | **126/126**, 11 suites (`localDates.dbtest.js`, nueva el 7 dic, comprueba en SQL Server que los días no se corren) |
+| API (Jest 30 + supertest) | `cd taskmate-api && npm test` | **1402/1402**, 58 suites |
+| Frontend (Jest de react-scripts + Testing Library) | `CI=true npm test -- --watchAll=false` (desde la raíz) | **519/519**, 48 suites |
+| Servicio Python del chat (pytest) | `cd taskmate-api/mcp && ./venv/bin/python -m pytest` | **243/243** |
+| BD real | `cd taskmate-api && TEST_DB_ENV_FILE="$HOME/taskmate-testdb.env" npm run test:db` | **134/134**, 12 suites (nuevas el 7 dic: `localDates.dbtest.js`, que los días no se corren, y `milestoneTaskSync.dbtest.js`, que un hito importado y su tarea comparten el %) |
 | Lint | `npx eslint src --ext .js,.jsx` (desde la raíz) | **0 problemas**. El 25 nov daba 1 error en `NavGroupSelector.test.jsx` (`testing-library/render-result-naming-convention`), corregido el 26 nov desestructurando el resultado de `renderSelector` |
 | Build | `npm run build` (desde la raíz) | Compilaba al 5 nov; no se volvió a medir el 25 nov |
 
 - pytest necesita el venv con `requirements-dev.txt` ([primer arranque, paso 3](primer-arranque.md)). `scripts/local-up.sh` instala solo `requirements.txt`, sin las dependencias de prueba.
-- De las 1385 de la API, 10 no comprueban nada sin `NODE_ENV=integration-test`: las 5 de `performance.test.js` y las 5 de `integration/analytics-integration.test.js`. `npm run test:performance` activa las de rendimiento y necesita un SQL Server real.
+- De las 1402 de la API, 10 no comprueban nada sin `NODE_ENV=integration-test`: las 5 de `performance.test.js` y las 5 de `integration/analytics-integration.test.js`. `npm run test:performance` activa las de rendimiento y necesita un SQL Server real.
+- La API escucha en `127.0.0.1` durante las pruebas (`tests/setup/loopbackSupertest.js`). Antes supertest escuchaba en todas las interfaces y llamaba a `127.0.0.1`: si otro programa de la Mac (Docker, un servidor de LLM local, el editor) tenía ese mismo puerto en `127.0.0.1`, la petición le llegaba a él, y una prueba al azar fallaba con 404 o «socket hang up» más o menos una vez de cada cinco corridas. Con el cambio, 20 corridas seguidas en verde.
 - `npm test -- --coverage` deja el reporte en `taskmate-api/coverage/`, que `.gitignore` no ignora: no lo subas.
 - Las 89 funciones de prueba del servidor de IA local (repo aparte de Christian, `taskmate-ai-server`) no entran en estas cifras y no se corrieron.
 
@@ -79,7 +80,7 @@ La conexión sale solo de `TEST_DB_*` (nunca de `DB_*` ni de la `.env`). Si falt
 |---|---|---|
 | `tests/deploy/deploySignature.test.js` | 8 | Firma de Vercel en `x-vercel-signature`: HMAC-SHA1 en hex sin prefijo; rechaza cuerpo alterado, otro secreto, cabecera ausente o mal formada, falta de secreto y una firma SHA-256 |
 | `tests/deploy/vercelEvents.test.js` | 11 | Qué evento es de despliegue y cómo se traduce a una fila: estado, error, producción o preview, SHA inválido, sin metadatos de git |
-| `tests/deploy/deployWebhookHandler.test.js` | 12 | El webhook con supertest: `processed`, `duplicate`, `ignored`, `failed`, 401 sin firma, 400 sin JSON, 500 (y no una petición colgada) si la BD falla al reclamar la entrega; y la regresión del montaje `(req, res, next)` |
+| `tests/deploy/deployWebhookHandler.test.js` | 14 | El webhook con supertest: `processed`, `duplicate`, `ignored`, `failed`, 401 sin firma, 400 sin JSON, 500 (y no una petición colgada) si la BD falla al reclamar la entrega; la regresión del montaje `(req, res, next)`; y, desde el 7 dic, que publica `vercel_deployment` al grupo (no en un reintento atrasado ni sin proyecto vinculado) |
 | `tests/aiServer/client.test.js` | 8 | URL `/commands/<name>`, cabecera `x-ai-server-secret` y cómo cada error HTTP se vuelve un código `AI_SERVER_*` |
 | `tests/aiServer/taskAi.test.js` | 7 | Auditar, generar pruebas y revisar a mano: base del diff, `TASK_NO_BRANCH`, `NOTHING_TO_REVIEW`, `AI_ANALYSIS_DISABLED`, `NO_OPEN_PR` |
 | `tests/aiServer/prReview.test.js` | 11 | Revisión publicada como COMMENT, una por commit, reintento sin comentarios ante un 422, `no_permission` sin *Pull requests: write*, `AI_SERVER_DISABLED` sin reclamar el commit si falta `AI_SERVER_URL`, y qué PR del webhook se revisan |
@@ -99,7 +100,9 @@ Con las correcciones del chat del 26 nov llegó `src/components/__tests__/ChatPa
 
 Con la revisión módulo por módulo del 7 dic llegaron `tests/localDates.test.js` (9: qué escribe tedious para una medianoche de Guatemala y qué mandan los modelos), `tests/db/localDates.dbtest.js` (4: lo mismo en SQL Server, más el orden de los grupos), y en el frontend `MilestoneDates` (5), `FlowDelete` (4), `GroupsViewActions` (7), `AccessibleControls` (4) y `utils/__tests__/dates` (3). Crecieron `GroupContext.test.jsx` (+3: el grupo guardado que ya no es tuyo), `Recordatorios.test.jsx` (+5: confirmaciones y Enter en «Add New List») y `test_orchestrator.py` (73 → 75: los roles del resumen del plan, sin nombres de íconos).
 
-**Sin prueba propia** (según el código): las rutas `/api/deploy` y las 6 nuevas de `/api/github/tasks/:tid` por HTTP, el disparo de la revisión desde `webhookHandler`, los modelos de despliegues y `TaskFiles` contra BD, y `DeploymentPanel` y `TaskFilesDialog` en el frontend. Ver [limitaciones de pruebas](../01-proyecto/cierre-del-proyecto.md#pruebas).
+Al probar GitHub con `taskmate-fase4-demo` (7 dic) llegó `src/components/deploy/__tests__/DeploymentPanel.test.jsx` (6: vincular, vista del miembro, lista y fallo, recarga en vivo sin spinner, recarga al reconectar y desvincular). Crecieron `deployWebhookHandler.test.js` (+2), `github/repoPlan.test.js` (+4: hito existente, nada nuevo, hito sin tareas y fecha límite ≤ hito), `ProjectService.test.js` (+3: reutilizar hitos), `UserSession.test.js` (+3), `DeployPanel.test.jsx` (+1: el aviso se va con la versión en vivo), `RunControls.test.jsx` (+1: «Cancel» sobre una ejecución terminada), `RepoPlanCard.test.jsx` (+2), `test_repo_analysis.py` (+2: la fecha copiada en el nombre y la fecha límite ≤ hito) y `tests/db/project.dbtest.js` (+1: hitos reutilizados, también con dos guardados a la vez).
+
+**Sin prueba propia** (según el código): las rutas `/api/deploy` y las 6 nuevas de `/api/github/tasks/:tid` por HTTP, el disparo de la revisión desde `webhookHandler`, los modelos de despliegues y `TaskFiles` contra BD, y `TaskFilesDialog` en el frontend (`DeploymentPanel` tiene prueba desde el 7 dic). Ver [limitaciones de pruebas](../01-proyecto/cierre-del-proyecto.md#pruebas).
 
 ## Reglas
 - Cada cambio trae su prueba en la capa que toca.

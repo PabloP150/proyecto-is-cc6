@@ -165,12 +165,12 @@ sequenceDiagram
 
 **Con un grupo con datos** (Diagrama 4)
 1. El grupo se elige en la barra de navegación. `ChatPage` manda `set_context` (también en cada reconexión); la API comprueba la membresía y responde `context` con el repo o `null` (y `empty` y `fillable`), además de `history_restore` con la conversación de ese grupo. Si el grupo cambió, descarta el contexto anterior.
-2. Con el primer mensaje, la API arma el contexto: tareas, hitos, nombres del equipo, quién tiene cada tarea y, si hay repo, la instalación está activa y el admin activó «Allow AI analysis», el resumen del repo. Lo guarda en caché y no lo refresca mientras el grupo no cambie.
+2. Con el primer mensaje, la API arma el contexto: tareas (lista, % y fecha límite: solo el día si es a las 00:00, si no también la hora), hitos, nombres del equipo, quién tiene cada tarea y, si hay repo, la instalación está activa y el admin activó «Allow AI analysis», el resumen del repo. Lo guarda en caché y no lo refresca mientras el grupo no cambie.
 3. En los mensajes siguientes solo vuelve a revisar la membresía y, si el contexto tiene el resumen del repo, que siga permitido.
 4. Python recibe el contexto con cada mensaje. Si es de otro proyecto que el anterior, guarda la conversación y el plan del anterior y recupera los de este.
 5. CHAT: responde en streaming con los datos del proyecto (sin los documentos del servidor de IA local). Si algo no está en esos datos, dice que no lo ve.
 6. PLAN: Python devuelve `plan_request` y la API lanza el análisis del repositorio con el mensaje como instrucciones (hasta 500 caracteres) y las mismas reglas que «Propose tasks»: uno a la vez, uno por minuto y 90 s de plazo. Reutiliza el resumen del repo en caché.
-7. Llega la tarjeta del plan: «Confirm» guarda las tareas y los hitos en el grupo con `addPlanToGroup`; «Discard» la descarta. El plan vence a los 30 min.
+7. Llega la tarjeta del plan: «Confirm» guarda las tareas y los hitos en el grupo con `addPlanToGroup`; «Discard» la descarta. El plan vence a los 30 min. Un hito que el grupo ya tiene sale como «Existing milestone»: no se crea de nuevo y sus tareas van a él (si no recibe tareas, no aparece). Ninguna tarea vence después de su hito. Si no queda nada nuevo (todas las tareas y los hitos ya existen), no hay tarjeta: el chat responde `REPO_PLAN_NOTHING_NEW`.
 
 **Streaming:**
 - Python manda cada trozo como `response_chunk`; la API lo reenvía como `assistant_chunk` solo si el pedido sigue pendiente, con el mismo `requestId` que llevará el `assistant` final.
@@ -204,6 +204,7 @@ Los errores aparecen como un aviso rojo centrado, con `Code: <código>` debajo. 
 | Más de un análisis por minuto | `RATE_LIMITED` | «You can only ask for one analysis per minute. You can retry in N s.» |
 | Ya hay un análisis en curso | `ANALYSIS_IN_PROGRESS` | «An analysis is already running.» |
 | El análisis falla en Python | `ANALYSIS_FAILED` | «Could not complete the analysis.» |
+| El plan no trae nada nuevo (sus tareas y sus hitos ya están en el grupo) | `REPO_PLAN_NOTHING_NEW` | «The AI found nothing new to add: the tasks and milestones it proposed are already in the project. Ask for something more specific, such as tasks for one feature.» |
 | La tarjeta del plan venció (30 min) o ya se usó | `REPO_PLAN_EXPIRED` o `REPO_PLAN_NOT_FOUND` | La tarjeta pasa a «Plan expired: ask for the analysis again to get a new one.» y aparece «The plan expired; analyze the repository again.» o «The plan is no longer available.» |
 | Falla el guardado del plan del análisis | `SAVE_FAILED` | «Could not save the plan.»; la tarjeta se puede volver a confirmar mientras no venza |
 | No llega ninguna respuesta en 100 s | sin código | «No answer arrived in time. If it arrives later it will show up here; you can also try again.» |

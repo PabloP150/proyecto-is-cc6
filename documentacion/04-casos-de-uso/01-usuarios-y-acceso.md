@@ -36,7 +36,7 @@ flowchart LR
 |---|---|---|
 | Crear cuenta | Visitante (`/register`) | Elige usuario y contraseña. La API guarda el hash, crea el grupo «`<usuario>`'s Group» con él como admin y lo hace miembro. Luego vuelve a `/` para iniciar sesión |
 | Iniciar sesión | Visitante (`/`) | Si usuario y contraseña coinciden, recibe un JWT (token firmado) de 24 h. TaskMate toma el primer grupo de su lista como grupo activo (se ve y se cambia en el selector junto al logo) y abre `/home` |
-| Seguir con la sesión al recargar | Usuario con sesión | Recargar la misma pestaña conserva el usuario y el grupo activo. Una pestaña nueva empieza sin sesión ([por qué](../06-flujos/01-usuarios-y-acceso.md#ciclo-de-la-sesión-en-el-navegador)) |
+| Seguir con la sesión al recargar | Usuario con sesión | Recargar o abrir otra pestaña conserva el usuario y el grupo activo; salir en una pestaña sale en todas. Un navegador recién abierto empieza sin sesión ([por qué](../06-flujos/01-usuarios-y-acceso.md#ciclo-de-la-sesión-en-el-navegador)) |
 | Usar la API y los WebSockets | Usuario con sesión | Cada llamada lleva el token. Los WebSockets lo mandan al conectarse |
 | Buscar el id de un usuario por su nombre | Usuario con sesión | `GET /api/users/getuid`. La pantalla de Grupos lo usa para agregar un miembro por su nombre |
 | Cerrar sesión | Usuario con sesión (menú con su nombre → «Logout») | Se borran el usuario, el token y el grupo activo del navegador. Vuelve a la pantalla de login |
