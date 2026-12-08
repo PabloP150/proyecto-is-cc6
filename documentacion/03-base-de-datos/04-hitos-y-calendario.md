@@ -99,7 +99,7 @@ Valores de `Edges.prerequisite`:
 | `models/nodes.model.js` | `addNode`, `getNodeLayout` (bloquea el rango para que dos planes no usen la misma fila del lienzo) | `services/ProjectService.js`: planes del chat y del análisis del repositorio |
 | `models/nodes.model.js` | `getNodesByGroupId` | `services/UserSession.js`: hasta 15 hitos del grupo (nombre, fecha y `completed`) que van a la IA en el contexto del chat y al analizar el repositorio |
 | `models/edges.model.js` | `addEdge`, `getEdgesById`, `getEdgesByGroupId`, `updatePrerequisite`, `deleteEdge`, `deleteEdgeBySource` | `controllers/edges.controller.js` |
-| `models/tasks.model.js` | `updateTaskFromNode` | `PUT /api/tasks/nodes/:id`: copia nombre, descripción y fecha del hito a su tarea |
+| `models/tasks.model.js` | `updateTaskFromNode` | `PUT /api/tasks/nodes/:id`: copia nombre y descripción del hito a su tarea; con un día (`YYYY-MM-DD`) la mueve a ese día y conserva su hora (`DATEADD`/`DATEDIFF`) |
 | `models/access.model.js` | `resolveGroupId('node' \| 'edge')` | Guardias de `middleware/groupAccess.js` |
 | `models/group.model.js` | `deleteGroupCascade` | Borrar un grupo |
 

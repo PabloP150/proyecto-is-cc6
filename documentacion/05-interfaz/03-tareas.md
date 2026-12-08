@@ -31,7 +31,7 @@ Partes de la pantalla, de arriba abajo:
 
 **Admin o miembro: no hay diferencia en este módulo.** Hace falta tener un grupo activo; sin él aparece «Select a group to manage tasks.». El grupo se cambia con el selector junto al logo de la navbar (`NavGroupSelector`) o con un clic en un grupo de «Groups», y la pantalla carga las tareas del grupo nuevo.
 
-- **«Add List»:** pide el nombre (hasta 25 caracteres); si está vacío, sale la alerta «The list name cannot be empty.». La lista se ve enseguida, pero solo en tu navegador hasta que tenga una tarea.
+- **«Add List»:** pide el nombre (hasta 25 caracteres); «ADD» se activa cuando hay nombre y Enter también la crea. La lista se ve enseguida, pero solo en tu navegador hasta que tenga una tarea.
 - **«Add Task»:** «Task Name» (hasta 25), «Description (optional)» (hasta 1000), «Deadline», «Time» y «Select List». El botón dice «Missing: …» hasta que estén el nombre, la fecha y la lista.
 - **En cada tarjeta:**
   - persona: interruptores con los miembros del grupo para asignar o quitar («No members available» si no hay; si la API falla, el interruptor vuelve atrás con «Could not assign the user» o «Could not remove the assignment»);
@@ -39,9 +39,9 @@ Partes de la pantalla, de arriba abajo:
   - check: «Mark as complete»;
   - basurero: «Delete task», manda la tarea a la papelera.
 - **Al llegar a 100 % en la edición**, la tarea se guarda y se completa en el mismo paso.
-- **Basurero junto al nombre de la lista:** borra la lista con todas sus tareas. Mientras borra muestra un círculo de carga y la lista no acepta clics.
-- **Embudo («Filters»):** «Today», «This Week», «This Month», «All Tasks», «Completed» y «Deleted».
-- **En «Completed» y «Deleted»:** las tarjetas no tienen botones y aparece «Empty Completed» o «Empty Deleted» para vaciar todo.
+- **Basurero junto al nombre de la lista:** pregunta antes («Delete the list “X”?»: sus tareas se borran para siempre, no van a «Deleted») y borra la lista con todas sus tareas. Mientras borra muestra un círculo de carga y la lista no acepta clics.
+- **Embudo («Filters»):** «Today», «This Week», «This Month», «All Tasks», «Completed» y «Deleted». El panel se cierra al elegir una.
+- **En «Completed» y «Deleted»:** las tarjetas no tienen botones y aparece «Empty Completed» o «Empty Deleted» para vaciar todo; si hay tareas, primero pregunta («Empty Deleted?», con cuántas se borran).
 - **Avisos:** abajo al centro aparecen «Task completed», «Task deleted», «Task updated», «List deleted» o el error de la API.
 - **Con repositorio de GitHub conectado,** cada tarjeta activa muestra además:
   - sin rama, el botón «Create branch on GitHub»;

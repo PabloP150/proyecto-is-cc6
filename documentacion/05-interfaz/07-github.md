@@ -33,7 +33,7 @@ En la captura (grupo «E-Component», tarea «Pipeline CI») la rama aún no tie
 ## Qué puedes hacer
 
 **Sin repositorio conectado**
-- La tarjeta dice «No repository connected». Files, Commits y CI/CD quedan desactivadas, y «Vercel (monitoring)» devuelve a Repository.
+- La tarjeta dice «No repository connected». Files, Commits, CI/CD y «Vercel (monitoring)» quedan desactivadas.
 - Admin: «Connect repository» (instala la App en GitHub) o «I already installed the App» (solo autoriza). Al volver aparece «Choose the repository», con «Connecting as @usuario», y el botón «Link repository».
 - Miembro: ve «Only the group admin can connect a repository.».
 
@@ -64,7 +64,7 @@ En la captura (grupo «E-Component», tarea «Pipeline CI») la rama aún no tie
   - el panel «AI on the branch» con «Audit», «Generate tests» y «Review PR» (este, solo con el PR abierto). Con la IA apagada solo muestra un aviso. Detalle en [IA sobre el código](10-ia-sobre-el-codigo.md).
 - Al completar una tarea, mandarla a la papelera o borrar su lista, un aviso dice qué pasó con su rama: «Branch x deleted on GitHub.», «Branch x is still on GitHub: it has unmerged commits.» o «… it has an open PR.», con el enlace «View branch».
 
-Si la instalación está suspendida, la tarjeta lo avisa, Files, Commits y CI/CD se desactivan, «Vercel (monitoring)» devuelve a Repository y desaparecen «Sync PRs» y «Analyze with AI».
+Si la instalación está suspendida, la tarjeta lo avisa, Files, Commits, CI/CD y «Vercel (monitoring)» se desactivan y desaparecen «Sync PRs» y «Analyze with AI».
 
 ## Árbol de componentes
 

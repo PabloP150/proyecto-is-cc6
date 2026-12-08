@@ -62,21 +62,21 @@ tests/
 
 ```bash
 # Desde taskmate-api/
-npm test                         # 54 suites / 1324 pruebas, sin BD
+npm test                         # 56 suites / 1385 pruebas, sin BD
 npm test -- --coverage           # con reporte de cobertura en taskmate-api/coverage/ (no está en .gitignore: no la subas)
 npm test -- --watch              # modo watch (o npm run test:watch)
 npm test -- UserSession          # solo los archivos que coinciden con el patrón
 npm test -- tests/github         # solo una carpeta
 
-TEST_DB_ENV_FILE="$HOME/taskmate-testdb.env" npm run test:db   # 10 suites / 119 pruebas, BD desechable
+TEST_DB_ENV_FILE="$HOME/taskmate-testdb.env" npm run test:db   # 11 suites / 126 pruebas, BD desechable
 ```
 
 Las otras capas, para tenerlas a mano:
 
 ```bash
 # Desde la raíz del repositorio
-CI=true npm test -- --watchAll=false                   # frontend: 36 suites / 438 pruebas
-(cd taskmate-api/mcp && ./venv/bin/python -m pytest)   # servicio Python del chat: 210 pruebas (requiere requirements-dev.txt)
+CI=true npm test -- --watchAll=false                   # frontend: 43 suites / 488 pruebas
+(cd taskmate-api/mcp && ./venv/bin/python -m pytest)   # servicio Python del chat: 240 pruebas (requiere requirements-dev.txt)
 ```
 
 ## Pruebas de BD (`npm run test:db`)
@@ -88,7 +88,7 @@ CI=true npm test -- --watchAll=false                   # frontend: 36 suites / 4
 
 ## Pruebas que solo corren con `NODE_ENV=integration-test`
 
-`performance.test.js` (5 pruebas) y `integration/analytics-integration.test.js` (5 pruebas) terminan sin verificar nada si `NODE_ENV` no es `integration-test`. Cuentan como pasadas dentro de las 1324 de `npm test`, así que en la corrida normal son 10 pruebas vacías.
+`performance.test.js` (5 pruebas) y `integration/analytics-integration.test.js` (5 pruebas) terminan sin verificar nada si `NODE_ENV` no es `integration-test`. Cuentan como pasadas dentro de las 1385 de `npm test`, así que en la corrida normal son 10 pruebas vacías.
 
 ```bash
 npm run test:performance                                        # NODE_ENV=integration-test, performance.test.js

@@ -57,14 +57,14 @@ Las flechas punteadas entre actores significan «también es»: el admin puede h
 | Caso | Quién puede | Qué pasa |
 |---|---|---|
 | Crear un grupo | Usuario con sesión | Se crean el grupo y la membresía en una transacción; quien lo crea queda como admin. También nace un grupo al registrarse («`<usuario>`'s Group») y al confirmar un plan del chat |
-| Ver mis grupos y elegir el activo | Usuario con sesión | Lista solo los grupos donde es miembro. El activo se elige en el selector junto al logo (está en todas las pantallas con sesión) o con un clic en `/groups`; al iniciar sesión queda el primero. Se guarda en el navegador y lo usan Tareas, Calendario, Hitos, Analytics, GitHub y el chat |
+| Ver mis grupos y elegir el activo | Usuario con sesión | Lista solo los grupos donde es miembro. El activo se elige en el selector junto al logo (está en todas las pantallas con sesión) o con un clic en `/groups`; al iniciar sesión queda el primero (los grupos van en el orden en que entró a cada uno). Se guarda en el navegador y lo usan Tareas, Calendario, Hitos, Analytics, GitHub y el chat |
 | Ver miembros | Miembro | Nombre de usuario de cada miembro, con la insignia Admin o Member |
 | Ver roles y quién los tiene | Miembro | Roles con color e icono, y los roles de cada miembro como chips |
-| Salir del grupo | Miembro | Se borran sus roles y su membresía. Si era el admin, el admin pasa al miembro más antiguo. Si era el último miembro, se borra el grupo con todo su contenido |
-| Agregar un miembro | Admin | Escribe el nombre de usuario; entra directo, sin invitación. Si ya era miembro, no cambia nada |
+| Salir del grupo | Miembro | La pantalla pide confirmación. Se borran sus roles y su membresía. Si era el admin, el admin pasa al miembro más antiguo. Si era el último miembro, se borra el grupo con todo su contenido |
+| Agregar un miembro | Admin | Escribe el nombre de usuario; entra directo, sin invitación. Si ya era miembro, la pantalla lo avisa y no llama a la API |
 | Quitar un miembro | Admin | Se borran los roles y la membresía de esa persona. Si el admin escribe su propio nombre, la pantalla lo trata como «salir del grupo» |
-| Eliminar el grupo | Admin | Borra el grupo y todo lo que depende de él: tareas (con sus ramas, archivos y revisiones de IA), hitos, roles, membresías, el vínculo con el repositorio (y el permiso de IA), las solicitudes de deploy y el vínculo con Vercel con los despliegues guardados. En GitHub y en Vercel no se borra nada. En la pantalla, el botón «Delete Group» solo aparece cuando el admin es el único miembro, y usa la ruta de salir. `DELETE /api/groups/delete` existe, pero ninguna pantalla la llama |
-| Crear, editar y borrar roles | Admin | Nombre (único en el grupo, hasta 40), color e icono. Al borrar un rol se quitan antes sus asignaciones |
+| Eliminar el grupo | Admin | Borra el grupo y todo lo que depende de él: tareas (con sus ramas, archivos y revisiones de IA), hitos, roles, membresías, el vínculo con el repositorio (y el permiso de IA), las solicitudes de deploy y el vínculo con Vercel con los despliegues guardados. En GitHub y en Vercel no se borra nada. En la pantalla, el botón «Delete Group» solo aparece cuando el admin es el único miembro, pide confirmación y usa la ruta de salir. `DELETE /api/groups/delete` existe, pero ninguna pantalla la llama |
+| Crear, editar y borrar roles | Admin | Nombre (único en el grupo, hasta 40), color e icono. Borrar pide confirmación y quita antes sus asignaciones |
 | Asignar y quitar roles | Admin | Casillas por rol para un miembro. Solo se puede asignar un rol del mismo grupo a alguien que es miembro |
 | Permitir o apagar el análisis con IA | Admin | Interruptor «Allow AI analysis» en `/github` → Repository. Hace falta un repositorio conectado, y nace apagado. Los miembros solo ven «AI analysis: allowed» u «off». Qué apaga: ver abajo |
 
