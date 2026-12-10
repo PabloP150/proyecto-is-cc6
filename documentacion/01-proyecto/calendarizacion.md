@@ -149,7 +149,7 @@ La línea de Pablo se cerró el 3 nov 2026 al terminar la Fase 4. Las fechas de 
 | 4 | 18 sep – 9 oct | 9–22 oct | PR #5 (`56f7136`, 22 oct 2026) |
 | 5–8 | 9 oct – 27 nov | No se realizarán (la 6 se canceló en la etapa de plan el 3 nov) | — |
 
-**Calidad al cierre:** 1960 pruebas pasando y 0 fallando (5 nov 2026): API 1246 (46 suites), frontend 423 (33 suites, con las pruebas nuevas del 3 y 4 nov), Python 177 y BD 114 (9 suites). Antes de la Fase 3 había 155 pruebas en dos capas y 52 fallaban; al cerrar la Fase 3 (6 oct) pasaban 1353 y al cerrar la Fase 4 (22 oct), 1914. **Hoy, en `master`:** 2163 pasando y 0 fallando (26 nov 2026: API 1355, frontend 448, Python 238 y BD 122), ver el [estado al 26 nov](cierre-del-proyecto.md#estado-verificado-al-26-nov-2026).
+**Calidad al cierre:** 1960 pruebas pasando y 0 fallando (5 nov 2026): API 1246 (46 suites), frontend 423 (33 suites, con las pruebas nuevas del 3 y 4 nov), Python 177 y BD 114 (9 suites). Antes de la Fase 3 había 155 pruebas en dos capas y 52 fallaban; al cerrar la Fase 3 (6 oct) pasaban 1353 y al cerrar la Fase 4 (22 oct), 1914. **Hoy, en `master`:** 2193 pasando y 0 fallando (7 dic 2026: API 1376, frontend 457, Python 238 y BD 122), ver las [correcciones del 7 dic](cierre-del-proyecto.md#correcciones-del-7-dic-2026); el 26 nov eran 2163.
 
 Qué se entregó, el inventario funcional, el estado verificado, lo que vino después, las limitaciones conocidas, los pendientes y cómo retomar el proyecto: [cierre de la línea de Pablo y estado](cierre-del-proyecto.md).
 

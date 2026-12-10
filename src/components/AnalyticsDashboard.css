@@ -1054,3 +1054,113 @@ ding spinner animation */
     color: #94a3b8;
     margin: 5px 0;
 }
+/* AI requests kept by the server (newest first, the newest one open) */
+.ai-history {
+    margin-top: 25px;
+}
+
+.ai-history h3 {
+    margin: 0 0 15px 0;
+    color: #f1f5f9;
+    font-weight: 600;
+    font-size: 1.1em;
+}
+
+.ai-history-entry {
+    background: rgba(15, 23, 42, 0.4);
+    border: 1px solid rgba(59, 130, 246, 0.2);
+    border-radius: 12px;
+    margin-bottom: 15px;
+}
+
+.ai-history-entry[open] {
+    border-color: rgba(59, 130, 246, 0.4);
+}
+
+.ai-history-question {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    color: #f1f5f9;
+    list-style: none;
+}
+
+.ai-history-question::-webkit-details-marker {
+    display: none;
+}
+
+.ai-history-question::before {
+    content: '▸';
+    color: #93c5fd;
+    transition: transform 0.2s ease;
+}
+
+.ai-history-entry[open] > .ai-history-question::before {
+    transform: rotate(90deg);
+}
+
+.ai-history-text {
+    flex: 1;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ai-history-entry[open] .ai-history-text {
+    white-space: normal;
+}
+
+.ai-history-meta {
+    color: #94a3b8;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.ai-history-status {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.ai-history-status.pending {
+    background: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+}
+
+.ai-history-status.done {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+}
+
+.ai-history-status.failed {
+    background: rgba(239, 68, 68, 0.15);
+    color: #fca5a5;
+}
+
+.ai-history-body {
+    padding: 0 18px 18px;
+}
+
+.ai-history-body .recommendations-list,
+.ai-notice .recommendations-list {
+    margin-top: 10px;
+}
+
+.ai-history-note {
+    color: #cbd5e1;
+    font-size: 14px;
+    margin-top: 4px;
+}
+
+.ai-notice {
+    margin-top: 20px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+}

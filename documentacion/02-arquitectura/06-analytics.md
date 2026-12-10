@@ -12,6 +12,7 @@ Las flechas del dibujo no llevan texto. Esta tabla dice qué viaja por cada una:
 | Panel de analytics | WebSocket /insights | `type: analytics` con `action: get_task_assignment_recommendations`; el JWT va en `?token=` |
 | REST /api/analytics | Servicios de analytics | resumen, carga de trabajo y experiencia del grupo (`AnalyticsService`) |
 | WebSocket /insights | Servicios de analytics | `buildTeamContext`: los datos reales del equipo, solo si quien pide es líder |
+| WebSocket /insights | InsightsHistory | el pedido (`pending`) y, después, su respuesta, por usuario y grupo; vuelve al panel como `analytics_history` |
 | WebSocket /insights | LLMService | el pedido, ya con `team_context` |
 | LLMService | AnalyticsAgent | un solo WebSocket compartido con el servicio Python, con el encabezado `X-MCP-Secret` |
 | AnalyticsAgent | llm_service.py | `generate_json`: un prompt en modo JSON con la tarea y los puntajes fijos, para ajustarlos y proponer un plan |
@@ -31,6 +32,7 @@ Fuente del dibujo: [fuentes/06-analytics.mmd](fuentes/06-analytics.mmd).
 | Conexión del panel a `/insights` | hook de React | `src/hooks/useWebSocket.js` |
 | Rutas REST `/api/analytics/*` | Express | `taskmate-api/controllers/analytics.controller.js` |
 | WebSocket `/insights` | librería `ws` | `taskmate-api/services/WebSocketServer.js` |
+| Pedidos y respuestas guardados del panel | Node, en memoria | `taskmate-api/services/insightsHistory.js` |
 | Reglas y límite de los pedidos de analytics | Node | `taskmate-api/services/UserSession.js` (`prepareAnalyticsData`) |
 | Regla de líder | SQL | `taskmate-api/models/access.model.js` (`isGroupLeader`) |
 | Consultas y métricas | `tedious` (driver de SQL Server) | `taskmate-api/services/AnalyticsService.js` |
@@ -54,7 +56,8 @@ Términos:
 - El agente calcula un puntaje fijo por persona y le pide al modelo que lo ajuste. Si el modelo falla, tarda más de `LLM_TIMEOUT_SEC` o devuelve un JSON que no sirve, contesta solo con el puntaje fijo.
 - **Qué modelo responde:** el mismo del chat, Gemma 4 en Ollama (`LLM_PROVIDER=ollama`, que `scripts/local-up.sh` agrega al `.env` de la raíz si falta). Groq es el respaldo en la nube y el valor por defecto del código y de `.env.example`; no hay un ajuste aparte para analytics.
 - **Qué sale de la máquina:** el prompt lleva la categoría y la descripción de la tarea y, por miembro, su nombre de usuario, puntaje fijo, carga, capacidad, puntaje de experiencia y tasa de éxito. Con Ollama se queda en la máquina; solo si se usa Groq (respaldo) va a la nube.
-- Si `/insights` falla o no contesta en 30 s, el navegador arma una estimación local con la tabla de carga (ver [limitaciones](../01-proyecto/cierre-del-proyecto.md#analytics)).
+- **Como el chat, no se pierde la conversación:** `InsightsHistory` guarda cada pedido y su respuesta por usuario y grupo (hasta 10 por grupo y 20 grupos). Python contesta a un `sessionId` por usuario (`insights:<uid>`), así que la respuesta se guarda aunque el usuario haya cerrado la pestaña. Se borra una hora después de cerrar su último `/insights` (lo mismo que retiene el chat) o al reiniciar la API.
+- Si la IA no responde (Python caído, error o nada en 90 s), el pedido queda «No AI answer» y el navegador muestra una estimación con la tabla de carga, rotulada como tal.
 - El panel no escribe métricas. Las escriben las acciones sobre tareas:
   - completar, mandar a la papelera, borrar una lista o quitar a una persona cierran el registro dentro de su propia transacción (`tasks.model.js`, `usertask.model.js`);
   - después, sin hacer esperar al usuario, los hooks registran la asignación o recalculan `UserMetrics` y `UserExpertise`;
