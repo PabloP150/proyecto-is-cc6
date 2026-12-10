@@ -163,9 +163,9 @@ describe('ChatPage — projects and their conversations', () => {
     expect(screen.queryByText(/This group is empty/)).not.toBeInTheDocument();
   });
 
-  it('a plan saved as a new group leaves the selected group alone', () => {
+  it('a plan saved as a new group selects that group', () => {
     renderChat('G1');
     receive({ type: 'system', event: 'project_created', content: 'Project "Tienda online" created', groupId: 'G9', groupName: 'Tienda online', filled: false });
-    expect(setSelectedGroupName).not.toHaveBeenCalled();
+    expect(setSelectedGroupName).toHaveBeenCalledWith('Tienda online');
   });
 });

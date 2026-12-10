@@ -21,24 +21,27 @@ jest.mock('rehype-sanitize', () => ({ __esModule: true, default: function rehype
 jest.mock('remark-gfm', () => ({ __esModule: true, default: function remarkGfm() {} }));
 
 let mockWsOptions = null;
+let mockSent = [];
 jest.mock('../../hooks/useWebSocket', () => ({
   __esModule: true,
   default: (url, token, options) => {
     mockWsOptions = options;
-    return { sendMessage: () => true, isConnected: true, error: null, connect: () => {} };
+    return { sendMessage: (msg) => { mockSent.push(msg); return true; }, isConnected: true, error: null, connect: () => {} };
   },
 }));
 
 // `groups` is non-empty so ChatPage does not refresh them on mount.
-const renderChat = (refreshGroups = jest.fn().mockResolvedValue([])) => {
+const renderChat = (refreshGroups = jest.fn().mockResolvedValue([]), extra = {}) => {
+  const ctx = { refreshGroups, groups: [{ gid: 'g0', name: 'Otro' }], setSelectedGroupId: jest.fn(),
+    setSelectedGroupName: jest.fn(), ...extra };
   render(
     <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <GroupContext.Provider value={{ refreshGroups, groups: [{ gid: 'g0', name: 'Otro' }] }}>
+      <GroupContext.Provider value={ctx}>
         <ChatPage />
       </GroupContext.Provider>
     </MemoryRouter>
   );
-  return { refreshGroups };
+  return ctx;
 };
 
 const receive = (data) => act(() => { mockWsOptions.onMessage(data); });
@@ -51,6 +54,7 @@ describe('ChatPage', () => {
   beforeEach(() => {
     mockMarkdownProps = [];
     mockWsOptions = null;
+    mockSent = [];
     localStorage.clear();
     localStorage.setItem('token', 'jwt');
     localStorage.setItem('user', JSON.stringify({ uid: 'u1', name: 'ana', token: 'jwt' }));
@@ -91,6 +95,21 @@ describe('ChatPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Project "Mi App" created successfully!');
     // System notices are not rendered as assistant markdown bubbles
     expect(screen.queryByTestId('markdown')).not.toBeInTheDocument();
+  });
+
+  it('selects the created project in the navbar', () => {
+    const ctx = renderChat();
+    receive({ type: 'system', event: 'project_created', content: 'Proyecto "Mi App" creado', groupId: 'g1', groupName: 'Mi App' });
+    expect(ctx.setSelectedGroupId).toHaveBeenCalledWith('g1');
+    expect(ctx.setSelectedGroupName).toHaveBeenCalledWith('Mi App');
+  });
+
+  it('a New project chosen elsewhere resets the server conversation and skips the old history', () => {
+    renderChat(undefined, { newProjectNonce: 7 });
+    expect(mockSent).toContainEqual({ type: 'set_context', groupId: null, reset: true });
+    receive({ type: 'history_restore', messages: [{ type: 'user', content: 'old chat', timestamp: '2026-09-10T10:00:00Z' }] });
+    expect(screen.queryByText('old chat')).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Tell me about the project you want to build…')).toBeInTheDocument();
   });
 
   it('restores history including errors and skips entries without text', () => {

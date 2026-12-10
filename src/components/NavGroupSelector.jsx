@@ -1,18 +1,20 @@
+import AddIcon from '@mui/icons-material/Add';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import CheckIcon from '@mui/icons-material/Check';
 import GroupsIcon from '@mui/icons-material/Groups';
 import { Button, Divider, ListItemIcon, ListItemText, Menu, MenuItem, Typography } from '@mui/material';
 import { useContext, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { GroupContext } from './GroupContext';
 
 const sameId = (a, b) => Boolean(a && b) && String(a).toLowerCase() === String(b).toLowerCase();
 
 // Current group next to the logo; switching here changes the group of every page.
 const NavGroupSelector = () => {
-  const { selectedGroupId, setSelectedGroupId, selectedGroupName, setSelectedGroupName, groups, refreshGroups } =
-    useContext(GroupContext) || {};
+  const { selectedGroupId, setSelectedGroupId, selectedGroupName, setSelectedGroupName, groups, refreshGroups,
+    startNewProject } = useContext(GroupContext) || {};
   const [anchorEl, setAnchorEl] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!refreshGroups) return undefined;
@@ -23,7 +25,7 @@ const NavGroupSelector = () => {
 
   const list = Array.isArray(groups) ? groups : [];
   const current = list.find((g) => sameId(g.gid, selectedGroupId));
-  const label = (current && current.name) || selectedGroupName || 'Select a group';
+  const label = (current && current.name) || selectedGroupName || (selectedGroupId ? 'Select a group' : 'New project');
 
   const open = (event) => {
     setAnchorEl(event.currentTarget);
@@ -33,6 +35,12 @@ const NavGroupSelector = () => {
     setSelectedGroupId(group.gid);
     setSelectedGroupName(group.name || '');
     setAnchorEl(null);
+  };
+  // No group selected = the chat plans a new project from scratch.
+  const newProject = () => {
+    if (startNewProject) startNewProject();
+    setAnchorEl(null);
+    navigate('/chat');
   };
 
   return (
@@ -93,6 +101,12 @@ const NavGroupSelector = () => {
           );
         })}
         <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
+        <MenuItem onClick={newProject}>
+          <ListItemIcon sx={{ color: 'primary.light', minWidth: 32 }}>
+            <AddIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText primary="New project" />
+        </MenuItem>
         <MenuItem component={Link} to="/groups" onClick={() => setAnchorEl(null)}>
           <ListItemText inset primary="Manage groups" />
         </MenuItem>

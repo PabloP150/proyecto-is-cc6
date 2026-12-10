@@ -236,6 +236,39 @@ Antes, con un proyecto seleccionado, cada mensaje lanzaba un análisis completo 
 Medido con el modelo local (gemma4 e2b): respuestas de chat en 0.3–2.6 s; las preguntas fuera de tema
 se rechazan en 0.1–0.5 s; el plan del proyecto tarda unos 5 s, reutilizando el snapshot ya cargado.
 
+### Planificación guiada (26 nov 2026)
+
+Antes había que escribir «plan», y el plan salía de casi nada: los mensajes que contenían palabras
+como «app». Las tareas quedaban genéricas («Define project structure», «Define core data model»). Un
+grupo sin repositorio no podía recibir plan, y quien ya tenía un grupo no podía empezar un proyecto
+nuevo desde el chat.
+
+- **Ficha oculta del proyecto** (`mcp/agents/discovery.py`). Después de cada mensaje, una llamada corta
+  al modelo actualiza una ficha:
+  - proyecto nuevo: idea, usuarios, funcionalidades de la primera versión y para después,
+    plataforma, tecnologías, plazo y equipo;
+  - trabajo nuevo en un grupo: qué se quiere, cuándo está terminado y plazo.
+
+  El código revisa qué falta, siempre con la misma lista de las tres etapas de antes, pero sin un
+  orden fijo. La respuesta del chat recibe en secreto lo que falta y pregunta como mucho dos cosas,
+  sin nombrar etapas. Si el usuario dice «decide tú», el asistente elige y queda anotado como
+  supuesto.
+- **Confirmación antes de las tareas.** Con la ficha completa se muestra un resumen, armado por código
+  y sin el modelo. «Sí» crea el plan; cualquier cambio actualiza la ficha y la vuelve a mostrar. Pedir
+  el plan antes («crea un plan») sigue funcionando: lo que falte se completa con supuestos
+  explícitos, que aparecen en el plan.
+- **Tareas concretas.**
+  - Proyecto nuevo: cada funcionalidad de la primera versión tiene sus propias tareas con nombre, y
+    las tareas genéricas están prohibidas. Los hitos son fases con nombre, no Setup/Development/
+    Testing/Launch.
+  - Grupo existente: la ficha va al análisis como `work_brief` (dato no confiable, igual que el
+    resto). Si el grupo no tiene repositorio, el plan sale de la ficha y de las tareas existentes.
+- **«Nuevo proyecto» en el menú de grupos.** Deja el chat sin grupo y empieza una conversación nueva
+  (`set_context` con `reset`). Al guardar el plan, el grupo creado queda seleccionado.
+  Convive con lo de la rama principal: un grupo vacío se trata como proyecto nuevo (y el plan se
+  guarda en ese grupo si quien lo pide es su admin), y cada proyecto conserva su propia conversación
+  y su ficha al cambiar de grupo.
+
 Más detalle del chat (modelo local, streaming, conocimiento del servidor de IA) en
 [CHATBOT-IA-LOCAL.md](CHATBOT-IA-LOCAL.md) y en el módulo
 [5 · Chat con IA](../02-arquitectura/05-chat-ia.md). Cómo levantarlo todo en local:

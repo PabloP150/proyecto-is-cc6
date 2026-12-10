@@ -75,8 +75,9 @@ async def test_repeat_penalty_goes_out_only_when_asked(ollama):
 async def test_the_new_project_plan_asks_for_the_repeat_penalty(ollama):
     # Without it Gemma 4 looped on this long JSON about half the time ("token repeat limit reached").
     from agents.recommendations_agent import RecommendationsAgent, PLAN_REPEAT_PENALTY
+    from schemas import ProjectBrief
     ollama["respond"](lambda body: _reply('{"recommendations": {"tasks": []}}'))
-    await RecommendationsAgent().handle("an e-commerce app")
+    await RecommendationsAgent().handle(ProjectBrief(idea="An e-commerce app"))
     assert ollama["requests"][0]["options"]["repeat_penalty"] == PLAN_REPEAT_PENALTY == 1.1
 
 
