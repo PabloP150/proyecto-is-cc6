@@ -31,7 +31,7 @@ Las tres capturas son del 26 nov 2026 (grupo «Demo CI/CD») y son las mismas de
 
 No hay un indicador de «conectado». Sin conexión en vivo, mientras algo corre, la pestaña CI/CD sigue al día consultando a GitHub cada 10–15 s.
 
-**Pestaña Vercel (monitoring):** no es parte de este módulo. No recibe eventos ni da avisos: la lista de despliegues se pide al abrir la pestaña o al pulsar «Refresh» ([08-cicd.md](08-cicd.md)).
+**Pestaña Vercel (monitoring):** escucha `vercel_deployment` (desde el 7 dic 2026) y recarga la lista sin tapar la pantalla con el indicador de carga; no da avisos flotantes ([08-cicd.md](08-cicd.md)).
 
 ## Qué puedes hacer
 
@@ -70,7 +70,7 @@ flowchart TD
     CP --> RL["RunList<br/>useGroupEvents: ci_run"]
     RL --> RD["RunDetail<br/>useGroupEvents: ci_run, ci_job de esa ejecución"]
     RD --> JL["JobLog"]
-    GH --> VP["DeploymentPanel, lazy<br/>pestaña Vercel (monitoring)<br/>sin eventos: se recarga con Refresh"]
+    GH --> VP["DeploymentPanel, lazy<br/>pestaña Vercel (monitoring)<br/>vercel_deployment: se recarga sola"]
 ```
 
 ## Dónde está en el código
@@ -87,7 +87,7 @@ flowchart TD
 | `src/components/github/cicd/RunDetail.jsx` | Jobs de una ejecución: recarga con sus `ci_run` y `ci_job` (800 ms) |
 | `src/components/github/cicd/DeployPanel.jsx` | Entornos y solicitudes: recarga con `deployment` y `deploy_request` (800 ms) |
 | `src/components/github/cicd/useVisibleInterval.js` | Polling de respaldo, solo con la pestaña visible |
-| `src/components/deploy/DeploymentPanel.jsx` | Pestaña Vercel (monitoring): no usa `useGroupEvents`; pide los datos al abrirse o con «Refresh» |
+| `src/components/deploy/DeploymentPanel.jsx` | Pestaña Vercel (monitoring): `useGroupEvents(['vercel_deployment'])` con 800 ms de espera; también recarga al reconectar y con «Refresh» |
 | `src/components/GroupContext.jsx` | Grupos del usuario (con su `adminId`) y grupo activo, el mismo que muestra el selector del navbar |
 | `src/components/realtime/__tests__/Realtime.test.jsx` | Pruebas de los avisos, la suscripción y la reconexión |
 

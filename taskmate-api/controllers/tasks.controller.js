@@ -1,6 +1,7 @@
 const tasksRoute = require('express').Router();
 const { v4: uuidv4 } = require('uuid');
 const TasksModel = require('./../models/tasks.model');
+const NodesModel = require('./../models/nodes.model');
 const AnalyticsIntegration = require('../services/AnalyticsIntegration');
 const branchService = require('../services/github/branchService');
 const { AppError, sendError } = require('../helpers/errors');
@@ -70,6 +71,8 @@ tasksRoute.put('/:id', requireResourceMember('task', 'id', TASK_NOT_FOUND), asyn
         const fields = taskFields(req.body);
         const tid = req.resourceId;
         const rowCount = await TasksModel.updateTask({ tid, gid: req.groupId, ...fields });
+        // The milestone imported from this task (same id) shows the same progress.
+        if (rowCount > 0) await NodesModel.followTaskProgress({ tid, gid: req.groupId, percentage: fields.percentage });
         res.status(200).json({ data: { rowCount, tid } });
     } catch (error) {
         sendError(res, error);

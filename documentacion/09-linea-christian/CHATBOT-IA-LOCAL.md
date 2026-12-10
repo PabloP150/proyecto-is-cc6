@@ -5,7 +5,7 @@ El chatbot de TaskMate llamaba a **Groq** (un servicio en la nube). Ahora funcio
 Ollama), consulta el conocimiento indexado de ese servidor y responde **token a token**. Groq queda
 solo como respaldo en la nube.
 
-> **Actualizado el 25 nov 2026** contra `test/e2e` (`50f77da`). Desde el 19 nov el chat es un
+> **Actualizado el 25 nov 2026** contra `test/e2e` (`bf9d4a6`). Desde el 19 nov el chat es un
 > asistente del proyecto, sigue el grupo elegido en la barra de navegación y la interfaz está en
 > inglés ([README](README.md#chatbot-como-asistente-del-proyecto)). Documentación general del chat:
 > módulo [5 · Chat con IA](../02-arquitectura/05-chat-ia.md); del servidor de IA local: módulo
@@ -71,7 +71,7 @@ plan falla, se reintenta una vez si quedan al menos 20 s de un presupuesto de 80
 Antes de responder, el chatbot pregunta al servidor de IA qué fragmentos indexados (documentos,
 código) son relevantes para el mensaje (`mcp/knowledge.py`) y los incluye en el prompt.
 
-**Desde el 19 nov (`f152a9e`) esto solo pasa sin un proyecto seleccionado** (chat de proyecto
+**Desde el 19 nov (`b07ec31`) esto solo pasa sin un proyecto seleccionado** (chat de proyecto
 nuevo; desde el 26 nov, también en un grupo sin usar). Con proyecto, el prompt lleva el contexto que arma la API (equipo, tareas, hitos y, con
 «Allow AI analysis», el repositorio). La consulta lleva la cabecera `X-AI-Server-Secret` cuando
 `AI_SERVER_SECRET` está definido; el servidor de IA rechaza las que no la traen (salvo si arrancó
@@ -126,7 +126,7 @@ Los planes de proyecto no se transmiten en streaming: son JSON y solo se resumen
 
 ## Pruebas
 
-Cifras de la rama al hacer este cambio (9 oct, sobre `fe9d87d`), no las actuales:
+Cifras de la rama al hacer este cambio (9 oct, sobre `926cf03`), no las actuales:
 
 | | Antes | Ahora |
 |---|---|---|
@@ -134,7 +134,7 @@ Cifras de la rama al hacer este cambio (9 oct, sobre `fe9d87d`), no las actuales
 | API | 882 | 885 |
 | Frontend | 310 | 316 |
 
-Lo que aportó este cambio (`921f8ed`): `test_local_provider.py` (8; hoy 11), `test_knowledge.py`
+Lo que aportó este cambio (`accb8a7`): `test_local_provider.py` (8; hoy 11), `test_knowledge.py`
 (6; hoy 7), `test_server.py` (+2), el streaming en las pruebas de `UserSession` (+4) y
 `ChatPageStreaming.test.jsx` (6). Medido el 26 nov 2026, con los arreglos y las correcciones del chat de ese día (todo en `master`): Python 238, API 1355 y
 frontend 448, todas en verde.

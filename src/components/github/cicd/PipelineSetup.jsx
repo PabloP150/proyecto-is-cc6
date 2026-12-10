@@ -105,7 +105,7 @@ function NodeFields({ spec, project, options, onChange }) {
         value={(spec.install && spec.install.kind) || 'npm-install'}
         onChange={(event) => onChange({ ...spec, install: { kind: event.target.value } })}
       >
-        {project.lockfile === 'npm' && <MenuItem value="npm-ci">npm ci (usa package-lock.json)</MenuItem>}
+        {project.lockfile === 'npm' && <MenuItem value="npm-ci">npm ci (uses package-lock.json)</MenuItem>}
         <MenuItem value="npm-install">npm install</MenuItem>
       </TextField>
       <ScriptSelect
@@ -445,7 +445,7 @@ export default function PipelineSetup({ open, gid, defaultBranch, onClose, onApp
               {aiInfo && (
                 <Typography id="ci-ai-consent" variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5, mb: 0 }}>
                   {aiInfo.available
-                    ? 'Only the list of projects and scripts in the repository is sent to Groq, never the source code.'
+                    ? 'Only the list of projects and scripts in the repository is sent to the AI model, never the source code.'
                     : 'Turn on “Allow AI analysis” in the Repository tab so the AI can propose the pipeline.'}
                 </Typography>
               )}

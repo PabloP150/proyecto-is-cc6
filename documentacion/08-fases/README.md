@@ -33,10 +33,10 @@ Verde: hecha y en `master` · gris: no se realizará · rojo: cancelada en la et
 
 | # | Fase | Planificada | Real | Estado | Capítulo |
 |---|---|---|---|---|---|
-| 1 | Entornos, repositorio y CI inicial | 14–21 ago | Setup 10–12 mar 2026; documentada 31 ago | ✅ PR #2 (`7e1610f`) | [Fase 1](fase-01-entornos-repositorio-ci/README.md) |
-| 2 | Optimización y rendimiento | 21 ago – 4 sep | Código 10–12 mar 2026; benchmarks 28 ago | ✅ PR #2 (`7e1610f`); mejoras estimadas | [Fase 2](fase-02-optimizacion-rendimiento/README.md) |
-| 3 | Integración con GitHub | 4–18 sep | 10–11 sep; E2E real 5–6 oct | ✅ PR #4 (`183f1cb`), 6 oct | [Fase 3](fase-03-integracion-github/README.md) |
-| 4 | Pipeline CI/CD completo | 18 sep – 9 oct | 9–22 oct; E2E real 22 oct | ✅ PR #5 (`56f7136`), 22 oct | [Fase 4](fase-04-pipeline-cicd/README.md) |
+| 1 | Entornos, repositorio y CI inicial | 14–21 ago | Setup 10–12 mar 2026; documentada 31 ago | ✅ PR #2 (`0c056ed`) | [Fase 1](fase-01-entornos-repositorio-ci/README.md) |
+| 2 | Optimización y rendimiento | 21 ago – 4 sep | Código 10–12 mar 2026; benchmarks 28 ago | ✅ PR #2 (`0c056ed`); mejoras estimadas | [Fase 2](fase-02-optimizacion-rendimiento/README.md) |
+| 3 | Integración con GitHub | 4–18 sep | 10–11 sep; E2E real 5–6 oct | ✅ PR #4 (`d6e4b20`), 6 oct | [Fase 3](fase-03-integracion-github/README.md) |
+| 4 | Pipeline CI/CD completo | 18 sep – 9 oct | 9–22 oct; E2E real 22 oct | ✅ PR #5 (`a01fccf`), 22 oct | [Fase 4](fase-04-pipeline-cicd/README.md) |
 | 5 | Testing automático | 9–23 oct | — | ❌ No se realizará | [Cierre](../01-proyecto/cierre-del-proyecto.md#qué-no-se-hizo) |
 | 6 | Integración con SonarQube | 23 oct – 6 nov | Plan el 23 oct, sin código | 🚫 Cancelada en la etapa de plan | [Cierre](../01-proyecto/cierre-del-proyecto.md#qué-no-se-hizo) |
 | 7 | Colisión de archivos (con Christian Martínez) | 6–20 nov | — | ⏸️ Pospuesta en la línea de Christian, con la base hecha | [Línea de Christian](../09-linea-christian/README.md) |
@@ -76,8 +76,8 @@ Cada capítulo abre con «En una frase» y un «Resumen en 1 minuto»; lo demás
 
 ## Ramas
 
-- `master` tiene las Fases 1–4 y el cierre de la línea de Pablo (PR #6, `ea25733`, 5 nov 2026). `feature/fase-4-cicd-github-actions`, ya fusionada con el PR #5, se borró.
-- Las ramas vacías `feature/fase-5-testing-automatico`, `feature/fase-6-sonarqube` y `feature/fase-7-colision-archivos` (creadas desde `master` el 6 oct 2026, `fe9d87d`) también se borraron. La Fase 8 nunca tuvo rama.
+- `master` tiene las Fases 1–4 y el cierre de la línea de Pablo (PR #6, `becab6f`, 5 nov 2026). `feature/fase-4-cicd-github-actions`, ya fusionada con el PR #5, se borró.
+- Las ramas vacías `feature/fase-5-testing-automatico`, `feature/fase-6-sonarqube` y `feature/fase-7-colision-archivos` (creadas desde `master` el 6 oct 2026, `926cf03`) también se borraron. La Fase 8 nunca tuvo rama.
 - La línea de Christian se hizo en `test/e2e` y en sus ramas de trabajo (`feature/linea-christian` y las que salen de ella); `test/e2e` se fusionó en `master` el 26 nov 2026.
 
 ## Diagramas e imágenes

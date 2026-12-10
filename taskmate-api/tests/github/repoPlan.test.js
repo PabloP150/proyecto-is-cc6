@@ -65,9 +65,57 @@ test('nothing usable → LLM_INVALID_OUTPUT', () => {
     expect(() => sanitizePlan([], { today: TODAY })).toThrow(expect.objectContaining({ code: 'LLM_INVALID_OUTPUT' }));
 });
 
+test('a proposed milestone the group already has is marked existing, with its stored name and date', () => {
+    const raw = valid();
+    raw.milestones.push({ key: 'm2', name: 'beta ', target_date: '2026-11-30' });
+    raw.tasks.push({ name: 'E2E', milestone_key: 'm2', due_date: '2026-10-20', category: 'testing' });
+    const plan = sanitizePlan(raw, {
+        today: TODAY,
+        existingMilestones: [{ name: 'Beta', date: new Date(2026, 9, 15) }, { name: 'Ópera', date: '2026-10-01' }, null, { name: '' }],
+    });
+    expect(plan.milestones).toEqual([
+        { key: 'm1', name: 'MVP', description: 'Primera versión', target_date: '2026-10-01' },
+        { key: 'm2', name: 'Beta', description: '', target_date: '2026-10-15', existing: true },
+    ]);
+    // Due by its milestone's (stored) date.
+    expect(plan.tasks.find((t) => t.name === 'E2E').due_date).toBe('2026-10-15');
+    // Accents count, as in the database: «Opera» is not «Ópera».
+    raw.milestones = [{ key: 'm3', name: 'Opera', target_date: '2026-10-05' }];
+    expect(sanitizePlan(raw, { today: TODAY, existingMilestones: [{ name: 'Ópera', date: '2026-10-01' }] }).milestones[0]).not.toHaveProperty('existing');
+});
+
+test('only tasks the group has and milestones it has → REPO_PLAN_NOTHING_NEW (an empty plan is not offered)', () => {
+    const raw = valid();
+    expect(() => sanitizePlan(raw, { today: TODAY, existingTaskNames: ['Login page', 'API auth'], existingMilestones: [{ name: 'MVP', date: '2026-10-01' }] }))
+        .toThrow(expect.objectContaining({ code: 'REPO_PLAN_NOTHING_NEW' }));
+    // A new milestone alone is still something to confirm.
+    raw.milestones.push({ key: 'm2', name: 'Beta', target_date: '2026-11-01' });
+    const plan = sanitizePlan(raw, { today: TODAY, existingTaskNames: ['Login page', 'API auth'], existingMilestones: [{ name: 'MVP', date: '2026-10-01' }] });
+    expect(plan.tasks).toEqual([]);
+    expect(plan.milestones.map((m) => [m.name, Boolean(m.existing)])).toEqual([['Beta', false]]);
+});
+
+test('an existing milestone without tasks in the plan is left out (it would add nothing)', () => {
+    const raw = valid();
+    raw.milestones.push({ key: 'm2', name: 'Alpha', target_date: '2026-11-01' });
+    const plan = sanitizePlan(raw, { today: TODAY, existingMilestones: [{ name: 'Alpha', date: '2026-11-01' }, { name: 'MVP', date: '2026-10-01' }] });
+    expect(plan.milestones.map((m) => m.name)).toEqual(['MVP']);
+    expect(plan.tasks.map((t) => t.milestone_key)).toEqual(['m1', null]);
+});
+
+test('a task is never due after its milestone; an overdue existing milestone leaves it due today', () => {
+    const raw = valid();
+    raw.tasks[0].due_date = '2026-10-16';
+    expect(sanitizePlan(raw, { today: TODAY }).tasks[0].due_date).toBe('2026-10-01');
+    raw.milestones[0].name = 'Old';
+    const plan = sanitizePlan(raw, { today: TODAY, existingMilestones: [{ name: 'Old', date: '2026-08-01' }] });
+    expect(plan.milestones[0]).toMatchObject({ existing: true, target_date: '2026-08-01' });
+    expect(plan.tasks[0].due_date).toBe(TODAY);
+});
+
 test('planToText is plain text', () => {
     const text = planToText(sanitizePlan(valid(), { today: TODAY }), 'Mi proyecto');
-    expect(text).toContain('Plan propuesto para "Mi proyecto"');
+    expect(text).toContain('Proposed plan for "Mi proyecto"');
     expect(text).toContain('- Login page [frontend] - 2026-09-20');
     expect(text).not.toMatch(/[<>*#]/);
 });

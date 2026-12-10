@@ -97,7 +97,7 @@ function EnvironmentCard({ environment, info, repo, children }) {
   const failed = info && info.lastFailed;
   const url = live ? safeHttpsUrl(live.url) : null;
   let chip = <Chip size="small" variant="outlined" label="No version" />;
-  if (inProgress) chip = <Chip size="small" color="warning" label="Desplegando…" />;
+  if (inProgress) chip = <Chip size="small" color="warning" label="Deploying…" />;
   else if (failed) chip = <Chip size="small" color="error" label="Last deploy failed" />;
   else if (live) chip = <Chip size="small" color="success" icon={<CloudDoneIcon />} label="Live" />;
 
@@ -140,7 +140,7 @@ function EnvironmentCard({ environment, info, repo, children }) {
       )}
       {inProgress && (
         <Typography variant="caption" sx={{ display: 'block', mt: 0.5, color: 'warning.light' }}>
-          Publicando <Sha repo={repo} sha={inProgress.sha} short={inProgress.shortSha} />…
+          Publishing <Sha repo={repo} sha={inProgress.sha} short={inProgress.shortSha} />…
         </Typography>
       )}
       {failed && !inProgress && (
@@ -232,6 +232,7 @@ export default function DeployPanel({ gid, repo, isAdmin, uid, refreshKey = 0 })
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [noticeTarget, setNoticeTarget] = useState(null); // {environment, sha, since}: the notice goes once a new deploy of that version is live
   const [rollbackSha, setRollbackSha] = useState('');
   const [note, setNote] = useState('');
   const [showHistory, setShowHistory] = useState(false);
@@ -267,6 +268,17 @@ export default function DeployPanel({ gid, repo, isAdmin, uid, refreshKey = 0 })
     return () => clearTimeout(id);
   }, [awaiting]);
   useVisibleInterval(reload, connected ? SAFETY_POLL_MS : POLL_MS, (deploying || Boolean(awaiting)) && !state.loading);
+  // «Publishing X to production.» stayed on screen after X was live: it now goes away by itself, once
+  // a deploy newer than the click is live with that version (X may already have been live before).
+  useEffect(() => {
+    if (!notice || !noticeTarget || !data) return;
+    const env = data.environments[noticeTarget.environment];
+    const newDeploy = newestDeployKey(data.history, noticeTarget.environment) !== noticeTarget.since;
+    if (newDeploy && env && !env.inProgress && env.live && env.live.sha === noticeTarget.sha) {
+      setNotice(null);
+      setNoticeTarget(null);
+    }
+  }, [notice, noticeTarget, data]);
 
   if (state.loading && !data) {
     return (
@@ -301,15 +313,18 @@ export default function DeployPanel({ gid, repo, isAdmin, uid, refreshKey = 0 })
     setDialog(next);
   };
 
-  // deployTo: the environment the action starts a deploy in (none for requests and rejections).
-  const run = async (action, success, deployTo) => {
+  // deployTo: the environment the action starts a deploy in (none for requests and rejections);
+  // sha: the version it publishes there.
+  const run = async (action, success, deployTo, sha) => {
     setBusy(true);
     setDialogError(null);
     try {
       await action();
       setDialog(null);
       setNotice(success);
-      if (deployTo) setAwaiting({ environment: deployTo, since: newestDeployKey(data.history, deployTo) });
+      const since = deployTo ? newestDeployKey(data.history, deployTo) : '';
+      setNoticeTarget(deployTo && sha ? { environment: deployTo, sha, since } : null);
+      if (deployTo) setAwaiting({ environment: deployTo, since });
       reload();
     } catch (err) {
       setDialogError(errorMessage(err, 'Could not complete the action.'));
@@ -324,7 +339,7 @@ export default function DeployPanel({ gid, repo, isAdmin, uid, refreshKey = 0 })
     // The version shown when the dialog opened: a live reload meanwhile must not change what is promoted.
     if (dialog.kind === 'promote' && isAdmin) {
       const { sha: version, shortSha } = dialog.version;
-      return run(() => deployNow(gid, { environment: 'production', version }), `Publishing ${shortSha} to production.`, 'production');
+      return run(() => deployNow(gid, { environment: 'production', version }), `Publishing ${shortSha} to production.`, 'production', version);
     }
     if (dialog.kind === 'promote') {
       return run(() => requestDeploy(gid, { environment: 'production', version: dialog.version.sha }), 'Request sent to the group admins.');
@@ -334,14 +349,16 @@ export default function DeployPanel({ gid, repo, isAdmin, uid, refreshKey = 0 })
       return run(
         () => deployNow(gid, { environment: 'production', version: rollbackSha }),
         `Production goes back to ${target ? target.shortSha : rollbackSha.slice(0, 7)}.`,
-        'production'
+        'production',
+        rollbackSha
       );
     }
     if (dialog.kind === 'approve') {
       return run(
         () => approveDeployRequest(gid, dialog.request.requestId),
         `Request approved: publishing to ${envName(dialog.request.environment)}.`,
-        dialog.request.environment || 'production'
+        dialog.request.environment || 'production',
+        dialog.request.versionSha
       );
     }
     if (dialog.kind === 'reject') {
@@ -356,10 +373,12 @@ export default function DeployPanel({ gid, repo, isAdmin, uid, refreshKey = 0 })
       cancelDeployRequest(gid, request.requestId)
         .then(() => {
           setNotice('Request cancelled.');
+          setNoticeTarget(null);
           reload();
         })
         .catch((err) => {
           setNotice(errorMessage(err, 'Could not cancel the request.'));
+          setNoticeTarget(null);
           if (err && OUTDATED_CODES.has(err.code)) reload();
         })
         .finally(() => setBusy(false));

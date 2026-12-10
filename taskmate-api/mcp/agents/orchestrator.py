@@ -622,7 +622,8 @@ RULES:
         tech = recs.get("technology_stack") if isinstance(recs.get("technology_stack"), dict) else {}
         all_tech = names(tech.get("frontend")) + names(tech.get("backend")) + names(tech.get("database"))
         tech_str = ", ".join(all_tech[:6]) if all_tech else "N/A"
-        role_lines = "  ".join(f"{r.get('icon','')} **{r.get('name','')}**" for r in roles)
+        # The plan's role icons are Material icon names ("code", "brush"): shown as text they read as noise.
+        role_lines = ", ".join(f"**{r.get('name')}**" for r in roles if r.get("name")) or "N/A"
         milestone_rows = "\n".join(
             f"| {m.get('name','?')} | {m.get('date','?')} | {str(m.get('description',''))[:70]} |"
             for m in milestones

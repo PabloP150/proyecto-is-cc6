@@ -1,4 +1,5 @@
 import {
+  Alert,
   Box,
   Button,
   Checkbox, CircularProgress,
@@ -30,6 +31,7 @@ const AssignRolesDialog = ({
   const [userRoles, setUserRoles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [assigning, setAssigning] = useState(false);
+  const [error, setError] = useState('');
   const [lastLoadedUser, setLastLoadedUser] = useState(null);
   const [localUser, setLocalUser] = useState(null);
   const [localRoles, setLocalRoles] = useState([]);
@@ -67,6 +69,7 @@ const AssignRolesDialog = ({
   const handleToggleRole = async (roleId) => {
     if (!selectedUser || !selectedUser.uid) return;
     setAssigning(true);
+    setError('');
     const hasRole = userRoles.includes(roleId);
     try {
       if (hasRole) {
@@ -77,8 +80,7 @@ const AssignRolesDialog = ({
         setUserRoles(prev => [...prev, roleId]);
       }
     } catch (err) {
-      alert('Could not assign/remove the role: ' + (err?.message || err));
-      console.error('Error al asignar/quitar rol:', err);
+      setError(`Could not ${hasRole ? 'remove' : 'assign'} the role: ${err?.message || err}`);
     } finally {
       setAssigning(false);
     }
@@ -92,6 +94,7 @@ const AssignRolesDialog = ({
   };
 
   const handleExited = () => {
+    setError('');
     setUserRoles([]);
     setLoading(false);
     setLastLoadedUser(null);
@@ -139,6 +142,11 @@ const AssignRolesDialog = ({
             <span style={{ color: '#f87171' }}>Select a user to assign roles</span>
           )}
         </Typography>
+        {error && (
+          <Alert severity="error" onClose={() => setError('')} sx={{ mb: 2 }}>
+            {error}
+          </Alert>
+        )}
         {loading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 60 }}>
             <CircularProgress size={28} thickness={4} />
@@ -153,6 +161,7 @@ const AssignRolesDialog = ({
                       checked={userRoles.includes(role.gr_id)}
                       onChange={() => handleToggleRole(role.gr_id)}
                       disabled={assigning}
+                      inputProps={{ 'aria-label': role.gr_name }}
                       sx={{ color: '#90a7e6', '&.Mui-checked': { color: '#2196f3' } }}
                     />
                     <ListItemText primary={role.gr_name} sx={{ color: '#fff' }} />

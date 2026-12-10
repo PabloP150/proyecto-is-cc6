@@ -294,7 +294,7 @@ describe('applyPipeline', () => {
         expect(pagesCall.body).toEqual({ build_type: 'workflow' });
         const put = fetchImpl.calls.find((c) => c.method === 'PUT' && c.path === WORKFLOW);
         expect(put.body.branch).toBe('main');
-        expect(put.body.message).toMatch(/Configurado por ana desde TaskMate/);
+        expect(put.body.message).toMatch(/Set up by ana from TaskMate/);
         expect(put.body.sha).toBeUndefined();
         expect(pipelineSpec.isTaskmateWorkflow(Buffer.from(put.body.content, 'base64').toString('utf8'))).toBe(true);
 
@@ -367,7 +367,7 @@ describe('commitWorkflow', () => {
         await pipelineService.commitWorkflow({ ...REPO }, text, { username: 'ana<script>' });
         const put = fetchImpl.calls.find((c) => c.method === 'PUT');
         expect(put.body.sha).toBe('f'.repeat(40));
-        expect(put.body.message).toMatch(/Configurado por anascript desde TaskMate/);
+        expect(put.body.message).toMatch(/Set up by anascript from TaskMate/);
     });
 
     test('an identical file is not committed again', async () => {

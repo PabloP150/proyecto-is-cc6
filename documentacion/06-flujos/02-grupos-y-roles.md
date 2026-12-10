@@ -74,7 +74,7 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-    S(["Pulsa Abandon Group, Leave Group o Delete Group"]) --> R["DELETE /api/groups/leave con el gid"]
+    S(["Pulsa Abandon Group, Leave Group o Delete Group<br/>y confirma en el diálogo"]) --> R["DELETE /api/groups/leave con el gid"]
     R --> M{"¿Es miembro del grupo?"}
     M -->|"No"| E403["403 NOT_GROUP_MEMBER"]
     M -->|"Sí"| L["Abre una transacción y bloquea la fila del grupo"]
@@ -96,16 +96,16 @@ flowchart TD
 
 **Agregar un miembro y darle un rol**
 1. El admin pulsa **Add User** y escribe un nombre de usuario.
-2. La pantalla pide el `uid` con `GET /api/users/getuid`.
+2. La pantalla pide el `uid` con `GET /api/users/getuid`. Si esa persona ya está en **Members**, avisa «… is already a member of this group» y termina.
 3. La pantalla envía `POST /api/groups/join` con `uid` y `gid`.
 4. `requireAuth` valida el JWT y `requireGroupAdmin` confirma que quien llama es el admin.
 5. El controller revisa que el `uid` exista y llama a `addUserToGroup`.
 6. Se inserta la fila en `UserGroups`, con `joined_at` = ahora. Si ya existía, no cambia nada.
-7. La pantalla agrega a la persona a **Members**.
+7. La pantalla vuelve a pedir los miembros y la persona aparece en **Members**.
 8. El admin pulsa **Assign/Edit Roles** y marca un rol.
 9. `useGroupRoles` actualiza ya los chips del miembro (cambio optimista) y envía `POST .../userroles`.
 10. La API revisa que el rol sea del grupo y que la persona sea miembro, e inserta en `UserGroupRoles`.
-11. Con 201 la casilla queda marcada. Si la API falla, los chips vuelven atrás, la casilla no cambia y sale una alerta.
+11. Con 201 la casilla queda marcada. Si la API falla, los chips vuelven atrás, la casilla no cambia y el error sale dentro del diálogo.
 
 **Elegir el grupo activo**
 1. El usuario abre el selector junto al logo; el menú vuelve a pedir sus grupos (`GET /api/groups/user-groups`).
@@ -114,10 +114,10 @@ flowchart TD
 4. En `/groups` pasa lo mismo con un clic en el grupo; además la pantalla vuelve a pedir la lista para tener el admin al día.
 
 **Salir del grupo**
-1. El miembro pulsa **Abandon Group** (o el admin, **Leave Group** o **Delete Group**).
+1. El miembro pulsa **Abandon Group** (o el admin, **Leave Group** o **Delete Group**) y confirma en el diálogo.
 2. `DELETE /api/groups/leave` siempre saca a quien llama.
 3. En una transacción, la API decide: `left`, `transferred` (nuevo admin) o `deleted` (era el último).
-4. La pantalla quita el grupo de la lista y, si era el activo, deja de haber grupo activo: la barra vuelve a «Select a group» y las demás pantallas piden elegir uno.
+4. La pantalla avisa el resultado («You left “X”», «… is now the admin» o «Group “X” deleted»), quita el grupo de la lista y, si era el activo, deja de haber grupo activo: la barra vuelve a «Select a group» y las demás pantallas piden elegir uno.
 
 **Quitar a otro miembro (admin):** **Delete Member** + nombre de usuario → `DELETE /api/groups/remove-member` borra sus roles y su membresía en una transacción. Si el admin escribe su propio nombre, la pantalla hace «salir del grupo».
 

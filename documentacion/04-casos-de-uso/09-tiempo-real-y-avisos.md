@@ -38,7 +38,7 @@ flowchart LR
 ```
 
 Términos:
-- **Evento**: mensaje corto que la API empuja por `/events` (`ci_run`, `ci_job`, `deployment` o `deploy_request`). `deployment` es un deploy de TaskMate a GitHub Pages, no un despliegue de Vercel.
+- **Evento**: mensaje corto que la API empuja por `/events` (`ci_run`, `ci_job`, `deployment`, `deploy_request` o `vercel_deployment`). `deployment` es un deploy de TaskMate a GitHub Pages; `vercel_deployment`, uno de Vercel.
 - **Aviso**: la notificación que aparece abajo a la derecha; no todo evento produce uno. Los textos de la app están en inglés y se citan tal cual.
 - **Admin del grupo**: el usuario en `Groups.adminId`; hay uno por grupo.
 
@@ -47,7 +47,7 @@ Términos:
 | Caso | Quién puede | Qué pasa |
 |---|---|---|
 | Conectarse en vivo | Cualquier usuario con sesión | Al iniciar sesión se abre `/events` y se suscribe a todos sus grupos. El servidor solo deja aquellos donde es miembro |
-| Pantallas que se actualizan solas | Miembro | Ejecuciones, detalle de una ejecución y entornos se recargan al llegar `ci_run`, `ci_job`, `deployment` o `deploy_request` de ese grupo |
+| Pantallas que se actualizan solas | Miembro | Ejecuciones, detalle de una ejecución y entornos se recargan al llegar `ci_run`, `ci_job`, `deployment` o `deploy_request` de ese grupo; la lista de Vercel, con `vercel_deployment` |
 | Falló una ejecución | Miembro | «[Grupo] “*título*” failed on *rama*.» Solo si terminó en `failure`, `timed_out` o `startup_failure` |
 | Terminó un deploy | Miembro | Éxito: «[Grupo] Staging was updated to `abc1234`.» (o «Production was updated to…»), con el botón «Open site». Fallo: «[Grupo] Deploy of `abc1234` to production failed.» |
 | «View» | Miembro | Vuelve ese grupo el activo (también en el selector de grupo del navbar) y abre `/github?tab=cicd` |
@@ -60,7 +60,7 @@ Términos:
 - Una solicitud cancelada (por quien la pidió, o por TaskMate porque ya no aplica) no da aviso: solo recarga la lista de solicitudes.
 - Un deploy que falla da un solo aviso, el del deploy; no llega además el de su ejecución.
 - Si el grupo no tiene nombre, el aviso empieza con «[Your group]».
-- **Los despliegues de Vercel no dan aviso ni llegan en vivo:** su webhook no publica nada en `/events`. Se ven en la pestaña «Vercel (monitoring)» al abrirla o con «Refresh» ([08-cicd.md](08-cicd.md)).
+- **Los despliegues de Vercel llegan en vivo pero sin aviso:** desde el 7 dic 2026 su webhook publica `vercel_deployment` en `/events` y la pestaña «Vercel (monitoring)» se recarga sola; no sale ningún aviso flotante ([08-cicd.md](08-cicd.md)).
 
 ## Reglas de permisos
 

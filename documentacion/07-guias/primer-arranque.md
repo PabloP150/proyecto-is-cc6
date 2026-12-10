@@ -46,7 +46,7 @@ flowchart TD
 
 **2. Clonar e instalar Node** (la raíz instala también el workspace `taskmate-api`):
 ```bash
-git clone https://github.com/PabloP150/proyecto-is-cc6.git && cd proyecto-is-cc6
+git clone https://github.com/PabloP150/taskmate-app.git && cd taskmate-app
 npm install
 ```
 - La línea de Christian (lo más nuevo) está en `master` desde el 26 nov 2026: no hace falta cambiar de rama.
@@ -147,7 +147,7 @@ cd -
 - No arranques nada a mano: `local-up.sh` llama a `../ai-server/scripts/up.sh`, que levanta Ollama (`127.0.0.1:11434`), Postgres 17 + pgvector (`127.0.0.1:5432`, contenedor `taskmate-ai-db`, con sus migraciones) y la API del servidor de IA (`127.0.0.1:8000`, Swagger en `/docs`).
 - `up.sh` genera `AI_SERVER_SECRET` en `../ai-server/.env` (32+ caracteres; sin él el servidor no arranca) y `local-up.sh` lo copia a la `.env` de TaskMate.
 - Sin `../ai-server`, el script solo arranca Ollama (Ollama sigue siendo obligatorio, en `~/.local/ollama/bin/ollama` u `OLLAMA_BIN`): el chat funciona sin el conocimiento del proyecto, y «Audit», «Generate tests» y «Review PR» fallan porque no hay servidor en `:8000`.
-- Opcional, para que el chat conozca los documentos y el código de TaskMate: con el servidor arriba, indexa el repositorio una vez desde `../ai-server`: `./.venv/bin/python scripts/taskmate.py --project TaskMate ingest-repo ../proyecto-is-cc6`.
+- Opcional, para que el chat conozca los documentos y el código de TaskMate: con el servidor arriba, indexa el repositorio una vez desde `../ai-server`: `./.venv/bin/python scripts/taskmate.py --project TaskMate ingest-repo ../taskmate-app`.
 
 **B3. Arrancar todo:**
 ```bash
@@ -196,7 +196,7 @@ En orden, `local-up.sh`:
 | Con `LLM_PROVIDER=ollama`, el chat responde «The AI assistant is temporarily unavailable. Please try again in a moment.» | Ver `.local/logs/mcp.log` (o `/tmp/taskmate-mcp.log`). Si dice «The local model … is not installed (ollama pull …)»: `~/.local/ollama/bin/ollama pull <modelo>` con el `OLLAMA_MODEL` de la `.env`. Si dice «Could not reach the local model (is Ollama running?)»: arrancar Ollama (`../ai-server/scripts/up.sh`) |
 | «Audit», «Generate tests» o «Review PR» fallan | 503 `AI_SERVER_DISABLED`: falta `AI_SERVER_URL`. 502 `AI_SERVER_UNAVAILABLE`: el servidor de IA local no corre (`../ai-server/scripts/up.sh`). 502 `AI_SERVER_AUTH`: `AI_SERVER_SECRET` distinto en las dos `.env` (volver a correr `local-up.sh` lo copia) |
 | Errores CORS o el chat no conecta | Abrir `http://localhost:3000` (no `127.0.0.1`), o poner ese origen exacto en `FRONTEND_URL`. Desde otro equipo de la red: `ALLOW_LAN_ORIGINS=true` y reiniciar la API |
-| Una pestaña nueva pide iniciar sesión otra vez | Es por diseño: cada pestaña nueva empieza sin sesión |
+| Al abrir el navegador pide iniciar sesión otra vez | Es por diseño: un navegador recién abierto empieza sin sesión. Las pestañas de un navegador abierto comparten la sesión; si una nueva la pide, revisar que el navegador acepte cookies de `localhost` |
 
 Más casos: [guía de la GitHub App, §10](guia-github-app.md#10-solución-de-problemas) y [SQL Server en Docker](base-de-datos-docker.md).
 

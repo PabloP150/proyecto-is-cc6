@@ -45,13 +45,13 @@ Las barras son las ventanas **planificadas**; las fechas reales están en cada f
 | 7 | Algoritmo de colisión de archivos (junto con Christian) | Alta | 6 nov – 20 nov | 2 semanas | ❌ No se realizará en esta línea (cerrada el 3 nov 2026); en la de Christian, ⏸️ pospuesta con la base hecha | — (la rama vacía `feature/fase-7-colision-archivos` ya se borró) |
 | 8 | Pruebas finales | — | 20 nov – 27 nov | 1 semana | ❌ No se realizará (línea cerrada el 3 nov 2026) | — |
 
-✅ terminada y fusionada en `master` · ❌ no se realizará · 🚫 cancelada en la etapa de plan. Las tres ramas vacías se crearon desde `master` el 6 oct 2026 (`fe9d87d`) y ya se borraron: el 25 nov 2026 no existen ni en local ni en `origin` (tampoco `feature/fase-4-cicd-github-actions`, ya fusionada).
+✅ terminada y fusionada en `master` · ❌ no se realizará · 🚫 cancelada en la etapa de plan. Las tres ramas vacías se crearon desde `master` el 6 oct 2026 (`926cf03`) y ya se borraron: el 25 nov 2026 no existen ni en local ni en `origin` (tampoco `feature/fase-4-cicd-github-actions`, ya fusionada).
 
 ---
 
 ### Fase 1: Preparación de entornos, repositorio y CI inicial ✅
-**Fechas:** planificada 14–21 ago 2026 · hecha antes de la calendarización: setup y limpieza del repositorio el 10–12 mar 2026 (`12ee245` crea `start.sh`, `5a9f413` centraliza las URLs, `24cf275` y `3172618` sanean `.gitignore`); el workspace de npm venía de oct 2024 (`0ca7b7a`) · documentada el 31 ago 2026 (`2c9673e`)  
-**Estado:** 100% COMPLETADO (fusionada en `master` el 6 oct 2026, PR #2, merge `7e1610f`)
+**Fechas:** planificada 14–21 ago 2026 · hecha antes de la calendarización: setup y limpieza del repositorio el 10–12 mar 2026 (`30004e4` crea `start.sh`, `6dcb423` centraliza las URLs, `35a1331` y `219355f` sanean `.gitignore`); el workspace de npm venía de oct 2024 (`0ca7b7a`) · documentada el 31 ago 2026 (`b0f94b1`)  
+**Estado:** 100% COMPLETADO (fusionada en `master` el 6 oct 2026, PR #2, merge `0c056ed`)
 
 - ✅ Estructura de monorepo
 - ✅ Variables de entorno
@@ -65,7 +65,7 @@ El «CI inicial» son los scripts de pruebas estandarizados (`npm test`, `test:d
 ---
 
 ### Fase 2: Optimización y mejora del rendimiento ✅
-**Estado:** 100% COMPLETADO (fusionada en `master` el 6 oct 2026, PR #2, merge `7e1610f`)
+**Estado:** 100% COMPLETADO (fusionada en `master` el 6 oct 2026, PR #2, merge `0c056ed`)
 
 **Mejoras implementadas (porcentajes estimados, no medidos):**
 - Batchear DELETEs (-50% roundtrips)
@@ -86,7 +86,7 @@ Las pruebas de rendimiento del 28 ago 2026 solo midieron tiempos absolutos, sin 
 
 ### Fase 3: Integración con GitHub ✅
 **Fechas:** planificada 4–18 sep 2026 · implementada 10–11 sep 2026 · E2E con GitHub real y limpieza segura de ramas 5–6 oct 2026  
-**Estado:** 100% COMPLETADO (fusionada en `master` el 6 oct 2026, PR #4, merge `183f1cb`)
+**Estado:** 100% COMPLETADO (fusionada en `master` el 6 oct 2026, PR #4, merge `d6e4b20`)
 
 **Funcionalidades (manejar GitHub sin salir de TaskMate):**
 - ✅ 1. Conectar un grupo con un repositorio (GitHub App, flujo seguro de instalación)
@@ -105,7 +105,7 @@ Las pruebas de rendimiento del 28 ago 2026 solo midieron tiempos absolutos, sin 
 
 ### Fase 4: Pipeline CI/CD completo ✅
 **Fechas:** planificada 18 sep – 9 oct 2026 · implementada 9–22 oct 2026 (alcance, plan y paso 1 el 9 oct; pasos 2–5, revisión y correcciones el 22 oct)  
-**Estado:** 100% COMPLETADO (fusionada en `master` el 22 oct 2026, PR #5, merge `56f7136`)
+**Estado:** 100% COMPLETADO (fusionada en `master` el 22 oct 2026, PR #5, merge `a01fccf`)
 
 **Funcionalidades (el CI/CD del repositorio del grupo sin salir de TaskMate; pestaña CI/CD en `/github`):**
 - ✅ 1. TaskMate propone el pipeline (detectado del repositorio o, si el grupo lo permite, con IA) y lo sube: build, pruebas y análisis estático para Node.js (npm) y Python, sin comandos libres
@@ -122,7 +122,7 @@ Las pruebas de rendimiento del 28 ago 2026 solo midieron tiempos absolutos, sin 
 - **Problemas existentes corregidos:** un *deadlock* en la BD al completar una tarea mientras se crea su rama y un fallo del servicio Python del chat con JSON muy anidado.
 - **Ideas que no se harán:** 7, 8, 11 y 12 (la 8 iba a pasar a la Fase 5, que no se realizó); 9 y 10 descartadas.
 - **Pruebas:** de 1353 a 1914 pasando al cierre de la fase (22 oct 2026: API 1228, frontend 404, Python 177, BD 105). Al cierre de la línea son 1919, con 5 pruebas nuevas de rutas del 3 nov 2026, y 1960 con las correcciones del 4 nov (5 nov 2026).
-- **E2E con GitHub real** (22 oct, `PabloP150/taskmate-fase4-demo`): la IA propuso el pipeline, staging automático, producción publicada por el admin y por una solicitud aprobada de un miembro, rollback, logs y anotaciones de un fallo, re-ejecutar y cancelar, y 118 eventos en vivo. De ahí salieron dos ajustes: títulos de deploy en español y sitio publicado que GitHub ya no guardaba. Desde el 19 nov (`d148763`, línea de Christian) el workflow nuevo se genera en inglés («Deploy to production from TaskMate»), y TaskMate sigue reconociendo los títulos viejos.
+- **E2E con GitHub real** (22 oct, `PabloP150/taskmate-fase4-demo`): la IA propuso el pipeline, staging automático, producción publicada por el admin y por una solicitud aprobada de un miembro, rollback, logs y anotaciones de un fallo, re-ejecutar y cancelar, y 118 eventos en vivo. De ahí salieron dos ajustes: títulos de deploy en español y sitio publicado que GitHub ya no guardaba. Desde el 19 nov (`c9d3dbb`, línea de Christian) el workflow nuevo se genera en inglés («Deploy to production from TaskMate»), y TaskMate sigue reconociendo los títulos viejos.
 
 **Documentación:** [capítulo de la Fase 4](../08-fases/fase-04-pipeline-cicd/README.md), la [guía de CI/CD](../07-guias/guia-cicd.md) y la [guía de la GitHub App](../07-guias/guia-github-app.md) de la Fase 3 actualizada
 
@@ -143,13 +143,13 @@ La línea de Pablo se cerró el 3 nov 2026 al terminar la Fase 4. Las fechas de 
 
 | Fase | Planificada | Real | Integración en `master` |
 |------|-------------|------|-------------------------|
-| 1 | 14 ago – 21 ago | Antes de la calendarización: setup y limpieza el 10–12 mar 2026; documentada el 31 ago | PR #2 (`7e1610f`, 6 oct 2026) |
-| 2 | 21 ago – 4 sep | Código del 10–12 mar 2026; pruebas de rendimiento el 28 ago | PR #2 (`7e1610f`, 6 oct 2026) |
-| 3 | 4 sep – 18 sep | 10–11 sep; E2E con GitHub real 5–6 oct | PR #4 (`183f1cb`, 6 oct 2026) |
-| 4 | 18 sep – 9 oct | 9–22 oct | PR #5 (`56f7136`, 22 oct 2026) |
+| 1 | 14 ago – 21 ago | Antes de la calendarización: setup y limpieza el 10–12 mar 2026; documentada el 31 ago | PR #2 (`0c056ed`, 6 oct 2026) |
+| 2 | 21 ago – 4 sep | Código del 10–12 mar 2026; pruebas de rendimiento el 28 ago | PR #2 (`0c056ed`, 6 oct 2026) |
+| 3 | 4 sep – 18 sep | 10–11 sep; E2E con GitHub real 5–6 oct | PR #4 (`d6e4b20`, 6 oct 2026) |
+| 4 | 18 sep – 9 oct | 9–22 oct | PR #5 (`a01fccf`, 22 oct 2026) |
 | 5–8 | 9 oct – 27 nov | No se realizarán (la 6 se canceló en la etapa de plan el 3 nov) | — |
 
-**Calidad al cierre:** 1960 pruebas pasando y 0 fallando (5 nov 2026): API 1246 (46 suites), frontend 423 (33 suites, con las pruebas nuevas del 3 y 4 nov), Python 177 y BD 114 (9 suites). Antes de la Fase 3 había 155 pruebas en dos capas y 52 fallaban; al cerrar la Fase 3 (6 oct) pasaban 1353 y al cerrar la Fase 4 (22 oct), 1914. **Hoy, en `master`:** 2193 pasando y 0 fallando (7 dic 2026: API 1376, frontend 457, Python 238 y BD 122), ver las [correcciones del 7 dic](cierre-del-proyecto.md#correcciones-del-7-dic-2026); el 26 nov eran 2163.
+**Calidad al cierre:** 1960 pruebas pasando y 0 fallando (5 nov 2026): API 1246 (46 suites), frontend 423 (33 suites, con las pruebas nuevas del 3 y 4 nov), Python 177 y BD 114 (9 suites). Antes de la Fase 3 había 155 pruebas en dos capas y 52 fallaban; al cerrar la Fase 3 (6 oct) pasaban 1353 y al cerrar la Fase 4 (22 oct), 1914. **Hoy:** 2298 pasando y 0 fallando (7 dic 2026: API 1402, frontend 519, Python 243 y BD 134), ver las [correcciones del 7 dic](cierre-del-proyecto.md#correcciones-del-7-dic-2026), la [revisión módulo por módulo](cierre-del-proyecto.md#revisión-módulo-por-módulo-del-7-dic-2026) y los [módulos de GitHub probados con fase4-demo](cierre-del-proyecto.md#módulos-de-github-probados-con-fase4-demo-7-dic-2026); el 26 nov eran 2163.
 
 Qué se entregó, el inventario funcional, el estado verificado, lo que vino después, las limitaciones conocidas, los pendientes y cómo retomar el proyecto: [cierre de la línea de Pablo y estado](cierre-del-proyecto.md).
 
@@ -191,12 +191,12 @@ gantt
 |---|---|---|---|---|---|---|
 | 1 | Servidor de IA local y modelo de datos | Baja | 14 – 21 ago | 28 ago (`8ed8436`) | ✅ Completo | `taskmate-ai-server` (`main`): FastAPI en `127.0.0.1:8000`, Ollama y Postgres 17 + pgvector |
 | 2 | Entrenamiento de IA local y comandos del proyecto | Alta | 21 ago – 11 sep | 11 sep; fusionado el 9 oct | ✅ Completo | `taskmate-ai-server` (PR #3) |
-| 3 | Integración con Vercel / AWS | Baja | 11 – 18 sep | 9 oct (`602b1d8`, `c0d28e2`) | ✅ Solo monitoreo de Vercel: pestaña «Vercel (monitoring)» y migración 009. AWS no está implementado y desplegar desde la app queda para después (GitHub Pages de la Fase 4 ya publica los proyectos). No se ha probado con una cuenta real de Vercel | TaskMate (`master` desde el 26 nov) |
-| 4 | Interfaz de tareas más detallada | Baja | 18 – 25 sep | 9 oct (`602b1d8`) | ✅ Completo: diálogo «Task files» con los archivos del PR de la tarea (migración 010). Según el código, la lista no se guarda al fusionar el PR ([limitación](cierre-del-proyecto.md#archivos-por-tarea)) | TaskMate (`master` desde el 26 nov) |
-| 5 | Comando `audit` con verificación automática | Media | 25 sep – 9 oct | servidor: 9 oct (`3593aa5`); TaskMate: 18 nov (`f5c1359`, `efba978`) | ✅ Completo: botón «Audit» | `taskmate-ai-server` PR #4 (en `main` el 25 nov) + TaskMate (`master` desde el 26 nov) |
-| 6 | IA para generar pruebas | Alta | 9 – 23 oct | 18 nov (`7d83cdf`) | ✅ Completo (propone, no ejecuta): botón «Generate tests» | `taskmate-ai-server` PR #7 + TaskMate (`master` desde el 26 nov) |
-| 7 | IA revisando pull requests | Alta | 23 oct – 6 nov | 18–19 nov (`c2a6833`, migración 011) | ✅ Completo: revisión automática con el webhook de PR y botón «Review PR»; se publica en GitHub como comentario (COMMENT) | `taskmate-ai-server` PR #8 + TaskMate (`master` desde el 26 nov) |
+| 3 | Integración con Vercel / AWS | Baja | 11 – 18 sep | 9 oct (`c18e365`, `f3b3270`) | ✅ Solo monitoreo de Vercel: pestaña «Vercel (monitoring)» y migración 009. AWS no está implementado y desplegar desde la app queda para después (GitHub Pages de la Fase 4 ya publica los proyectos). No se ha probado con una cuenta real de Vercel | TaskMate (`master` desde el 26 nov) |
+| 4 | Interfaz de tareas más detallada | Baja | 18 – 25 sep | 9 oct (`c18e365`) | ✅ Completo: diálogo «Task files» con los archivos del PR de la tarea (migración 010). Según el código, la lista no se guarda al fusionar el PR ([limitación](cierre-del-proyecto.md#archivos-por-tarea)) | TaskMate (`master` desde el 26 nov) |
+| 5 | Comando `audit` con verificación automática | Media | 25 sep – 9 oct | servidor: 9 oct (`3593aa5`); TaskMate: 18 nov (`a18e7b7`, `f9a15da`) | ✅ Completo: botón «Audit» | `taskmate-ai-server` PR #4 (en `main` el 25 nov) + TaskMate (`master` desde el 26 nov) |
+| 6 | IA para generar pruebas | Alta | 9 – 23 oct | 18 nov (`3cc8281`) | ✅ Completo (propone, no ejecuta): botón «Generate tests» | `taskmate-ai-server` PR #7 + TaskMate (`master` desde el 26 nov) |
+| 7 | IA revisando pull requests | Alta | 23 oct – 6 nov | 18–19 nov (`e42f8d0`, migración 011) | ✅ Completo: revisión automática con el webhook de PR y botón «Review PR»; se publica en GitHub como comentario (COMMENT) | `taskmate-ai-server` PR #8 + TaskMate (`master` desde el 26 nov) |
 | 8 | Algoritmo de colisión de archivos | Alta | 6 – 20 nov | — | ⏸️ Pospuesto, con la base hecha: `findTasksTouchingPaths`, `GET /api/github/tasks/:tid/overlaps` y «Also changed by» en «Task files» | — |
 | 9 | Pruebas finales | — | 20 – 27 nov | — | ⏳ Pendiente. Medición del 26 nov, ya en `master`: 2163 pruebas en verde | — |
 
-**Además, fuera de la tabla:** el chat sobre el modelo local con streaming (`921f8ed`, 9 oct) y como asistente del proyecto (`f152a9e`, 19 nov), la interfaz en inglés con el selector de grupo en el navbar (`d148763`, 19 nov), `scripts/local-up.sh` para Linux con Podman (`beb1e9c`), `start.sh` con Podman (`d529af6`) y `ALLOW_LAN_ORIGINS` (`50f77da`, 25 nov). Qué entró, dónde vive y las cifras actuales: [después del cierre](cierre-del-proyecto.md#después-del-cierre-línea-de-christian-hasta-el-25-nov-2026). Detalle técnico: [09-linea-christian](../09-linea-christian/README.md) y el módulo [10 · IA sobre el código](../02-arquitectura/10-ia-sobre-el-codigo.md).
+**Además, fuera de la tabla:** el chat sobre el modelo local con streaming (`accb8a7`, 9 oct) y como asistente del proyecto (`b07ec31`, 19 nov), la interfaz en inglés con el selector de grupo en el navbar (`c9d3dbb`, 19 nov), `scripts/local-up.sh` para Linux con Podman (`a61f194`), `start.sh` con Podman (`8ed1454`) y `ALLOW_LAN_ORIGINS` (`bf9d4a6`, 25 nov). Qué entró, dónde vive y las cifras actuales: [después del cierre](cierre-del-proyecto.md#después-del-cierre-línea-de-christian-hasta-el-25-nov-2026). Detalle técnico: [09-linea-christian](../09-linea-christian/README.md) y el módulo [10 · IA sobre el código](../02-arquitectura/10-ia-sobre-el-codigo.md).

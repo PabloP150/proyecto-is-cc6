@@ -44,6 +44,7 @@ Términos:
 - El navegador nunca habla con la base: todo pasa por la API REST en `:9000`, con el JWT.
 - Cada ruta busca el grupo del hito o de la conexión y exige que el usuario sea miembro. No hay acciones solo para el admin.
 - La API no calcula el avance. Guarda el porcentaje y SQL Server corre el trigger dentro de la misma sentencia. Después el frontend vuelve a pedir los hitos para mostrar el resultado.
+- En esa misma transacción la API copia el % nuevo de cada hito importado a su tarea (mismo id), y al editar o completar la tarea mueve su hito. Así el hito y la tarea no se desfasan.
 - El calendario solo lee: una consulta une los hitos (`Nodes`) y las tareas activas (`Tasks`) del grupo.
 - El lienzo y el calendario usan el grupo activo de `GroupContext`. Si se cambia en el selector de la barra, los dos vuelven a pedir los datos del grupo nuevo.
 - La IA también crea hitos: el plan del chat (proyecto nuevo) y el análisis del repositorio («Analyze with AI», «Propose tasks» o un plan pedido en el chat) insertan filas en `Nodes` con `ProjectService`, sin conexiones.

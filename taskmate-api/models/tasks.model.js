@@ -1,29 +1,15 @@
 const { execReadCommand, execWriteCommand } = require('../helpers/execQuery');
 const { useTransaction } = require('../helpers/transaction');
 const { TYPES } = require('tedious');
+const { toLocalDate, DATE_ONLY_RE } = require('../helpers/localDate');
+const nodesModel = require('./nodes.model');
 
-// Convierte strings de fecha a Date en hora local sin interpretaciones UTC.
-// Soporta: 'YYYY-MM-DD', 'YYYY-MM-DDTHH:mm', 'YYYY-MM-DDTHH:mm:ss', y objetos Date.
-const toLocalDate = (dt) => {
-    if (!dt) return null;
-    if (dt instanceof Date) return dt;
-    if (typeof dt === 'string') {
-        // Solo fecha
-        if (/^\d{4}-\d{2}-\d{2}$/.test(dt)) {
-            const [y,m,d] = dt.split('-').map(Number);
-            return new Date(y, m - 1, d, 0, 0, 0, 0);
-        }
-        // Fecha con hora (al menos HH:mm)
-        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(dt)) {
-            const [datePart, timePart] = dt.split('T');
-            const [y,m,d] = datePart.split('-').map(Number);
-            const [hh,mm,ss] = timePart.split(':').map(Number);
-            return new Date(y, m - 1, d, hh || 0, mm || 0, ss || 0, 0);
-        }
-    }
-    // Fallback a parser nativo
-    return new Date(dt);
-};
+// Tasks.datetime is SMALLDATETIME, but the value is sent as DATETIME and SQL Server converts it.
+// tedious' SmallDateTime writer (useUTC: false) floors the day count after correcting with the
+// 1900 offset, which JS rounds to whole minutes: in zones whose 1900 offset had seconds (Guatemala:
+// -6:02:04) an exact local midnight was stored as the previous day. The DateTime writer uses the
+// local calendar date, so 'YYYY-MM-DD' (00:00) keeps its day.
+const DATETIME = TYPES.DateTime;
 
 const addTask = async (taskData, options = {}) => {
     const { tid, gid, name, description, list, datetime, percentage } = taskData;
@@ -36,7 +22,7 @@ const addTask = async (taskData, options = {}) => {
         { name: 'name', type: TYPES.NVarChar, value: name },
     { name: 'description', type: TYPES.NVarChar, value: safeDescription },
         { name: 'list', type: TYPES.NVarChar, value: list },
-        { name: 'datetime', type: TYPES.SmallDateTime, value: toLocalDate(datetime) },
+        { name: 'datetime', type: DATETIME, value: toLocalDate(datetime) },
         { name: 'percentage', type: TYPES.Int, value: percentage ?? 0 },
     ];
     return options.tx ? options.tx.write(query, params) : execWriteCommand(query, params);
@@ -55,24 +41,32 @@ const updateTask = async (taskData) => {
         { name: 'name', type: TYPES.NVarChar, value: name },
     { name: 'description', type: TYPES.NVarChar, value: safeDescription },
         { name: 'list', type: TYPES.NVarChar, value: list },
-        { name: 'datetime', type: TYPES.SmallDateTime, value: toLocalDate(datetime) },
+        { name: 'datetime', type: DATETIME, value: toLocalDate(datetime) },
         { name: 'percentage', type: TYPES.Int, value: percentage ?? 0 },
     ];
     return execWriteCommand(query, params);
 };
 
+// The milestone editor sends a calendar day ('YYYY-MM-DD'): the task moves to that day and keeps
+// its time (DATEDIFF counts day boundaries, so 10:00 on the 8th becomes 10:00 on the 7th). A
+// date-time replaces the whole value.
 const updateTaskFromNode = async (taskData) => {
     const { tid, name, description, date, percentage } = taskData;
     const safeDescription = (description === undefined || description === null) ? '' : description;
+    const keepTime = typeof date === 'string' && DATE_ONLY_RE.test(date);
     const query = `UPDATE dbo.Tasks
-                   SET name=@name, description=@description, datetime=@datetime,
+                   SET name=@name, description=@description,
+                       datetime = CASE WHEN @keepTime = 1 AND datetime IS NOT NULL
+                                       THEN DATEADD(DAY, DATEDIFF(DAY, datetime, @datetime), datetime)
+                                       ELSE @datetime END,
                        percentage = COALESCE(@percentage, percentage)
                    WHERE tid=@tid`;
     const params = [
         { name: 'tid', type: TYPES.UniqueIdentifier, value: tid },
         { name: 'name', type: TYPES.NVarChar, value: name },
     { name: 'description', type: TYPES.NVarChar, value: safeDescription },
-        { name: 'datetime', type: TYPES.SmallDateTime, value: toLocalDate(date) },
+        { name: 'datetime', type: DATETIME, value: toLocalDate(date) },
+        { name: 'keepTime', type: TYPES.Bit, value: keepTime },
         { name: 'percentage', type: TYPES.Int, value: percentage ?? null },
     ];
     return execWriteCommand(query, params);
@@ -176,6 +170,8 @@ const completeTask = async (tid, options = {}) => {
         await tx.write('DELETE FROM dbo.UserTask WHERE tid = @tid', params);
         const [branch = null] = await readLinkedBranches(tx, 'tb.tid = @tid', params);
         await tx.write('DELETE FROM dbo.Tasks WHERE tid = @tid', params);
+        // The milestone imported from the task (same id) is done too.
+        await nodesModel.followTaskProgress({ tid, gid: rows[0].gid, percentage: 100 }, { tx });
 
         return { status: 'completed', task: { ...rows[0], percentage: 100 }, branch };
     });

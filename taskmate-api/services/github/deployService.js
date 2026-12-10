@@ -35,7 +35,7 @@ const MAX_CHECK_RUNS = 100;
 
 const STALE_REPOSITORY_NOTE = 'The group changed repository.';
 const STALE_STAGING_NOTE = 'The staging version changed; ask again.';
-const DISPATCH_FAILED_NOTE = 'No se pudo iniciar el deploy en GitHub; pide de nuevo.';
+const DISPATCH_FAILED_NOTE = 'Could not start the deploy on GitHub; request it again.';
 
 // GitHub's check runs and compare results lag a few seconds behind a push, so a negative answer
 // is asked once more before a version is refused. Replaceable in tests.

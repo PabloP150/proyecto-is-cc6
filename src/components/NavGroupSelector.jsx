@@ -45,8 +45,9 @@ const NavGroupSelector = () => {
         aria-expanded={Boolean(anchorEl)}
         aria-label={`Current group: ${label}. Change group`}
         sx={{
-          ml: 2,
-          maxWidth: 260,
+          ml: { xs: 1, sm: 2 },
+          minWidth: 0,
+          maxWidth: { xs: 150, sm: 260 },
           color: 'text.primary',
           background: 'rgba(59, 130, 246, 0.15)',
           border: '1px solid rgba(59, 130, 246, 0.3)',

@@ -186,7 +186,7 @@ describe('PipelineSetup', () => {
     renderSetup();
     await screen.findByText('Nota de prueba.');
     expect(screen.getByText('Detected')).toBeInTheDocument();
-    expect(screen.getByText(/Only the list of projects and scripts in the repository is sent to Groq, never the source code/)).toBeInTheDocument();
+    expect(screen.getByText(/Only the list of projects and scripts in the repository is sent to the AI model, never the source code/)).toBeInTheDocument();
 
     let answer;
     proposePipeline.mockReturnValue(
@@ -213,7 +213,7 @@ describe('PipelineSetup', () => {
     expect(
       screen.getByText('Turn on “Allow AI analysis” in the Repository tab so the AI can propose the pipeline.')
     ).toBeInTheDocument();
-    expect(screen.queryByText(/is sent to Groq/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/is sent to the AI model/)).not.toBeInTheDocument();
   });
 
   test('a refused AI request is explained and the proposal stays', async () => {

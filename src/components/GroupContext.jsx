@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/client';
+import { sameId } from '../utils/ids';
 
 export const GroupContext = createContext();
 
@@ -41,8 +42,31 @@ export const GroupProvider = ({ children }) => {
   const [selectedGroupName, setSelectedGroupName] = useState(() => readStorage(GROUP_NAME_KEY) || '');
   const [groups, setGroups] = useState([]);
 
+  const selectedRef = useRef(selectedGroupId);
+  selectedRef.current = selectedGroupId;
+  const adoptedRef = useRef(null);
+
   useEffect(() => writeStorage(GROUP_ID_KEY, selectedGroupId), [selectedGroupId]);
   useEffect(() => writeStorage(GROUP_NAME_KEY, selectedGroupName), [selectedGroupName]);
+
+  // A tab with no group takes the one another tab picks (it logged in there, so this tab logged in
+  // too, see App.js). A tab that already has a group keeps it: each tab can work on its own group.
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.storageArea !== localStorage || !event.newValue) return;
+      if (event.key === GROUP_ID_KEY && !selectedRef.current) {
+        adoptedRef.current = event.newValue;
+        setSelectedGroupId(event.newValue);
+        setSelectedGroupName(readStorage(GROUP_NAME_KEY) || '');
+      } else if (event.key === GROUP_NAME_KEY && adoptedRef.current
+        && sameId(adoptedRef.current, selectedRef.current) && sameId(readStorage(GROUP_ID_KEY), selectedRef.current)) {
+        // The other tab writes the name right after the id.
+        setSelectedGroupName(event.newValue);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   // Single place that knows how to (re)load the user's groups; throws ApiError on failure.
   const refreshGroups = useCallback(async ({ signal } = {}) => {
@@ -54,6 +78,14 @@ export const GroupProvider = ({ children }) => {
     const data = await api.get(`/api/groups/user-groups?uid=${encodeURIComponent(uid)}`, { signal });
     const list = Array.isArray(data?.groups) ? data.groups : [];
     setGroups(list);
+    // A stored group the user no longer has (deleted, left or removed) would keep every page
+    // answering "not a member" even after a reload: fall back to their first group, or none.
+    const current = selectedRef.current;
+    if (current && !list.some((group) => sameId(group.gid, current))) {
+      const first = list[0] || null;
+      setSelectedGroupId(first ? first.gid : null);
+      setSelectedGroupName(first ? first.name || '' : '');
+    }
     return list;
   }, []);
 

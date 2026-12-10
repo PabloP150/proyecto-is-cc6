@@ -129,6 +129,8 @@ describe('GitHubPage', () => {
     expect(screen.getByRole('button', { name: /I already installed the App/ })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Files' })).toBeDisabled();
     expect(screen.getByRole('tab', { name: 'CI/CD' })).toBeDisabled();
+    // Without a repository it used to be clickable and only bounce back to Repository.
+    expect(screen.getByRole('tab', { name: 'Vercel (monitoring)' })).toBeDisabled();
   });
 
   it('opens the CI/CD tab of a connected repository', async () => {
@@ -233,6 +235,7 @@ describe('GitHubPage', () => {
     expect(consent).toHaveTextContent('The source code is NEVER read');
     expect(screen.getByRole('button', { name: /Analyze with AI/ })).toHaveAttribute('aria-describedby', consent.id);
     expect(screen.getByRole('tab', { name: 'Files' })).toBeEnabled();
+    expect(screen.getByRole('tab', { name: 'Vercel (monitoring)' })).toBeEnabled();
   });
 
   it('warns about a suspended installation and disables GitHub actions', async () => {
@@ -241,6 +244,7 @@ describe('GitHubPage', () => {
     expect(await screen.findByText(/The GitHub App installation is suspended/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Analyze with AI/ })).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Commits' })).toBeDisabled();
+    expect(screen.getByRole('tab', { name: 'Vercel (monitoring)' })).toBeDisabled();
   });
 
   it('opens the chat with the group to analyze', async () => {
@@ -258,6 +262,10 @@ describe('GitHubPage', () => {
     showPage();
     fireEvent.click(await screen.findByRole('button', { name: /Sync PRs/ }));
     expect(await screen.findByText('Sync complete: 4 branches checked, 3 PRs found, 1 updated.')).toBeInTheDocument();
+    // One of each reads in the singular («1 branches checked» before).
+    github.syncGroup.mockResolvedValueOnce({ branchesChecked: 1, pullRequestsFound: 1, updated: 0 });
+    fireEvent.click(screen.getByRole('button', { name: /Sync PRs/ }));
+    expect(await screen.findByText('Sync complete: 1 branch checked, 1 PR found, 0 updated.')).toBeInTheDocument();
 
     github.syncGroup.mockRejectedValueOnce(Object.assign(new Error('429'), { code: 'RATE_LIMITED', status: 429 }));
     fireEvent.click(screen.getByRole('button', { name: /Sync PRs/ }));

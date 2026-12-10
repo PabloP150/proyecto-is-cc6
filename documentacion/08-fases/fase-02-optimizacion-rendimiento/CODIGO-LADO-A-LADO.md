@@ -41,14 +41,14 @@ const deleteTask = async (tid) => {
         param
     );
 };
-// a04a576 agrega "DELETE FROM dbo.UserTask WHERE tid=@tid;" al principio del batch
+// f46688f agrega "DELETE FROM dbo.UserTask WHERE tid=@tid;" al principio del batch
 // y quita deleteAllByTid del controller: el borrado completo queda en 1 roundtrip.
 ```
 
 **Mejora:** Una sola `await` = un viaje de red  
 **Impacto estimado:** -50% roundtrips en esta función
 
-> **Nota (estado al cierre, 3 nov 2026):** reemplazado en la Fase 3 (`349aa02`). Hoy el «borrar» es `POST /api/tasks/:tid/trash` → `trashTask(tid)`, una transacción con varias sentencias (bloqueo, copia en `DeleteTask`, hechos pendientes de `TaskAnalytics` a `'failed'`, `DELETE` de `UserTask` y de `Tasks`). `deleteNode()` y `deleteGroupRole()` (commit `a4148dd`) también son transacciones de 2 sentencias.
+> **Nota (estado al cierre, 3 nov 2026):** reemplazado en la Fase 3 (`5dd16d6`). Hoy el «borrar» es `POST /api/tasks/:tid/trash` → `trashTask(tid)`, una transacción con varias sentencias (bloqueo, copia en `DeleteTask`, hechos pendientes de `TaskAnalytics` a `'failed'`, `DELETE` de `UserTask` y de `Tasks`). `deleteNode()` y `deleteGroupRole()` (commit `e1698fd`) también son transacciones de 2 sentencias.
 
 ---
 
@@ -157,12 +157,12 @@ T=50ms   (ambas completas)
 
 **Mejora estimada:** ~-50% latencia (100ms → 50ms con los tiempos supuestos)
 
-El mismo patrón se aplicó en `batchUpdateUserMetrics()` (`a04a576`: `for...of` → `Promise.all(activeUsers.map(...))`), que sigue vigente.
+El mismo patrón se aplicó en `batchUpdateUserMetrics()` (`f46688f`: `for...of` → `Promise.all(activeUsers.map(...))`), que sigue vigente.
 
 ### 3.2 `createProjectFromPlan()` y populate-assignments
 
 ```javascript
-// ANTES (d7bf277^)                          // DESPUÉS (d7bf277)
+// ANTES (483351e^)                          // DESPUÉS (483351e)
 for (let i = 0; i < tasks.length; i++) {     await Promise.all(tasks.map(async (task, i) => {
     // … arma taskData …                         // … igual …
     await taskModel.addTask(taskData);           await taskModel.addTask(taskData);
@@ -246,7 +246,7 @@ Total: 5 operaciones
 
 **Mejora estimada:** 201 → 5 operaciones en el modelo = **-97.5%**. Las agregaciones recorren tablas enteras, así que el costo sigue creciendo con su tamaño.
 
-> **Nota (estado al cierre, 3 nov 2026):** vigente; desde `349aa02` `wl` cuenta `UserTask` unida a `Tasks`, sin el filtro `completed = 0`.
+> **Nota (estado al cierre, 3 nov 2026):** vigente; desde `5dd16d6` `wl` cuenta `UserTask` unida a `Tasks`, sin el filtro `completed = 0`.
 
 ---
 
@@ -471,4 +471,4 @@ Mejoras estimadas, no medidas.
 ---
 
 **Generado:** 28 ago 2026 (corregido al cierre: 3 nov 2026)  
-**Commits:** `d7bf277`, `a04a576`, `a4148dd`, `2589b55`, `4969894`
+**Commits:** `483351e`, `f46688f`, `e1698fd`, `d889f68`, `7c6e69e`

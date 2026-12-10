@@ -18,7 +18,7 @@ Capturas del 26 nov 2026, grupo «Demo CI/CD» con el repositorio `PabloP150/tas
 
 ![Pestaña CI/CD vista por un miembro: Request production en staging, sin Edit pipeline ni Rollback, y Run pipeline en Runs](capturas/miembro-github-cicd.jpg)
 
-**Pestaña Vercel (monitoring), sin proyecto vinculado (admin):** la tarjeta **Deployments** con el aviso «Paste the Vercel Project ID (Settings → General) and add the webhook /api/deploy/webhook/vercel in Vercel for deployment events.», el campo «Vercel Project ID» y el botón «Vincular», que la app todavía muestra en español.
+**Pestaña Vercel (monitoring), sin proyecto vinculado (admin):** la tarjeta **Deployments** con el aviso «Paste the Vercel Project ID (Settings → General) and add the webhook /api/deploy/webhook/vercel in Vercel for deployment events.», el campo «Vercel Project ID» y el botón «Vincular» (la captura es del 26 nov; desde el 7 dic 2026 el botón dice «Link»).
 
 ![Pestaña Vercel (monitoring) del admin sin proyecto vinculado: aviso, campo Vercel Project ID y botón Vincular](capturas/admin-github-vercel.jpg)
 
@@ -40,7 +40,7 @@ Capturas del 26 nov 2026, grupo «Demo CI/CD» con el repositorio `PabloP150/tas
 - **«Publish to production»** la versión de staging y **«Rollback…»** a una versión anterior.
 - **«Approve»** o **«Reject»** las solicitudes de producción.
 - Re-ejecutar o cancelar las ejecuciones de deploy (a un miembro se le muestra «Only the group admin can re-run or cancel a deploy.»).
-- En **Vercel (monitoring)**: pegar el **«Vercel Project ID»** (`prj_…`) y pulsar **«Vincular»**, o quitarlo con **«Unlink»** (no pide confirmación).
+- En **Vercel (monitoring)**: pegar el **«Vercel Project ID»** (`prj_…`) y pulsar **«Link»**, o quitarlo con **«Unlink»** (no pide confirmación).
 
 **Estados de la pantalla**
 - Sin repositorio conectado (o con la instalación suspendida), la pestaña **CI/CD** está deshabilitada. **Vercel (monitoring)** no se deshabilita, pero la página vuelve sola a **Repository** mientras no haya un repositorio usable, así que en la práctica también lo necesita.
@@ -49,8 +49,8 @@ Capturas del 26 nov 2026, grupo «Demo CI/CD» con el repositorio `PabloP150/tas
 - CI/CD se actualiza solo con los avisos de `/events`. Mientras algo corre, la pantalla además consulta cada 60 s (cada 10–15 s si se cortó la conexión en vivo), solo con la pestaña del navegador visible.
 - **Vercel sin proyecto vinculado:** el admin ve «Paste the Vercel Project ID (Settings → General) and add the webhook /api/deploy/webhook/vercel in Vercel for deployment events.» y el campo para vincular; el miembro ve «This group does not have a deployment project linked yet. A group admin can link it.».
 - **Vercel con proyecto vinculado:** cada despliegue lleva un chip de estado («Queued», «Building», «Deployed», «Failed» o «Cancelled»), otro de `production` o `preview`, la rama, el SHA corto, la fecha y la URL; si falló, una alerta roja con el mensaje de Vercel. Sin despliegues aparece «No deployments received yet. They will show up here as soon as Vercel sends the first webhook.».
-- **Vercel no se actualiza solo:** la lista se pide al abrir la pestaña o al pulsar «Refresh»; no llega nada por `/events`.
-- **Textos que siguen en español:** «Desplegando…» y «Publicando <sha>…» en Environments, «Omitido» en los pasos saltados, la etapa y el paso «Pruebas», y «Vincular» / «Vinculando…» en Vercel. Un workflow subido antes del 19 nov conserva sus nombres en español hasta que el admin vuelva a subir el pipeline.
+- **Vercel se actualiza solo** (desde el 7 dic 2026): cada aviso de Vercel llega por `/events` y la lista se recarga sin el indicador de pantalla completa; «Refresh» sigue ahí.
+- **Textos en inglés desde el 7 dic 2026:** «Deploying…» y «Publishing <sha>…» en Environments, «Skipped» en los pasos saltados, la etapa y el paso «Tests», y «Link» / «Linking…» en Vercel (las capturas del 26 nov muestran los anteriores). Un workflow ya subido conserva sus nombres hasta que el admin vuelva a subir el pipeline.
 - El aviso del diálogo dice que solo se manda a Groq la lista de proyectos y scripts: es un texto fijo de `PipelineSetup.jsx`. Con el modelo local (`LLM_PROVIDER=ollama`) la propuesta la hace Gemma 4 en Ollama y no sale a Groq; el aviso solo es literal si se usa Groq (respaldo).
 
 ## Árbol de componentes
@@ -88,7 +88,7 @@ flowchart TD
 | `src/components/github/cicd/JobLog.jsx` | Log del job y anotaciones |
 | `src/components/github/cicd/DeployPanel.jsx` | Entornos, publicar, rollback, solicitudes e historial |
 | `src/components/github/cicd/cicdUtils.jsx`, `useVisibleInterval.js` | Estados, etiquetas y consultas periódicas con la pestaña visible |
-| `src/components/deploy/DeploymentPanel.jsx` | Pestaña Vercel (monitoring): vincular el Project ID (`TargetSetup`), lista de despliegues (`DeploymentRow`), «Refresh» y «Unlink» |
+| `src/components/deploy/DeploymentPanel.jsx` | Pestaña Vercel (monitoring): vincular el Project ID (`TargetSetup`), lista de despliegues (`DeploymentRow`) que se recarga con `vercel_deployment`, «Refresh» y «Unlink» |
 | `src/components/realtime/RealtimeContext.jsx`, `CicdNotifications.jsx` | Conexión a `/events` y avisos globales (`App.js` carga `CicdNotifications` con `React.lazy`) |
 | `src/components/github/githubUtils.js` | Mensajes en inglés de cada código de error |
 | `src/api/github.js` | Llamadas REST del CI/CD |

@@ -23,7 +23,7 @@ Mientras corre una acción, los tres botones se desactivan.
 **Resultado de «Audit».** Un aviso del color del veredicto: «No issues» (verde), «Needs review» (ámbar) o «Serious issues» (rojo), con «N files» y cuántos hallazgos hay de cada nivel («X high, Y medium, Z low»). Debajo, cada hallazgo: un chip con su nivel, el título, `archivo:línea`, el chip «AI, advisory» si lo encontró el modelo (no una regla fija), el detalle y la sugerencia tras «→».
 
 **Resultado de «Generate tests».** El aviso «N proposed test files. They were not run or pushed: review them before adding them to the branch.» y un acordeón por archivo propuesto:
-- En la fila: la ruta de la prueba, «para <archivo>», un chip con el framework (`pytest` o `jest`), el chip de sintaxis («syntax ok», «invalid» o «not checked») y «N casos». «para» y «casos» siguen en español.
+- En la fila: la ruta de la prueba, «for <archivo>», un chip con el framework (`pytest` o `jest`), el chip de sintaxis («syntax ok», «invalid» o «not checked») y «N cases» («1 case» en singular). Hasta el 7 dic 2026 decía «para <archivo>» y «N casos».
 - Al abrirlo: el problema detectado (si lo hay), la lista de casos y el código, con el botón «Copy».
 - Al final, «Skipped <archivo>: <motivo>» por cada archivo que no se trató.
 

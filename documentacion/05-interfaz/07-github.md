@@ -33,7 +33,7 @@ En la captura (grupo «E-Component», tarea «Pipeline CI») la rama aún no tie
 ## Qué puedes hacer
 
 **Sin repositorio conectado**
-- La tarjeta dice «No repository connected». Files, Commits y CI/CD quedan desactivadas, y «Vercel (monitoring)» devuelve a Repository.
+- La tarjeta dice «No repository connected». Files, Commits, CI/CD y «Vercel (monitoring)» quedan desactivadas.
 - Admin: «Connect repository» (instala la App en GitHub) o «I already installed the App» (solo autoriza). Al volver aparece «Choose the repository», con «Connecting as @usuario», y el botón «Link repository».
 - Miembro: ve «Only the group admin can connect a repository.».
 
@@ -48,7 +48,7 @@ En la captura (grupo «E-Component», tarea «Pipeline CI») la rama aún no tie
 - Files: filtrar el árbol, abrir archivos de texto de hasta 1 MB, leer el README y activar «Wrap lines».
 - Commits: ver los recientes y recargarlos («Refresh»).
 - «Sync PRs»: al terminar, el aviso «Sync complete: N branches checked, M PRs found, K updated.».
-- «Analyze with AI», solo si el admin lo permitió (si no, el botón está apagado y el texto pide activarlo): elige ese grupo en el navbar, abre el chat y empieza el análisis. El plan llega como una tarjeta con «Confirm» y «Discard».
+- «Analyze with AI», solo si el admin lo permitió (si no, el botón está apagado y el texto pide activarlo): elige ese grupo en el navbar, abre el chat y empieza el análisis. El plan llega como una tarjeta con «Confirm» y «Discard»: cada tarea con su categoría y «Due: <fecha>», agrupada bajo su hito; un hito que el grupo ya tiene dice «Existing milestone · Target: …» y la cuenta lo separa («2 tasks · 2 milestones (1 existing)»). «Confirming creates …» cuenta solo los hitos nuevos.
 - En `/tasks`, en cada tarea activa (no en los filtros «Completed» ni «Deleted») y solo si el grupo tiene repositorio:
   - si aún no tiene rama, el botón «Create branch on GitHub»;
   - el chip con el nombre de la rama: al pulsarlo copia `git checkout <rama>` («Command copied: …»);
@@ -64,7 +64,7 @@ En la captura (grupo «E-Component», tarea «Pipeline CI») la rama aún no tie
   - el panel «AI on the branch» con «Audit», «Generate tests» y «Review PR» (este, solo con el PR abierto). Con la IA apagada solo muestra un aviso. Detalle en [IA sobre el código](10-ia-sobre-el-codigo.md).
 - Al completar una tarea, mandarla a la papelera o borrar su lista, un aviso dice qué pasó con su rama: «Branch x deleted on GitHub.», «Branch x is still on GitHub: it has unmerged commits.» o «… it has an open PR.», con el enlace «View branch».
 
-Si la instalación está suspendida, la tarjeta lo avisa, Files, Commits y CI/CD se desactivan, «Vercel (monitoring)» devuelve a Repository y desaparecen «Sync PRs» y «Analyze with AI».
+Si la instalación está suspendida, la tarjeta lo avisa, Files, Commits, CI/CD y «Vercel (monitoring)» se desactivan y desaparecen «Sync PRs» y «Analyze with AI».
 
 ## Árbol de componentes
 

@@ -13,6 +13,7 @@ import {
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import Flow from './flow/Flow';
 import { useState } from 'react';
+import { toDateInputValue } from '../utils/dates';
 
 const theme = createTheme({
   palette: {
@@ -27,15 +28,6 @@ const theme = createTheme({
   },
 });
 
-const formatDate = (dateStr) => {
-  if (!dateStr) return '';
-  const date = new Date(dateStr);
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
-  ].join('-');
-};
 
 function BlockDiagram() {
   const [showPopup, setShowPopup] = useState(false);
@@ -55,7 +47,7 @@ function BlockDiagram() {
     const body = {
       name: data.name,
       description: data.description,
-      date: formatDate(data.date)
+      date: toDateInputValue(data.date)
     };
     try {
       // The milestone may mirror a task with the same id, so both rows are updated.
@@ -145,7 +137,7 @@ function BlockDiagram() {
                   className="popup-window">
                   <div className="popup-header">
                     <h2>Edit Milestone</h2>
-                    <button className="close-button" onClick={handleClosePopup}>
+                    <button type="button" className="close-button" aria-label="Close" onClick={handleClosePopup}>
                       &#x2715;
                     </button>
                   </div>
@@ -163,7 +155,7 @@ function BlockDiagram() {
                       <input
                         type="date"
                         name="date"
-                        value={new Date(selectedNode.date).toISOString().split('T')[0]}
+                        value={toDateInputValue(selectedNode.date)}
                         onChange={handleInputChange}
                       />
                     </label>

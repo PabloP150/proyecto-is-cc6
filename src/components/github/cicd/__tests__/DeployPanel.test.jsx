@@ -107,6 +107,37 @@ describe('DeployPanel', () => {
     expect(deployNow).toHaveBeenCalledWith('G1', { environment: 'production', version: sha('b') });
   });
 
+  test('the publishing notice goes away once that version is live in production', async () => {
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish to production' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Publish to production' })).getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByText('Publishing bbbbbbb to production.')).toBeInTheDocument();
+    const deployEvent = { type: 'event', event: 'deployment', gid: 'G1', data: { state: 'in_progress', environment: 'production' } };
+    // Still publishing: the notice stays.
+    const started = deploy('production', 'b', { id: 'D-NEW', state: 'in_progress', finishedAt: null });
+    getDeployments.mockResolvedValue({
+      ...DATA,
+      environments: { ...DATA.environments, production: { ...DATA.environments.production, inProgress: started } },
+      history: [started, ...DATA.history],
+    });
+    let calls = getDeployments.mock.calls.length;
+    emit(deployEvent);
+    await waitFor(() => expect(getDeployments.mock.calls.length).toBeGreaterThan(calls), { timeout: 3000 });
+    await act(() => Promise.resolve());
+    expect(screen.getByText('Publishing bbbbbbb to production.')).toBeInTheDocument();
+    // Live: the notice is gone.
+    const done = { ...started, state: 'success', finishedAt: '2026-10-09T10:05:00Z' };
+    getDeployments.mockResolvedValue({
+      ...DATA,
+      environments: { ...DATA.environments, production: { live: done, inProgress: null, lastFailed: null } },
+      history: [done, ...DATA.history],
+    });
+    calls = getDeployments.mock.calls.length;
+    emit({ ...deployEvent, data: { state: 'success', environment: 'production' } });
+    await waitFor(() => expect(screen.queryByText('Publishing bbbbbbb to production.')).not.toBeInTheDocument(), { timeout: 3000 });
+    expect(getDeployments.mock.calls.length).toBeGreaterThan(calls);
+  });
+
   test('a member asks for production instead; a pending request blocks a second one', async () => {
     const { unmount } = renderPanel({ isAdmin: false, uid: MEMBER });
     fireEvent.click(await screen.findByRole('button', { name: 'Request production' }));
@@ -189,7 +220,7 @@ describe('DeployPanel', () => {
       },
     });
     renderPanel();
-    expect(await screen.findByText('Desplegando…')).toBeInTheDocument();
+    expect(await screen.findByText('Deploying…')).toBeInTheDocument();
     expect(screen.getByText('Last deploy failed')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Deploy history' }));
     expect(within(screen.getByRole('list', { name: 'Deploy history' })).getAllByRole('listitem')).toHaveLength(3);
@@ -258,7 +289,7 @@ describe('DeployPanel', () => {
     };
     getDeployments.mockResolvedValue(deploying);
     const { unmount } = renderPanel({ connected: false });
-    await screen.findByText('Desplegando…');
+    await screen.findByText('Deploying…');
     await act(async () => {
       jest.advanceTimersByTime(15000);
     });
@@ -267,7 +298,7 @@ describe('DeployPanel', () => {
 
     getDeployments.mockClear();
     renderPanel({ connected: true });
-    await screen.findByText('Desplegando…');
+    await screen.findByText('Deploying…');
     await act(async () => {
       jest.advanceTimersByTime(59000);
     });

@@ -5,7 +5,7 @@
 
 > **Nota de cierre (3 nov 2026).**
 > - **Todas las mejoras de esta tabla son estimaciones con tiempos supuestos, no mediciones.** Nadie midió el «antes» ni el «después»; la única medición de la fase no evalúa estos cambios ([README, Medición real](README.md#-medición-real-benchmarks)).
-> - La Fase 3 (`285bf14`, `349aa02`) reemplazó los cambios 1, 3.2, 3.4, 6 y 7: ahora son transacciones, que cambian roundtrips o paralelismo por atomicidad. Ver la columna «Al cierre» del resumen y la sección [Estado al cierre](#-estado-al-cierre-3-nov-2026).
+> - La Fase 3 (`444fbdf`, `5dd16d6`) reemplazó los cambios 1, 3.2, 3.4, 6 y 7: ahora son transacciones, que cambian roundtrips o paralelismo por atomicidad. Ver la columna «Al cierre» del resumen y la sección [Estado al cierre](#-estado-al-cierre-3-nov-2026).
 >
 > Lo que quedó sin hacer está en [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
 
@@ -28,7 +28,7 @@
 ### 1️⃣ `deleteTask()` — Batchear DELETEs
 
 ```
-ANTES (d7bf277^):                           DESPUÉS (a04a576):
+ANTES (483351e^):                           DESPUÉS (f46688f):
 controller: DELETE UserTask (rt1)       →   1 llamada: DELETE UserTask; TaskAnalytics; Tasks (rt1)
 model:      DELETE TaskAnalytics (rt2)  →
 model:      DELETE Tasks (rt3)          →
@@ -147,7 +147,7 @@ WHERE ugr.gid = @gid
 - 1000 miembros: 2001 → 5 operaciones (-99.75%)
 - Las tablas derivadas agregan **toda** `UserTask` y **toda** `UserMetrics`: el costo de esas 5 operaciones crece con el tamaño de las tablas (no es O(1))
 
-**Al cierre:** vigente; desde `349aa02` la carga cuenta `UserTask` unida a `Tasks`, sin el filtro `completed = 0`.
+**Al cierre:** vigente; desde `5dd16d6` la carga cuenta `UserTask` unida a `Tasks`, sin el filtro `completed = 0`.
 
 ---
 
@@ -187,7 +187,7 @@ Roundtrips: 2                       Roundtrips: 1
 Latencia: ~20ms (supuesto)          Latencia: ~10ms (supuesto)
 ```
 
-**Mejora estimada:** `-50% roundtrips` | **Al cierre:** transacción con 2 sentencias (`285bf14`)
+**Mejora estimada:** `-50% roundtrips` | **Al cierre:** transacción con 2 sentencias (`444fbdf`)
 
 ---
 
@@ -202,7 +202,7 @@ Roundtrips: 2                           Roundtrips: 1
 Latencia: ~20ms (supuesto)              Latencia: ~10ms (supuesto)
 ```
 
-**Mejora estimada:** `-50% roundtrips` | **Al cierre:** transacción con 2 sentencias (`285bf14`)
+**Mejora estimada:** `-50% roundtrips` | **Al cierre:** transacción con 2 sentencias (`444fbdf`)
 
 ---
 
@@ -344,24 +344,24 @@ Todos son estimaciones; ninguno se midió.
 - ✅ `npm run test:performance` ejecutado contra SQL Server local
 - ⚠️ Tiempos absolutos capturados (30ms, 17ms, 10ms, 4.39MB): miden `getUserAnalyticsSummary()` y `getCurrentWorkload()`, que la Fase 2 no cambió, con IDs sintéticos y sin línea base «antes». No evalúan estas mejoras.
 - ✅ Documentación completa (README + este análisis)
-- ✅ Commits historificados (`d7bf277`, `a04a576`, `a4148dd`, `2589b55`, `4969894`)
+- ✅ Commits historificados (`483351e`, `f46688f`, `e1698fd`, `d889f68`, `7c6e69e`)
 
 ## 🏁 Estado al Cierre (3 nov 2026)
 
 | Cambio | Al cierre |
 |---|---|
-| 1 `deleteTask()` | Reemplazado: `trashTask()` en una transacción (`349aa02`) |
+| 1 `deleteTask()` | Reemplazado: `trashTask()` en una transacción (`5dd16d6`) |
 | 2 `recordTaskAssignment()` | Vigente; además exige que la tarea exista; prueba de BD |
 | 3.1 `_updateUserMetrics()` y 3.3 `batchUpdateUserMetrics()` | Vigentes, en paralelo |
 | 3.2 `createProjectFromPlan()` y 3.4 populate-assignments | Reemplazados: transacciones, en serie |
-| 4 `getWorkloadDistribution()` | Vigente; sin filtro `completed = 0` (`349aa02`) |
+| 4 `getWorkloadDistribution()` | Vigente; sin filtro `completed = 0` (`5dd16d6`) |
 | 5 `getTeamAnalyticsSummary()` | Vigente |
-| 6 `deleteNode()` y 7 `deleteGroupRole()` | Reemplazados: transacciones de 2 sentencias (`285bf14`) |
+| 6 `deleteNode()` y 7 `deleteGroupRole()` | Reemplazados: transacciones de 2 sentencias (`444fbdf`) |
 | 8 Code-splitting | Vigente |
 | 9 Logging | Vigente |
 | 10 Heartbeat WebSocket | Vigente |
 
-Además, el código muerto que dejaron estos cambios (`deleteAllByTid`, `deleteEdgesByNode`) se borró en `2c9673e` (31 ago 2026), y los commits llegaron a `master` con el PR #2 (merge `7e1610f`).
+Además, el código muerto que dejaron estos cambios (`deleteAllByTid`, `deleteEdgesByNode`) se borró en `b0f94b1` (31 ago 2026), y los commits llegaron a `master` con el PR #2 (merge `0c056ed`).
 
 ---
 

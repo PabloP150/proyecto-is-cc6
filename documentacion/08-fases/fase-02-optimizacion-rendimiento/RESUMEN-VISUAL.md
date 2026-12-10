@@ -5,7 +5,7 @@
 
 > **Nota de cierre (3 nov 2026).**
 > - **Ningún gráfico de este documento muestra mediciones.** Las barras, los tiempos, los porcentajes y los conteos son estimaciones con tiempos supuestos o modelos conceptuales. Nadie midió el «antes» ni el «después»; la única medición de la fase no evalúa estos cambios ([README, Medición real](README.md#-medición-real-benchmarks)).
-> - La Fase 3 (`285bf14`, `349aa02`) reemplazó los borrados en un solo roundtrip (gráfico 2) y la creación de proyectos en paralelo (gráfico 4): ahora son transacciones, que cambian roundtrips o paralelismo por atomicidad.
+> - La Fase 3 (`444fbdf`, `5dd16d6`) reemplazó los borrados en un solo roundtrip (gráfico 2) y la creación de proyectos en paralelo (gráfico 4): ahora son transacciones, que cambian roundtrips o paralelismo por atomicidad.
 >
 > Lo que quedó sin hacer está en [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
 
@@ -388,4 +388,4 @@ Impacto estimado (en orden de valor)
 ---
 
 **Visualización generada:** 28 ago 2026 (corregida al cierre: 3 nov 2026)  
-**Referencia:** Commits `d7bf277`, `a04a576`, `a4148dd`, `2589b55`, `4969894`
+**Referencia:** Commits `483351e`, `f46688f`, `e1698fd`, `d889f68`, `7c6e69e`

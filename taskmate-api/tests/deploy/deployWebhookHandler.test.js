@@ -14,6 +14,7 @@ const deploymentModel = require('../../models/deployment.model');
 const githubModel = require('../../models/github.model');
 const { createVercelWebhookHandler } = require('../../services/deploy/deployWebhookHandler');
 const { signVercelPayload } = require('../../services/deploy/deploySignature');
+const { realtime } = require('../../services/realtime');
 
 const SECRET = 'vercel-whsec-test';
 const GID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -56,7 +57,10 @@ beforeEach(() => {
     deploymentModel.findGroupByProjectRef.mockResolvedValue(GID);
     deploymentModel.applyDeployment.mockResolvedValue({ changed: true, stale: false, state: 'ready' });
     githubModel.getGroupRepository.mockResolvedValue({ repoId: 42 });
+    jest.spyOn(realtime, 'publish').mockResolvedValue(1);
 });
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('vercel webhook', () => {
     test('stores a successful deployment against its group', async () => {
@@ -71,6 +75,26 @@ describe('vercel webhook', () => {
             state: 'ready',
             branch: 'main',
         }));
+    });
+
+    test('open pages of the group hear about the deployment (the Vercel tab reloads)', async () => {
+        await post(body('deployment.succeeded'));
+
+        expect(realtime.publish).toHaveBeenCalledWith(GID, 'vercel_deployment', {
+            deploymentId: 'dpl_xyz789', state: 'ready', environment: 'production',
+        });
+    });
+
+    test('a stale retry changes nothing and is not announced; a failed publish still answers 200', async () => {
+        deploymentModel.applyDeployment.mockResolvedValueOnce({ changed: false, stale: true, state: 'ready' });
+        await post(body('deployment.building'));
+        expect(realtime.publish).not.toHaveBeenCalled();
+
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        realtime.publish.mockRejectedValueOnce(new Error('socket gone'));
+        const res = await post(body('deployment.succeeded'));
+        expect(res.status).toBe(200);
+        expect(res.body.status).toBe('processed');
     });
 
     test('records a failed build with its message', async () => {
@@ -119,6 +143,7 @@ describe('vercel webhook', () => {
 
         expect(res.body.status).toBe('ignored');
         expect(deploymentModel.applyDeployment).not.toHaveBeenCalled();
+        expect(realtime.publish).not.toHaveBeenCalled();
         expect(deploymentModel.finishDelivery).toHaveBeenCalledWith(
             'evt_test_1', 'ignored', expect.stringContaining('not linked'),
         );

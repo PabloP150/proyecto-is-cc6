@@ -58,6 +58,7 @@ const ERROR_MESSAGES = {
     LLM_TIMEOUT: 'The AI took too long to answer. Please try again.',
     LLM_RATE_LIMIT: 'The AI service is busy. Try again in a few seconds.',
     LLM_INVALID_OUTPUT: 'The AI returned an invalid plan. Please try again.',
+    REPO_PLAN_NOTHING_NEW: 'The AI found nothing new to add: the tasks and milestones it proposed are already in the project. Ask for something more specific, such as tasks for one feature.',
     LLM_ERROR: 'The AI service is not available right now.',
     ANALYSIS_FAILED: 'Could not complete the analysis.',
     REPO_PLAN_NOT_FOUND: 'The plan is no longer available.',
@@ -546,7 +547,7 @@ class UserSession {
         // The client asks for an analysis of the project it shows (after its set_context): that chat is
         // the one shown from now on. Done before any await so a later switch is never undone.
         if (!fromChat) this.showChatOf(groupId);
-        const analysis = { requestId: uuidv4(), clientRequestId, groupId, groupName: null, existingTaskNames: [], timer: null, inHistory: false,
+        const analysis = { requestId: uuidv4(), clientRequestId, groupId, groupName: null, existingTaskNames: [], existingMilestones: [], timer: null, inHistory: false,
             // The analysed group's chat: its request, status, plan or error go there even if the user
             // switches project meanwhile (or the /github shortcut's set_context is still in flight).
             historyKey: historyKeyOf(groupId) };
@@ -591,6 +592,7 @@ class UserSession {
             ]);
             if (this.analysis !== analysis) return undefined;
             analysis.existingTaskNames = (tasks || []).map((t) => t.name);
+            analysis.existingMilestones = (nodes || []).map((n) => ({ name: n.name, date: n.date }));
 
             this.forProject(analysis.historyKey, () => this.sendMessage({ type: 'repo_analysis_status', requestId: clientRequestId, stage: 'analyzing' }));
             analysis.timer = setTimeout(() => this.finishAnalysis(analysis, { code: 'LLM_TIMEOUT' }), ANALYSIS_TIMEOUT_MS);
@@ -653,9 +655,13 @@ class UserSession {
 
         let plan;
         try {
-            plan = sanitizePlan(response.data && response.data.plan, { today: localToday(), existingTaskNames: analysis.existingTaskNames });
-        } catch {
-            this.finishAnalysis(analysis, { code: 'LLM_INVALID_OUTPUT' });
+            plan = sanitizePlan(response.data && response.data.plan, {
+                today: localToday(),
+                existingTaskNames: analysis.existingTaskNames,
+                existingMilestones: analysis.existingMilestones,
+            });
+        } catch (err) {
+            this.finishAnalysis(analysis, { code: err && err.code === 'REPO_PLAN_NOTHING_NEW' ? err.code : 'LLM_INVALID_OUTPUT' });
             return;
         }
         clearTimeout(analysis.timer);
@@ -706,7 +712,7 @@ class UserSession {
                 planId,
                 groupId: pending.groupId,
                 created,
-                content: `Plan guardado: ${created.tasks} tareas y ${created.milestones} hitos.`,
+                content: `Plan saved: ${created.tasks} ${created.tasks === 1 ? 'task' : 'tasks'} and ${created.milestones} new ${created.milestones === 1 ? 'milestone' : 'milestones'}.`,
             }));
         } catch (error) {
             if (isAppError(error) && error.code === 'NOT_GROUP_MEMBER') return inPlanChat(() => this.sendError('NOT_GROUP_MEMBER', { planId }));
@@ -722,7 +728,7 @@ class UserSession {
         if (typeof planId !== 'string' || !this.pendingPlans.has(planId)) return this.sendError('REPO_PLAN_NOT_FOUND', { planId });
         const { groupId } = this.pendingPlans.get(planId);
         this.pendingPlans.delete(planId);
-        this.forProject(historyKeyOf(groupId), () => this.sendMessage({ type: 'repo_plan_discarded', planId, content: 'Plan descartado.' }));
+        this.forProject(historyKeyOf(groupId), () => this.sendMessage({ type: 'repo_plan_discarded', planId, content: 'Plan discarded.' }));
         return undefined;
     }
 
@@ -841,16 +847,16 @@ class UserSession {
         if (result && result.success) {
             const groupName = result.groupName || deriveProjectName(data.plan, data.original_message);
             const why = notFilledReason === 'NOT_ADMIN'
-                ? 'solo el admin del grupo puede guardarlo en él'
-                : 'el grupo ya no estaba vacío';
+                ? 'only the group admin can save it there'
+                : 'the group was no longer empty';
             this.forProject(key, () => this.sendMessage({
                 type: 'system',
                 event: 'project_created',
                 content: result.filled
-                    ? `Proyecto "${groupName}" creado en este grupo`
+                    ? `Project "${groupName}" created in this group`
                     : notFilledReason
-                        ? `Proyecto "${groupName}" creado como un grupo nuevo (${why})`
-                        : `Proyecto "${groupName}" creado`,
+                        ? `Project "${groupName}" created as a new group (${why})`
+                        : `Project "${groupName}" created`,
                 groupId: result.groupId,
                 groupName,
                 filled: result.filled === true,

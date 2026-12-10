@@ -65,10 +65,11 @@ function Finding({ f }) {
 
 function AuditResult({ audit }) {
   const verdict = VERDICT[audit.verdict] || VERDICT.warn;
+  const fileCount = audit.files ? audit.files.length : 0;
   return (
     <Box sx={{ mt: 1 }}>
       <Alert severity={verdict.severity}>
-        {verdict.label} · {audit.files ? audit.files.length : 0} files ·{' '}
+        {verdict.label} · {fileCount} {fileCount === 1 ? 'file' : 'files'} ·{' '}
         {audit.counts ? `${audit.counts.high} high, ${audit.counts.medium} medium, ${audit.counts.low} low` : ''}
       </Alert>
       {audit.findings && audit.findings.length > 0 && (
@@ -88,10 +89,10 @@ function Proposal({ p }) {
       <AccordionSummary>
         <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
           <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 600 }}>{p.test_path}</Typography>
-          <Typography variant="caption" color="text.secondary">para {p.source}</Typography>
+          <Typography variant="caption" color="text.secondary">for {p.source}</Typography>
           <Chip size="small" label={p.framework} variant="outlined" />
           <Chip size="small" label={syntax.label} color={syntax.color} variant="outlined" />
-          <Typography variant="caption">{p.cases.length} casos</Typography>
+          <Typography variant="caption">{p.cases.length} {p.cases.length === 1 ? 'case' : 'cases'}</Typography>
         </Stack>
       </AccordionSummary>
       <AccordionDetails>

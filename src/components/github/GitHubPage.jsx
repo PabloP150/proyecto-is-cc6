@@ -252,11 +252,14 @@ export default function GitHubPage() {
     setSyncing(true);
     try {
       const result = (await syncGroup(gid)) || {};
-      const count = (value) => Number(value) || 0;
+      const count = (value, one, many) => {
+        const n = Number(value) || 0;
+        return `${n} ${n === 1 ? one : many}`;
+      };
       showToast(
         'success',
-        `Sync complete: ${count(result.branchesChecked)} branches checked, ` +
-          `${count(result.pullRequestsFound)} PRs found, ${count(result.updated)} updated.`
+        `Sync complete: ${count(result.branchesChecked, 'branch', 'branches')} checked, ` +
+          `${count(result.pullRequestsFound, 'PR', 'PRs')} found, ${Number(result.updated) || 0} updated.`
       );
     } catch (err) {
       const limited = err && err.code === 'RATE_LIMITED';
@@ -319,7 +322,7 @@ export default function GitHubPage() {
           <Tab value="files" label="Files" id="gh-tab-files" aria-controls="gh-panel" disabled={!usable} />
           <Tab value="commits" label="Commits" id="gh-tab-commits" aria-controls="gh-panel" disabled={!usable} />
           <Tab value="cicd" label="CI/CD" id="gh-tab-cicd" aria-controls="gh-panel" disabled={!usable} />
-          <Tab value="deploys" label="Vercel (monitoring)" id="gh-tab-deploys" aria-controls="gh-panel" />
+          <Tab value="deploys" label="Vercel (monitoring)" id="gh-tab-deploys" aria-controls="gh-panel" disabled={!usable} />
         </Tabs>
         <Box role="tabpanel" id="gh-panel" aria-labelledby={`gh-tab-${tab}`}>
           {tab === 'repo' &&

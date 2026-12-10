@@ -38,13 +38,13 @@ Flechas sólidas: qué componente contiene a cuál. Punteadas: de dónde saca lo
 
 - **Tarjeta «Groups» (izquierda):** tus grupos (o «No groups yet») y el botón **Create**. Un clic en un grupo, o Enter o Espacio con el teclado, lo vuelve el grupo activo y abre sus detalles. El activo se ve resaltado en azul y en negritas. Ya no hay botón **Use**.
 - **Panel del grupo (derecha):** el nombre del grupo, los botones de acción, la lista **Members** y la sección **Group Roles**.
-- **Sin grupo elegido:** «No Group Selected» y el botón **Create Your First Group**.
+- **Sin grupo elegido:** «No Group Selected» y el botón **Create Your First Group** (o **Create a Group** si ya tienes grupos).
 - **Selector de grupo (junto al logo, en todas las pantallas con sesión):**
   - Muestra el nombre del grupo activo, o «Select a group» si no hay.
   - Su menú lista tus grupos con una palomita en el activo («You are not in any group yet» si no tienes; «Unnamed group» si uno no tiene nombre) y termina en **Manage groups**, que lleva a `/groups`.
   - No tiene opción «ninguno». La lista se recarga cada vez que se abre el menú.
   - Si estás en `/groups` y eliges otro grupo ahí, se abren los detalles de ese grupo.
-- **Dónde se usa el grupo activo:** se guarda en el navegador (`localStorage`), así que sigue elegido al recargar. Al iniciar sesión se activa el primero de tus grupos. Lo usan Tasks, Calendar, Milestones, Analytics, GitHub y el chat (AI Bot).
+- **Dónde se usa el grupo activo:** se guarda en el navegador (`localStorage`), así que sigue elegido al recargar. Al iniciar sesión se activa el primero de tus grupos: la lista va en el orden en que entraste a cada uno, así que siempre es el mismo. Si el grupo guardado ya no es tuyo (lo borraron o te sacaron), al recargar la lista se activa el primero que te quede, o ninguno. Lo usan Tasks, Calendar, Milestones, Analytics, GitHub y el chat (AI Bot).
 - **Al salir del grupo activo** (o al borrarlo), deja de haber grupo activo: el selector vuelve a «Select a group» y las demás pantallas piden elegir uno.
 
 ## Qué puedes hacer
@@ -54,11 +54,11 @@ Flechas sólidas: qué componente contiene a cuál. Punteadas: de dónde saca lo
 | Crear un grupo (**Create**) y elegir el activo (clic en el grupo o selector de la barra) | Sí | Sí |
 | Ver miembros, su insignia y sus roles | Sí | Sí |
 | Ver los roles del grupo | Sí (si no hay, «No roles defined.») | Sí |
-| Salir del grupo | **Abandon Group** | **Leave Group**: el admin pasa al miembro más antiguo |
-| Eliminar el grupo | — | **Delete Group**: aparece en lugar de Leave Group cuando el admin es el único miembro |
-| Agregar un miembro | — | **Add User**: escribe el nombre de usuario |
+| Salir del grupo | **Abandon Group**, con confirmación | **Leave Group**, con confirmación: el admin pasa al miembro más antiguo |
+| Eliminar el grupo | — | **Delete Group**, con confirmación: aparece en lugar de Leave Group cuando el admin es el único miembro |
+| Agregar un miembro | — | **Add User**: escribe el nombre de usuario (Enter también lo envía). Si ya es miembro, avisa «… is already a member of this group» y no cambia nada |
 | Quitar un miembro | — | **Delete Member** (solo si hay más de un miembro): escribe el nombre de usuario |
-| Crear, editar y borrar roles | — | **New Role**, lápiz y papelera en cada rol |
+| Crear, editar y borrar roles | — | **New Role**, lápiz y papelera en cada rol; borrar pide confirmación |
 | Asignar y quitar roles | — | **Assign/Edit Roles** en cada miembro: marca o desmarca casillas |
 | Permitir el análisis con IA del grupo | Solo ve «AI analysis: allowed» u «off» | Interruptor **Allow AI analysis**, en `/github` → pestaña Repository ([detalle](07-github.md); qué habilita en la rama de una tarea: [IA sobre el código](10-ia-sobre-el-codigo.md)) |
 
@@ -70,9 +70,10 @@ El permiso de IA no está en `/groups`: vive en la pestaña Repository de `/gith
 - **Icon:** lista de 36 iconos de Material (por ejemplo `code`, `bug_report`, `supervisor_account`).
 
 **Avisos (en inglés):**
-- Los resultados salen en una barra inferior (*snackbar*), por ejemplo «User added to the group», «Member removed», «Role created», «Role updated» o «Role deleted».
-- Si falla guardar o borrar un rol: «Could not save the role» o «Could not delete the role» (o el mensaje que manda la API).
-- Si falla asignar o quitar un rol, sale una alerta del navegador: «Could not assign/remove the role: …».
+- Los resultados salen en una barra inferior (*snackbar*), por ejemplo «User added to the group», «Member removed», «Role created», «Role updated» o «Role deleted». Al salir: «You left “X”», «You left “X”. <usuario> is now the admin» o «Group “X” deleted».
+- **Confirmaciones:** «Leave “X”?», «Delete “X”?» (el grupo se borra con sus tareas, hitos y roles) y «Delete the role “X”?» (se quita también a quien lo tenga). Se cancelan con «Cancel» o Esc.
+- Si falla guardar o borrar un rol: «Could not save the role» o «Could not delete the role» (o el mensaje que manda la API). Si falla al editar, el formulario sigue abierto con lo que escribiste.
+- Si falla asignar o quitar un rol, el error sale dentro del diálogo: «Could not assign the role: …» o «Could not remove the role: …».
 - Los mensajes de cada error están en [06-flujos/02-grupos-y-roles.md](../06-flujos/02-grupos-y-roles.md#qué-ve-el-usuario-si-algo-falla).
 
 ## Dónde está en el código

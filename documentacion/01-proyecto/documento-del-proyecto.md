@@ -6,7 +6,7 @@
 
 Qué conecta cada flecha: [arquitectura general](../02-arquitectura/00-general.md).
 
-> **Estado del documento:** actualizado el 26 nov 2026 y contrastado con el código de la rama `test/e2e` (`50f77da`) más los arreglos del 26 nov. La línea de trabajo de Pablo Pineda cerró el 3 nov 2026 al terminar la Fase 4; sus Fases 5–8 no se realizarán. La línea de Christian Martínez siguió con sus fechas corridas: agregó el monitoreo de despliegues en Vercel, los archivos por tarea, el servidor de IA local con la IA sobre el código (auditoría de la rama, pruebas propuestas y revisión de PR), el chat como asistente del proyecto con modelo local y la interfaz en inglés. Ese trabajo entró por la rama `test/e2e` y está en `master` desde el 26 nov 2026, junto con tres arreglos de ese día (el webhook de Vercel ya no puede tumbar la API, una revisión de PR fallida se puede reintentar y ESLint vuelve a 0) y las correcciones del chat de proyecto nuevo del mismo día. Los entregables oficiales (el documento del proyecto y el estudio de factibilidad en PDF/DOCX) se mantienen por separado y no forman parte del control de versiones; esta versión en Markdown es la que acompaña al código. Las limitaciones conocidas y lo que quedó pendiente están en el [cierre de la línea de Pablo y estado](cierre-del-proyecto.md); el detalle de la línea de Christian, en [09-linea-christian](../09-linea-christian/README.md). Resumen de una página: [qué es TaskMate](que-es-taskmate.md).
+> **Estado del documento:** actualizado el 26 nov 2026 y contrastado con el código de la rama `test/e2e` (`bf9d4a6`) más los arreglos del 26 nov. La línea de trabajo de Pablo Pineda cerró el 3 nov 2026 al terminar la Fase 4; sus Fases 5–8 no se realizarán. La línea de Christian Martínez siguió con sus fechas corridas: agregó el monitoreo de despliegues en Vercel, los archivos por tarea, el servidor de IA local con la IA sobre el código (auditoría de la rama, pruebas propuestas y revisión de PR), el chat como asistente del proyecto con modelo local y la interfaz en inglés. Ese trabajo entró por la rama `test/e2e` y está en `master` desde el 26 nov 2026, junto con tres arreglos de ese día (el webhook de Vercel ya no puede tumbar la API, una revisión de PR fallida se puede reintentar y ESLint vuelve a 0) y las correcciones del chat de proyecto nuevo del mismo día. Los entregables oficiales (el documento del proyecto y el estudio de factibilidad en PDF/DOCX) se mantienen por separado y no forman parte del control de versiones; esta versión en Markdown es la que acompaña al código. Las limitaciones conocidas y lo que quedó pendiente están en el [cierre de la línea de Pablo y estado](cierre-del-proyecto.md); el detalle de la línea de Christian, en [09-linea-christian](../09-linea-christian/README.md). Resumen de una página: [qué es TaskMate](que-es-taskmate.md).
 
 ## Tabla de Contenidos
 
@@ -442,10 +442,10 @@ La línea de Christian no tiene capítulo en `08-fases/`: su detalle está en [0
 
 | Fase | Resultado | Integración en `master` |
 |---|---|---|
-| 1. Entornos, repositorio y CI inicial | Monorepo (frontend React, API Express, servicio Python del chat), variables de entorno, scripts de desarrollo y de pruebas, repositorio saneado. El «CI inicial» son scripts de prueba locales: el repositorio de TaskMate no tiene un workflow de CI propio | PR #2 (`7e1610f`, 6 oct 2026) |
-| 2. Optimización del rendimiento | Carga diferida de las vistas, menos viajes a la base de datos, consultas en paralelo, corrección de consultas N+1 y heartbeat de WebSocket. Sus mejoras son **estimaciones, no mediciones** | PR #2 (`7e1610f`, 6 oct 2026) |
-| 3. Integración con GitHub | GitHub App: conectar el repositorio, explorador, rama por tarea, PR fusionado → tarea completada, tareas propuestas por la IA desde el repositorio. Además: JWT en todas las rutas, autorización por grupo, transacciones y migraciones versionadas | PR #4 (`183f1cb`, 6 oct 2026) |
-| 4. Pipeline CI/CD completo | CI/CD del repositorio del grupo desde TaskMate: pipeline propuesto (o por la IA) y subido, ejecuciones y logs en vivo, ejecutar / re-ejecutar / cancelar, staging automático, producción con aprobación del admin en GitHub Pages, rollback y notificaciones | PR #5 (`56f7136`, 22 oct 2026) |
+| 1. Entornos, repositorio y CI inicial | Monorepo (frontend React, API Express, servicio Python del chat), variables de entorno, scripts de desarrollo y de pruebas, repositorio saneado. El «CI inicial» son scripts de prueba locales: el repositorio de TaskMate no tiene un workflow de CI propio | PR #2 (`0c056ed`, 6 oct 2026) |
+| 2. Optimización del rendimiento | Carga diferida de las vistas, menos viajes a la base de datos, consultas en paralelo, corrección de consultas N+1 y heartbeat de WebSocket. Sus mejoras son **estimaciones, no mediciones** | PR #2 (`0c056ed`, 6 oct 2026) |
+| 3. Integración con GitHub | GitHub App: conectar el repositorio, explorador, rama por tarea, PR fusionado → tarea completada, tareas propuestas por la IA desde el repositorio. Además: JWT en todas las rutas, autorización por grupo, transacciones y migraciones versionadas | PR #4 (`d6e4b20`, 6 oct 2026) |
+| 4. Pipeline CI/CD completo | CI/CD del repositorio del grupo desde TaskMate: pipeline propuesto (o por la IA) y subido, ejecuciones y logs en vivo, ejecutar / re-ejecutar / cancelar, staging automático, producción con aprobación del admin en GitHub Pages, rollback y notificaciones | PR #5 (`a01fccf`, 22 oct 2026) |
 | 5–8 | No se realizaron: la línea de Pablo cerró el 3 nov 2026, y la Fase 6 se canceló en la etapa de plan. La colisión de archivos (Fase 7) sigue en la línea de Christian, pospuesta y con la base hecha | — |
 
 ### Resultados de la Línea de Christian Martínez
@@ -454,15 +454,15 @@ La línea de Christian no tiene capítulo en `08-fases/`: su detalle está en [0
 |---|---|---|---|
 | 1 | Servidor de IA local y modelo de datos | Servicio aparte `taskmate-ai-server`: FastAPI, Ollama y PostgreSQL con pgvector | Repositorio del servidor de IA, `main` (28 ago 2026) |
 | 2 | Entrenamiento de IA local y comandos del proyecto | Búsqueda sobre documentos indexados (RAG) y comandos del proyecto (`ask`, `plan`, `ingest-repo`, `changelog`, entre otros) con su historial de ejecuciones; el modelo no se reentrena | Servidor de IA, PR #3 (9 oct 2026) |
-| 3 | Integración con Vercel / AWS | Solo monitoreo de Vercel: webhook firmado, migración 009 y pestaña «Vercel (monitoring)». AWS no está implementado | TaskMate `602b1d8` (9 oct 2026), en `test/e2e` desde el 18 nov y en `master` desde el 26 nov |
-| 4 | Interfaz de tareas más detallada | Diálogo «Task files»: archivos del PR de la tarea, enlaces a GitHub y otras tareas que tocan los mismos archivos (migración 010) | TaskMate `602b1d8`, en `test/e2e` desde el 18 nov y en `master` desde el 26 nov |
-| 5 | Comando `audit` con verificación automática | «Audit» sobre la rama de la tarea: reglas deterministas más el modelo, con veredicto pass, warn o fail | Servidor de IA PR #4; TaskMate `f5c1359` (18 nov 2026) |
-| 6 | IA para generar pruebas | «Generate tests»: propone pruebas pytest o Jest para los archivos cambiados; no las ejecuta ni las sube | Servidor de IA PR #7; TaskMate `7d83cdf` (18 nov 2026) |
-| 7 | IA revisando pull requests | Revisión automática del PR de cada tarea (webhook) y botón «Review PR»; se guarda en `AiReviews` (migración 011) y se publica como comentario | Servidor de IA PR #8; TaskMate `c2a6833` (18 nov 2026) |
+| 3 | Integración con Vercel / AWS | Solo monitoreo de Vercel: webhook firmado, migración 009 y pestaña «Vercel (monitoring)». AWS no está implementado | TaskMate `c18e365` (9 oct 2026), en `test/e2e` desde el 18 nov y en `master` desde el 26 nov |
+| 4 | Interfaz de tareas más detallada | Diálogo «Task files»: archivos del PR de la tarea, enlaces a GitHub y otras tareas que tocan los mismos archivos (migración 010) | TaskMate `c18e365`, en `test/e2e` desde el 18 nov y en `master` desde el 26 nov |
+| 5 | Comando `audit` con verificación automática | «Audit» sobre la rama de la tarea: reglas deterministas más el modelo, con veredicto pass, warn o fail | Servidor de IA PR #4; TaskMate `a18e7b7` (18 nov 2026) |
+| 6 | IA para generar pruebas | «Generate tests»: propone pruebas pytest o Jest para los archivos cambiados; no las ejecuta ni las sube | Servidor de IA PR #7; TaskMate `3cc8281` (18 nov 2026) |
+| 7 | IA revisando pull requests | Revisión automática del PR de cada tarea (webhook) y botón «Review PR»; se guarda en `AiReviews` (migración 011) y se publica como comentario | Servidor de IA PR #8; TaskMate `e42f8d0` (18 nov 2026) |
 | 8 | Algoritmo de colisión de archivos | Pospuesto. Queda la base: `TaskFiles`, `findTasksTouchingPaths` y `GET /api/github/tasks/:tid/overlaps` | — |
 | 9 | Pruebas finales | Pendiente (20–27 nov 2026) | — |
 
-Además de esos puntos, la línea de Christian agregó el chat con el modelo local y streaming (`921f8ed`, 9 oct 2026), el chat como asistente del proyecto (`f152a9e`, 19 nov), la interfaz en inglés con el selector de grupo en la barra de navegación (`d148763`, 19 nov) y la opción `ALLOW_LAN_ORIGINS` (`50f77da`, 25 nov). Del lado de TaskMate todo entró por `test/e2e`, que se fusionó en `master` el 26 nov 2026; los PRs #4–#8 del servidor de IA se fusionaron en su `main` el 25 nov 2026.
+Además de esos puntos, la línea de Christian agregó el chat con el modelo local y streaming (`accb8a7`, 9 oct 2026), el chat como asistente del proyecto (`b07ec31`, 19 nov), la interfaz en inglés con el selector de grupo en la barra de navegación (`c9d3dbb`, 19 nov) y la opción `ALLOW_LAN_ORIGINS` (`bf9d4a6`, 25 nov). Del lado de TaskMate todo entró por `test/e2e`, que se fusionó en `master` el 26 nov 2026; los PRs #4–#8 del servidor de IA se fusionaron en su `main` el 25 nov 2026.
 
 ### Funcionalidades Implementadas
 
@@ -743,10 +743,10 @@ La línea de Pablo cerró el 3 nov 2026, al terminar la Fase 4; la de Christian 
 
 | Fase | Fechas planificadas (2026) | Fechas reales | Estado final |
 |---|---|---|---|
-| 1. Entornos, repositorio y CI inicial | 14–21 ago | Antes de la calendarización: setup y limpieza del repositorio el 10–12 mar 2026; documentada de forma retroactiva el 31 ago 2026 | ✅ Hecha · PR #2 (`7e1610f`, 6 oct 2026) |
-| 2. Optimización del rendimiento | 21 ago – 4 sep | Código del 10–12 mar 2026; documentada de forma retroactiva | ✅ Hecha · PR #2 (`7e1610f`, 6 oct 2026) |
-| 3. Integración con GitHub | 4–18 sep | 10–11 sep 2026; E2E con GitHub real y correcciones el 5–6 oct 2026 | ✅ Hecha · PR #4 (`183f1cb`, 6 oct 2026) |
-| 4. Pipeline CI/CD completo | 18 sep – 9 oct | 9–22 oct 2026 | ✅ Hecha · PR #5 (`56f7136`, 22 oct 2026) |
+| 1. Entornos, repositorio y CI inicial | 14–21 ago | Antes de la calendarización: setup y limpieza del repositorio el 10–12 mar 2026; documentada de forma retroactiva el 31 ago 2026 | ✅ Hecha · PR #2 (`0c056ed`, 6 oct 2026) |
+| 2. Optimización del rendimiento | 21 ago – 4 sep | Código del 10–12 mar 2026; documentada de forma retroactiva | ✅ Hecha · PR #2 (`0c056ed`, 6 oct 2026) |
+| 3. Integración con GitHub | 4–18 sep | 10–11 sep 2026; E2E con GitHub real y correcciones el 5–6 oct 2026 | ✅ Hecha · PR #4 (`d6e4b20`, 6 oct 2026) |
+| 4. Pipeline CI/CD completo | 18 sep – 9 oct | 9–22 oct 2026 | ✅ Hecha · PR #5 (`a01fccf`, 22 oct 2026) |
 | 5. Testing automático | 9–23 oct | — | No se realizará (la línea de Pablo cerró el 3 nov 2026) |
 | 6. Integración con SonarQube | 23 oct – 6 nov | — | Cancelada en la etapa de plan (plan aprobado con SonarQube Cloud, sin código) |
 | 7. Algoritmo de colisión de archivos (con Christian Martínez) | 6–20 nov | — | No se realizará en la línea de Pablo; en la de Christian está pospuesta, con la base hecha |

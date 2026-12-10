@@ -2,14 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { Divider } from '@mui/material';
 import { api } from '../../api/client';
+import { parseCalendarDate } from '../../utils/dates';
 
 export default function CustomNode({ data, id }) {
   const [inputValue, setInputValue] = useState(`${data.percentage}`);
   const [isComplete, setIsComplete] = useState(data.completed);
 
   const formatDate = (dateStr) => {
-    if (!dateStr) return '';
-    const date = new Date(dateStr);
+    const date = parseCalendarDate(dateStr);
+    if (!date) return '';
     return date.toLocaleString('en-US', {
       year: 'numeric',
       month: 'numeric',
@@ -100,7 +101,9 @@ export default function CustomNode({ data, id }) {
             Progress:
             <input
               type="text"
+              inputMode="numeric"
               className="nodrag"
+              aria-label={`Progress of ${data.name}`}
               value={inputValue}
               style={{
                 fontWeight: 'bold',

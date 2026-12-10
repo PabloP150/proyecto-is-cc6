@@ -50,7 +50,7 @@ function JobCard({ gid, job }) {
                   {step.name}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  {stepState === 'skipped' ? 'Omitido' : formatDuration(step.durationMs)}
+                  {stepState === 'skipped' ? 'Skipped' : formatDuration(step.durationMs)}
                 </Typography>
               </ListItem>
             );
@@ -70,8 +70,12 @@ function JobCard({ gid, job }) {
   );
 }
 
-/** Jobs and steps of one workflow run; refreshes itself while the run is not finished. Props: gid, runId. */
-export default function RunDetail({ gid, runId }) {
+/**
+ * Jobs and steps of one workflow run; refreshes itself while the run is not finished. Props: gid,
+ * runId and summary (the run's state in the list: when the list sees it change, the jobs reload too,
+ * so a finished run never keeps showing a job as running until the next safety poll).
+ */
+export default function RunDetail({ gid, runId, summary }) {
   const [state, setState] = useState({ loading: true, error: null, data: null });
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
@@ -86,7 +90,7 @@ export default function RunDetail({ gid, runId }) {
         setState((prev) => ({ ...prev, loading: false, error: errorMessage(err, 'Could not load the run.') }));
       });
     return () => controller.abort();
-  }, [gid, runId, version]);
+  }, [gid, runId, version, summary]);
 
   const { loading, error, data } = state;
   const running = Boolean(data && data.run && data.run.status !== 'completed');
@@ -125,7 +129,9 @@ export default function RunDetail({ gid, runId }) {
   }
   const jobs = (data && data.jobs) || [];
   return (
-    <Box sx={{ display: 'grid', gap: 1 }} aria-busy={loading}>
+    // minmax(0, 1fr): an auto column grows to the longest log line and the log was cut off on the
+    // right; with it the log keeps the card's width and scrolls sideways.
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1 }} aria-busy={loading}>
       {jobs.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
           This run has no jobs yet.

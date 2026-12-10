@@ -70,6 +70,9 @@ const fitUnits = (text, max) => {
     return out;
 };
 const normalizeText = (value) => String(value ?? '').normalize('NFC').trim();
+// Milestone names as the database compares them (case-insensitive collation): «Alpha» and «alpha »
+// are the same list for the group's tasks.
+const milestoneNameKey = (value) => normalizeText(value).replace(/\s+/g, ' ').toLowerCase();
 const clip = (value, max) => fitUnits(normalizeText(value), max);
 const shorten = (value, max) => {
     const text = normalizeText(value);
@@ -308,6 +311,8 @@ class ProjectService {
      * milestones become Nodes at x = 250*i in a new row below every node the group has (300 below
      * each card's top, more under a tall card; y = 0 when it has none), tasks become Tasks whose
      * list is their milestone's name (<= 25) or 'GitHub'. Text is truncated to the column sizes.
+     * A milestone the group already has (same name) is not created again: its tasks go into it,
+     * so nodeIds lists only the new milestones.
      * Throws AppError NOT_GROUP_MEMBER (403) or VALIDATION_ERROR (400).
      */
     async addPlanToGroup(gid, plan, uid) {
@@ -334,51 +339,70 @@ class ProjectService {
             return date;
         };
 
-        const milestoneByKey = new Map();
-        const nodes = planMilestones.map((milestone, i) => {
+        const milestones = planMilestones.map((milestone, i) => {
             if (!milestone || typeof milestone !== 'object') {
                 throw new AppError('VALIDATION_ERROR', `Invalid milestone ${i + 1}`, 400);
             }
-            const node = {
-                nid: uuidv4(),
-                gid,
+            return {
+                key: milestone.key === undefined || milestone.key === null ? null : String(milestone.key),
                 name: shorten(milestone.name, LIMITS.name) || `Milestone ${i + 1}`,
                 description: clip(milestone.description, LIMITS.description),
                 date: requireDate(milestone.target_date, `milestone ${i + 1}`),
-                completed: false,
-                percentage: 0,
-                x_pos: NODE_SPACING_X * i,
             };
-            if (milestone.key !== undefined && milestone.key !== null) milestoneByKey.set(String(milestone.key), node);
-            return node;
         });
 
         const tasks = planTasks.map((task, i) => {
             if (!task || typeof task !== 'object') {
                 throw new AppError('VALIDATION_ERROR', `Invalid task ${i + 1}`, 400);
             }
-            const milestone = task.milestone_key === undefined || task.milestone_key === null
-                ? null
-                : milestoneByKey.get(String(task.milestone_key));
             return {
                 tid: uuidv4(),
                 gid,
                 name: shorten(task.name, LIMITS.name) || `Task ${i + 1}`,
                 description: clip(task.description, LIMITS.description),
-                list: milestone ? milestone.name : 'GitHub',
+                milestoneKey: task.milestone_key === undefined || task.milestone_key === null ? null : String(task.milestone_key),
                 datetime: requireDate(task.due_date, `task ${i + 1}`),
                 percentage: 0,
             };
         });
 
+        let nodes = [];
         await withTransaction(async (tx) => {
             if (!(await isGroupMember(uid, gid, { tx }))) {
                 throw new AppError('NOT_GROUP_MEMBER', 'You are not a member of this group', 403);
             }
-            const rowY = nodes.length > 0 ? nextNodeRowY(await nodeModel.getNodeLayout(gid, { tx })) : 0;
+            // Read under the range lock: a plan saved at the same time waits and then sees these names.
+            const layout = milestones.length > 0 ? await nodeModel.getNodeLayout(gid, { tx }) : [];
+            const listByName = new Map(layout
+                .filter(node => typeof node.name === 'string' && node.name.trim())
+                .map(node => [milestoneNameKey(node.name), node.name]));
+            const listByKey = new Map();
+            nodes = [];
+            for (const milestone of milestones) {
+                let list = listByName.get(milestoneNameKey(milestone.name));
+                if (list === undefined) {
+                    list = milestone.name;
+                    listByName.set(milestoneNameKey(list), list);
+                    nodes.push({
+                        nid: uuidv4(),
+                        gid,
+                        name: milestone.name,
+                        description: milestone.description,
+                        date: milestone.date,
+                        completed: false,
+                        percentage: 0,
+                        x_pos: NODE_SPACING_X * nodes.length,
+                    });
+                }
+                if (milestone.key !== null && !listByKey.has(milestone.key)) listByKey.set(milestone.key, list);
+            }
+            const rowY = nodes.length > 0 ? nextNodeRowY(layout) : 0;
             await Promise.all([
                 ...nodes.map(node => nodeModel.addNode({ ...node, y_pos: rowY }, { tx })),
-                ...tasks.map(task => taskModel.addTask(task, { tx })),
+                ...tasks.map(({ milestoneKey, ...task }) => taskModel.addTask({
+                    ...task,
+                    list: (milestoneKey !== null && listByKey.get(milestoneKey)) || 'GitHub',
+                }, { tx })),
             ]);
         });
 

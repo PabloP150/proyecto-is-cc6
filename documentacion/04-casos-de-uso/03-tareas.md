@@ -54,10 +54,10 @@ En gris, un caso que se abre desde la tarjeta de la tarea pero se explica en [Gi
 | Editar una tarea | Miembro | Cambia nombre, descripción, fecha, hora, avance (en pasos de 5 %) y lista. No se puede mover a otro grupo |
 | Completar una tarea | Miembro | La tarea pasa al archivo de completadas con 100 %, se quitan sus asignaciones y, si tenía rama de GitHub, se intenta borrar. También se borran su lista de archivos y sus revisiones de IA |
 | Mandar a la papelera | Miembro | La tarea pasa a la papelera con su avance; se quitan sus asignaciones, su rama, sus archivos y sus revisiones de IA, igual que al completar. No hay forma de restaurarla |
-| Borrar una lista entera | Miembro | Borra todas las tareas de la lista sin pasarlas a la papelera, con sus ramas, archivos y revisiones de IA. No pide confirmación |
+| Borrar una lista entera | Miembro | Borra todas las tareas de la lista sin pasarlas a la papelera, con sus ramas, archivos y revisiones de IA. Pide confirmación antes |
 | Asignar o quitar personas | Miembro | Elige miembros del grupo con interruptores. Solo se puede asignar a alguien que es miembro del grupo de la tarea |
 | Ver completadas y papelera | Miembro | Filtros «Completed» y «Deleted» del panel lateral. Son de solo lectura |
-| Vaciar completadas o papelera | Miembro | Borra para siempre todas las completadas o toda la papelera del grupo. No pide confirmación |
+| Vaciar completadas o papelera | Miembro | Borra para siempre todas las completadas o toda la papelera del grupo. Pide confirmación antes (salvo que ya esté vacía) |
 | Completar al fusionar el PR | GitHub (webhook firmado) | Un PR fusionado en la rama principal, cuya rama es la de una tarea, la completa por el mismo camino. Después intenta guardar la lista de archivos del PR, pero según el código no llega a guardarse: al repositorio del webhook le falta `owner` y, además, la tarea ya se borró de `Tasks` ([limitaciones](../01-proyecto/cierre-del-proyecto.md#limitaciones-conocidas)). Ver [GitHub](07-github.md) |
 | Ver los archivos de la tarea y usar la IA de su rama | Miembro, con repositorio conectado y la tarea con rama | Ícono «View task files» de la tarjeta activa: abre «Task files» con los archivos del PR y las otras tareas que tocan los mismos. Debajo, «Audit», «Generate tests» y, solo con el PR abierto, «Review PR»; estos tres piden además que el admin haya activado el análisis con IA. Ver [GitHub](07-github.md) e [IA sobre el código](10-ia-sobre-el-codigo.md) |
 

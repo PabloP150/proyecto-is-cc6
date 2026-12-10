@@ -7,14 +7,14 @@
 > - **Además:** corrigió los problemas existentes que encontró: JWT en todas las rutas, autorización por grupo, transacciones ACID y 3FN, migraciones versionadas, servidor de IA autenticado y XSS del chat.
 > - **Cómo usarlo:** registrar la App ([guía de la GitHub App](../../07-guias/guia-github-app.md)); el admin conecta el repositorio en `/github`; cada miembro crea la rama de su tarea en `/tasks`; el análisis con IA se pide en `/chat`.
 > - **Estado:** ✅ completa. Implementada el 10–11 sep 2026; E2E con GitHub real y limpieza segura de ramas el 5–6 oct 2026.
-> - **PR:** [#4](https://github.com/PabloP150/proyecto-is-cc6/pull/4), merge `183f1cb` en `master` (6 oct 2026).
+> - **PR:** [#4](https://github.com/PabloP150/taskmate-app/pull/4), merge `d6e4b20` en `master` (6 oct 2026).
 > - **Pruebas:** las cifras de este capítulo son las del **cierre de la fase** (6 oct 2026): 1353 pasando y 0 fallando (API 846, frontend 310, BD 91 y Python 106). Las del cierre del proyecto (1919) están en el [estado verificado](../../01-proyecto/cierre-del-proyecto.md#estado-verificado-al-3-nov-2026).
 > - **Dónde está el detalle:** el resto de esta página es el anexo; seguridad y diseño de la BD en [SEGURIDAD-Y-BASE-DE-DATOS.md](SEGURIDAD-Y-BASE-DE-DATOS.md); lo que cambió la Fase 4 en [Cambios posteriores](#cambios-posteriores-fase-4); limitaciones y pendientes en el [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
 
 **Estado:** ✅ COMPLETADA
 **Idea central:** trabajar con GitHub sin salir de TaskMate: conectar el repositorio del grupo, explorarlo, crear una rama por tarea, dejar que los pull requests completen las tareas y pedirle a la IA que proponga las siguientes tareas a partir del repositorio real.
 
-> **Estado al cierre del proyecto (3 nov 2026):** el proyecto se cerró después de la Fase 4. Esta fase está fusionada en `master` (PR #4, merge `183f1cb`, 6 oct 2026). La Fase 4 (PR #5, merge `56f7136`, 22 oct 2026) cambió parte de su comportamiento; el resumen está en [Cambios posteriores (Fase 4)](#cambios-posteriores-fase-4) y el capítulo ya describe el código actual. Las limitaciones conocidas y los pendientes del proyecto están en un solo lugar: [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
+> **Estado al cierre del proyecto (3 nov 2026):** el proyecto se cerró después de la Fase 4. Esta fase está fusionada en `master` (PR #4, merge `d6e4b20`, 6 oct 2026). La Fase 4 (PR #5, merge `a01fccf`, 22 oct 2026) cambió parte de su comportamiento; el resumen está en [Cambios posteriores (Fase 4)](#cambios-posteriores-fase-4) y el capítulo ya describe el código actual. Las limitaciones conocidas y los pendientes del proyecto están en un solo lugar: [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
 
 ---
 
@@ -28,7 +28,7 @@
 | **Fechas Planificadas** | 4 sep 2026 — 18 sep 2026 |
 | **Fechas Reales** | 10 sep 2026 — 11 sep 2026 (alcance acordado el 10 sep; 14 commits el 11 sep, 08:46–10:02). E2E con GitHub real, correcciones y limpieza segura de ramas: 5–6 oct 2026 |
 | **Estado** | ✅ Completada (E2E con GitHub real en verde) |
-| **Rama Git** | `feature/fase-3-integracion-github` (creada desde `refactor/cleanup`); PR #4, apilado sobre el #2 (Fases 1 y 2). Fusionada en `master` con `183f1cb` el 6 oct 2026; la rama ya no existe |
+| **Rama Git** | `feature/fase-3-integracion-github` (creada desde `refactor/cleanup`); PR #4, apilado sobre el #2 (Fases 1 y 2). Fusionada en `master` con `d6e4b20` el 6 oct 2026; la rama ya no existe |
 | **Responsable** | Pablo Pineda |
 
 ### Documentos de esta fase
@@ -45,13 +45,13 @@ La Fase 4 (CI/CD del repositorio del grupo, implementada del 9 al 22 oct 2026) r
 
 | Cambio | Commit | Qué cambia en esta fase |
 |--------|--------|-------------------------|
-| Vincular exige permiso de escritura | `069da9a` | El callback solo ofrece los repositorios donde la cuenta de GitHub del usuario tiene `push`, `maintain` o `admin` (`installFlow.userCanWrite`). Si el usuario llega a repositorios pero no puede escribir en ninguno: `/github?status=error&code=NO_WRITABLE_REPOSITORIES` (403). Motivo: vincular le da al grupo el token de la App para ese repositorio (ramas, workflow, deploys) |
-| «Redirect on update» marcado en la App | `3837c5c` | Un regreso de GitHub **sin `state`**, con `setup_action=update` o `install` y un `installation_id` numérico, no canjea ni vincula nada: solo redirige a `/github?status=updated`. Si quien vuelve es admin del grupo seleccionado, `GitHubPage` pide `POST /groups/:gid/install` y sigue el flujo normal con `state` |
-| Permisos y eventos nuevos de la App | `8473f9d`, `5c06466` | Permisos Actions, Administration, Checks, Deployments, Pages y Workflows; eventos `workflow_run`, `workflow_job` y `deployment_status` (con la misma firma HMAC y la misma bitácora, pero no se guardan: se reenvían en vivo). Detalle en [guía de la GitHub App](../../07-guias/guia-github-app.md#4-registrar-la-github-app) |
-| WebSocket `/events` | `5c06466` | Tercer WebSocket autenticado (mismo token y `Origin` que `/chat` e `/insights`) para los eventos de CI/CD en vivo |
-| Migración `007_cicd` | `8473f9d`, `069da9a` | Tablas `RepoPipelines` y `DeployRequests`, que caen en cascada al borrar un repositorio (y `DeployRequests` también al borrar el grupo). Vincular y desvincular borran en la misma transacción las solicitudes de deploy pendientes del grupo para otro repositorio. **El código de `master` necesita las migraciones 001–007** |
-| *Deadlock* al completar una tarea | `5bbd220` | `completeTask`, `trashTask` y `deleteTasksByList` (`tasks.model.js`) bloquean las filas de `TaskBranches` de la tarea en una sentencia aparte con `UPDLOCK, HOLDLOCK, FORCESEEK (PK_TaskBranches (tid))`. Una creación de rama simultánea espera, falla por la FK y borra el ref que creó, en lugar de formar un *deadlock* |
-| Redacción de secretos | `c6c1c22` | El *snapshot* del análisis con IA también redacta las credenciales de cabeceras `Authorization`, y ningún patrón cruza un salto de línea |
+| Vincular exige permiso de escritura | `dcdbd78` | El callback solo ofrece los repositorios donde la cuenta de GitHub del usuario tiene `push`, `maintain` o `admin` (`installFlow.userCanWrite`). Si el usuario llega a repositorios pero no puede escribir en ninguno: `/github?status=error&code=NO_WRITABLE_REPOSITORIES` (403). Motivo: vincular le da al grupo el token de la App para ese repositorio (ramas, workflow, deploys) |
+| «Redirect on update» marcado en la App | `7e1a4a5` | Un regreso de GitHub **sin `state`**, con `setup_action=update` o `install` y un `installation_id` numérico, no canjea ni vincula nada: solo redirige a `/github?status=updated`. Si quien vuelve es admin del grupo seleccionado, `GitHubPage` pide `POST /groups/:gid/install` y sigue el flujo normal con `state` |
+| Permisos y eventos nuevos de la App | `8cea4c8`, `66b931f` | Permisos Actions, Administration, Checks, Deployments, Pages y Workflows; eventos `workflow_run`, `workflow_job` y `deployment_status` (con la misma firma HMAC y la misma bitácora, pero no se guardan: se reenvían en vivo). Detalle en [guía de la GitHub App](../../07-guias/guia-github-app.md#4-registrar-la-github-app) |
+| WebSocket `/events` | `66b931f` | Tercer WebSocket autenticado (mismo token y `Origin` que `/chat` e `/insights`) para los eventos de CI/CD en vivo |
+| Migración `007_cicd` | `8cea4c8`, `dcdbd78` | Tablas `RepoPipelines` y `DeployRequests`, que caen en cascada al borrar un repositorio (y `DeployRequests` también al borrar el grupo). Vincular y desvincular borran en la misma transacción las solicitudes de deploy pendientes del grupo para otro repositorio. **El código de `master` necesita las migraciones 001–007** |
+| *Deadlock* al completar una tarea | `c6c2009` | `completeTask`, `trashTask` y `deleteTasksByList` (`tasks.model.js`) bloquean las filas de `TaskBranches` de la tarea en una sentencia aparte con `UPDLOCK, HOLDLOCK, FORCESEEK (PK_TaskBranches (tid))`. Una creación de rama simultánea espera, falla por la FK y borra el ref que creó, en lugar de formar un *deadlock* |
+| Redacción de secretos | `b993ef4` | El *snapshot* del análisis con IA también redacta las credenciales de cabeceras `Authorization`, y ningún patrón cruza un salto de línea |
 
 ---
 
@@ -90,28 +90,28 @@ El 11 sep 2026 Pablo pidió además: base de datos con ACID y 3FN sin problemas,
 
 ### Tabla de Commits
 
-Todos en `feature/fase-3-integracion-github`, 11 sep 2026 (rango `2c9673e..a931a1a`, 14 commits). El PR #4 completo tiene 24 commits (`2c9673e..183f1cb^2`): después vinieron la migración 006, la documentación y, el 5–6 oct, la limpieza segura de ramas y las correcciones del E2E con GitHub real (ver [Commits Relacionados](#commits-relacionados)).
+Todos en `feature/fase-3-integracion-github`, 11 sep 2026 (rango `b0f94b1..62221ec`, 14 commits). El PR #4 completo tiene 24 commits (`b0f94b1..d6e4b20^2`): después vinieron la migración 006, la documentación y, el 5–6 oct, la limpieza segura de ramas y las correcciones del E2E con GitHub real (ver [Commits Relacionados](#commits-relacionados)).
 
 | Hash | Mensaje | Archivos | Fecha |
 |------|---------|----------|-------|
-| `1d38012` | chore: add Phase 3 dependencies and shared API error helper | `package.json`, `taskmate-api/package.json`, `taskmate-api/helpers/errors.js` | 11 sep |
-| `285bf14` | feat(db): transactions, versioned migrations, GitHub tables and integrity fixes | `helpers/{transaction,pool,execQuery}.js`, `migrations/001–004`, `models/**`, `services/ProjectService.js`, `setup-db.sh`, `tests/db/**` (47 archivos) | 11 sep |
-| `c3856e5` | feat(security): require JWT on every API route and enforce group authorization | `helpers/tokens.js`, `middleware/{auth,cors,errorHandler,groupAccess,rateLimit}.js`, `controllers/**`, `services/WebSocketServer.js`, `tests/api/**` (27) | 11 sep |
-| `a62aee0` | feat(github): GitHub App integration, webhooks and AI repo analysis in chat | `app.js`, `server.js`, `controllers/github.controller.js`, `services/github/**`, `services/{UserSession,LLMService}.js`, `.env.example`, `tests/github/**` (36) | 11 sep |
-| `ddf7ca4` | feat(ai): per-message session routing, typed LLM errors and repo analysis agent | `mcp/server.py`, `mcp/llm_service.py`, `mcp/schemas.py`, `mcp/agents/{orchestrator,repo_analysis_agent,analytics_agent}.py`, `mcp/tests/**` (16) | 11 sep |
-| `95879b9` | feat(web): authenticated API client, GitHub page and project context in chat | `src/api/{client,github}.js`, `src/components/github/**`, `ChatPage.jsx`, `Recordatorios.jsx`, `App.js` (49) | 11 sep |
-| `9917d37` | chore(security): upgrade vulnerable dependencies and stop tracking node_modules | `package.json`, `package-lock.json`, `taskmate-api/package.json`, `.gitignore` (+ saca `taskmate-api/node_modules` del índice) | 11 sep |
-| `349aa02` | fix(db): unicode text, membership seniority, repo switch cleanup and least privilege | `migrations/005_*`, `setup-db.sh`, `models/{github,access,…}.model.js`, `tests/db/unicode.dbtest.js` (36) | 11 sep |
-| `aafc3c8` | fix(security): harden WebSocket server, analytics access and input validation | `services/WebSocketServer.js`, `controllers/analytics.controller.js`, `middleware/validate.js`, `helpers/tokens.js`, `app.js` (19) | 11 sep |
-| `5753679` | fix(github): never auto-link repos, webhook replay protection and chat limits | `services/github/{installFlow,oauth,webhookHandler,githubApp,syncService}.js`, `services/{UserSession,LLMService}.js` (23) | 11 sep |
-| `9c6fc59` | fix(ai): authenticate the AI server, cap resources and confirm plan saves | `mcp/server.py`, `mcp/agents/orchestrator.py`, `start.sh`, `start-mcp-server.sh` (10) | 11 sep |
-| `96060fd` | fix(web): AI opt-in toggle, id comparisons, chat limits and hardened README view | `src/components/github/{RepositoryPanel,FileViewer,GitHubPage}.jsx`, `ChatPage.jsx`, `src/constants/limits.js`, `src/utils/ids.js`, `.env.production` (38) | 11 sep |
-| `c1489f8` | fix(analytics): run the metrics batch job again and refuse weak JWT secrets | `server.js`, `services/AnalyticsBatchJob.js`, `taskmate-api/package.json` (5) | 11 sep |
-| `a931a1a` | fix(security): close remaining low-severity findings from the verification round | `services/{UserSession,analyticsContext}.js`, `controllers/{github,analytics,groupRoles}.controller.js`, `server.js`, `mcp/server.py`, `setup-db.sh`, `.env.example` (18) | 11 sep |
+| `9ce342c` | chore: add Phase 3 dependencies and shared API error helper | `package.json`, `taskmate-api/package.json`, `taskmate-api/helpers/errors.js` | 11 sep |
+| `444fbdf` | feat(db): transactions, versioned migrations, GitHub tables and integrity fixes | `helpers/{transaction,pool,execQuery}.js`, `migrations/001–004`, `models/**`, `services/ProjectService.js`, `setup-db.sh`, `tests/db/**` (47 archivos) | 11 sep |
+| `f17e45c` | feat(security): require JWT on every API route and enforce group authorization | `helpers/tokens.js`, `middleware/{auth,cors,errorHandler,groupAccess,rateLimit}.js`, `controllers/**`, `services/WebSocketServer.js`, `tests/api/**` (27) | 11 sep |
+| `a40d9f4` | feat(github): GitHub App integration, webhooks and AI repo analysis in chat | `app.js`, `server.js`, `controllers/github.controller.js`, `services/github/**`, `services/{UserSession,LLMService}.js`, `.env.example`, `tests/github/**` (36) | 11 sep |
+| `01236b9` | feat(ai): per-message session routing, typed LLM errors and repo analysis agent | `mcp/server.py`, `mcp/llm_service.py`, `mcp/schemas.py`, `mcp/agents/{orchestrator,repo_analysis_agent,analytics_agent}.py`, `mcp/tests/**` (16) | 11 sep |
+| `22a77cf` | feat(web): authenticated API client, GitHub page and project context in chat | `src/api/{client,github}.js`, `src/components/github/**`, `ChatPage.jsx`, `Recordatorios.jsx`, `App.js` (49) | 11 sep |
+| `00a4c28` | chore(security): upgrade vulnerable dependencies and stop tracking node_modules | `package.json`, `package-lock.json`, `taskmate-api/package.json`, `.gitignore` (+ saca `taskmate-api/node_modules` del índice) | 11 sep |
+| `5dd16d6` | fix(db): unicode text, membership seniority, repo switch cleanup and least privilege | `migrations/005_*`, `setup-db.sh`, `models/{github,access,…}.model.js`, `tests/db/unicode.dbtest.js` (36) | 11 sep |
+| `fc1d78d` | fix(security): harden WebSocket server, analytics access and input validation | `services/WebSocketServer.js`, `controllers/analytics.controller.js`, `middleware/validate.js`, `helpers/tokens.js`, `app.js` (19) | 11 sep |
+| `a502931` | fix(github): never auto-link repos, webhook replay protection and chat limits | `services/github/{installFlow,oauth,webhookHandler,githubApp,syncService}.js`, `services/{UserSession,LLMService}.js` (23) | 11 sep |
+| `095c5ba` | fix(ai): authenticate the AI server, cap resources and confirm plan saves | `mcp/server.py`, `mcp/agents/orchestrator.py`, `start.sh`, `start-mcp-server.sh` (10) | 11 sep |
+| `8848698` | fix(web): AI opt-in toggle, id comparisons, chat limits and hardened README view | `src/components/github/{RepositoryPanel,FileViewer,GitHubPage}.jsx`, `ChatPage.jsx`, `src/constants/limits.js`, `src/utils/ids.js`, `.env.production` (38) | 11 sep |
+| `5f38e49` | fix(analytics): run the metrics batch job again and refuse weak JWT secrets | `server.js`, `services/AnalyticsBatchJob.js`, `taskmate-api/package.json` (5) | 11 sep |
+| `62221ec` | fix(security): close remaining low-severity findings from the verification round | `services/{UserSession,analyticsContext}.js`, `controllers/{github,analytics,groupRoles}.controller.js`, `server.js`, `mcp/server.py`, `setup-db.sh`, `.env.example` (18) | 11 sep |
 
 ### Cómo se trabajó
 
-Investigación con agentes (código, BD, seguridad, IA, frontend) → revisión de arquitectura → plan con decisiones y **contratos fijos** entre áreas (errores, transacciones, modelos, REST, mensajes WebSocket, formato del plan de IA) → **6 agentes de implementación en paralelo** con propiedad de archivos disjunta (BD, backend seguridad, backend GitHub, IA Python, frontend base, frontend GitHub) → ola de integración (montar el webhook y el router, conectar el frontend) → ola de QA + seguridad + revisión de código → ola de correcciones (`349aa02..c1489f8`) → verificación (E2E repetido sobre un contenedor nuevo y re-verificación de seguridad) → cierre de los últimos hallazgos bajos (`a931a1a`). La ola 1 se interrumpió una vez por un problema de infraestructura y se reanudó con los mismos contratos.
+Investigación con agentes (código, BD, seguridad, IA, frontend) → revisión de arquitectura → plan con decisiones y **contratos fijos** entre áreas (errores, transacciones, modelos, REST, mensajes WebSocket, formato del plan de IA) → **6 agentes de implementación en paralelo** con propiedad de archivos disjunta (BD, backend seguridad, backend GitHub, IA Python, frontend base, frontend GitHub) → ola de integración (montar el webhook y el router, conectar el frontend) → ola de QA + seguridad + revisión de código → ola de correcciones (`5dd16d6..5f38e49`) → verificación (E2E repetido sobre un contenedor nuevo y re-verificación de seguridad) → cierre de los últimos hallazgos bajos (`62221ec`). La ola 1 se interrumpió una vez por un problema de infraestructura y se reanudó con los mismos contratos.
 
 ### Narrativa por Cambio
 
@@ -125,8 +125,8 @@ La narrativa tiene dos bloques: las cinco funcionalidades elegidas y los problem
 
 **Cómo funciona:** GitHub App con **OAuth durante la instalación** y protección contra *confused deputy* (ver [Diagrama 2](#diagrama-2-flujo-seguro-de-instalación-y-vínculo)):
 - `POST /api/github/groups/:gid/install` (solo admin) genera un `state` firmado (JWT HS256 con propósito `gh_install_state`, audiencia `taskmate`, 10 min) que incluye un **nonce de un solo uso** guardado en memoria y ligado al `gid` y al `uid`.
-- `GET /api/github/callback` (público; lo autentica el `state`) verifica firma, propósito y nonce, vuelve a comprobar que el usuario **sigue siendo admin**, canjea el `code` por un token de usuario, confirma que el `installation_id` está entre las instalaciones **de ese usuario** (`GET /user/installations`), lista los repositorios con el token del usuario y **revoca** ese token. Desde la Fase 4 (`069da9a`) solo ofrece los repositorios donde ese usuario tiene permiso `push`, `maintain` o `admin`; si llega a repositorios pero no puede escribir en ninguno, redirige con `code=NO_WRITABLE_REPOSITORIES`. Nunca vincula directamente: guarda una **selección opaca** (32 bytes aleatorios, 10 min, un solo uso, ligada al usuario que inició el flujo) y redirige solo a `FRONTEND_URL/github`.
-- Regreso sin `state` («Redirect on update», desde la Fase 4, `3837c5c`): cuando el dueño cambia la instalación en github.com, GitHub vuelve al callback con `setup_action=update` (o `install`) y sin `state`. El callback no canjea ni vincula nada y solo redirige a `/github?status=updated`; si quien vuelve es admin del grupo seleccionado, la página reinicia el flujo normal con `state`.
+- `GET /api/github/callback` (público; lo autentica el `state`) verifica firma, propósito y nonce, vuelve a comprobar que el usuario **sigue siendo admin**, canjea el `code` por un token de usuario, confirma que el `installation_id` está entre las instalaciones **de ese usuario** (`GET /user/installations`), lista los repositorios con el token del usuario y **revoca** ese token. Desde la Fase 4 (`dcdbd78`) solo ofrece los repositorios donde ese usuario tiene permiso `push`, `maintain` o `admin`; si llega a repositorios pero no puede escribir en ninguno, redirige con `code=NO_WRITABLE_REPOSITORIES`. Nunca vincula directamente: guarda una **selección opaca** (32 bytes aleatorios, 10 min, un solo uso, ligada al usuario que inició el flujo) y redirige solo a `FRONTEND_URL/github`.
+- Regreso sin `state` («Redirect on update», desde la Fase 4, `7e1a4a5`): cuando el dueño cambia la instalación en github.com, GitHub vuelve al callback con `setup_action=update` (o `install`) y sin `state`. El callback no canjea ni vincula nada y solo redirige a `/github?status=updated`; si quien vuelve es admin del grupo seleccionado, la página reinicia el flujo normal con `state`.
 - `POST /api/github/groups/:gid/repository` (solo admin, con el Bearer del mismo usuario) vincula en **una transacción**: instalación + repositorio + vínculo del grupo; si el grupo cambia de repositorio, se borran las ramas de tareas del repositorio anterior (y, desde la Fase 4, las solicitudes de deploy pendientes del grupo para otro repositorio) y se apaga el permiso de IA. Desvincular (`DELETE /groups/:gid/repository`) borra en una transacción todas las ramas de tareas y las solicitudes pendientes del grupo, y el vínculo.
 - Los webhooks `installation` (deleted / suspend / unsuspend) e `installation_repositories` (added / removed) mantienen la BD al día; desinstalar la App borra en cascada instalación → repositorios → vínculos → ramas → PRs (y, desde la Fase 4, `RepoPipelines` y `DeployRequests`; ver el [modelo de la Fase 4](../fase-04-pipeline-cicd/README.md#base-de-datos-migración-007)).
 - Los tokens de instalación (1 h) se piden **acotados al repositorio y con permisos mínimos**, viven solo en memoria y nunca se guardan en la BD.
@@ -135,7 +135,7 @@ La narrativa tiene dos bloques: las cinco funcionalidades elegidas y los problem
 
 **Cómo probarlo:** [guía de la GitHub App](../../07-guias/guia-github-app.md#9-checklist-e2e-manual), pasos 1–4 del checklist E2E (y el 16 para desinstalar). Pruebas automáticas: `tests/github/{installFlow,githubApp,github.controller}.test.js`, `tests/db/github.dbtest.js`, `src/components/github/__tests__/{GitHubPage,RepoSelection}.test.jsx`.
 
-**Commits relacionados:** `285bf14`, `a62aee0`, `95879b9`, `5753679`, `96060fd`
+**Commits relacionados:** `444fbdf`, `a40d9f4`, `22a77cf`, `a502931`, `8848698`
 
 ---
 
@@ -155,7 +155,7 @@ Requiere que el admin active **«Permitir análisis con IA»** en la pestaña Re
 
 **Cómo probarlo:** checklist E2E pasos 6–9. Pruebas: `tests/UserSession.test.js`, `tests/github/{repoSnapshot,repoPlan}.test.js`, `mcp/tests/{test_repo_analysis,test_orchestrator,test_server}.py`, `src/components/__tests__/ChatPageGitHub.test.jsx`, `src/components/github/__tests__/RepoPlanCard.test.jsx`, `tests/db/project.dbtest.js`.
 
-**Commits relacionados:** `a62aee0`, `ddf7ca4`, `95879b9`, `349aa02`, `5753679`, `9c6fc59`, `96060fd`
+**Commits relacionados:** `a40d9f4`, `01236b9`, `22a77cf`, `5dd16d6`, `a502931`, `095c5ba`, `8848698`
 
 ---
 
@@ -174,7 +174,7 @@ Además, **«Sincronizar PRs»** (funcionalidad 6) y **«Analizar con IA»** (fu
 
 **Cómo probarlo:** checklist E2E paso 5. Pruebas: `tests/github/repoService.test.js` (incluye *path traversal*), `src/components/github/__tests__/{RepoExplorer,GitHubPage}.test.jsx`, `src/__tests__/AppGitHubRoute.test.jsx`.
 
-**Commits relacionados:** `a62aee0`, `95879b9`, `96060fd`
+**Commits relacionados:** `a40d9f4`, `22a77cf`, `8848698`
 
 ---
 
@@ -189,7 +189,7 @@ Además, **«Sincronizar PRs»** (funcionalidad 6) y **«Analizar con IA»** (fu
 
 **Limpieza segura de la rama (6 oct 2026).** Cuando una tarea con rama sale del tablero (completar, papelera, borrar la lista o PR fusionado en la rama por defecto), TaskMate borra la rama en GitHub **solo si es seguro**; si no, la deja y el aviso de Tasks dice por qué:
 - Se borra solo si se cumplen las tres: (a) el grupo sigue vinculado a ese repositorio (comprobado contra GitHub: mismo `id`, dueño y rama por defecto actuales) y no es la rama por defecto; (b) todos sus commits ya están en la rama por defecto (`compare <por defecto>...<sha de la rama>` con `ahead_by = 0`) o, en el camino del PR fusionado, la cabeza de la rama es la cabeza del PR que se acaba de fusionar (cubre *squash* y *rebase*); (c) ningún PR abierto la usa como cabeza **ni como base** (GitHub cerraría ambos).
-- Si una comprobación no se puede completar (error de GitHub, presupuesto de solicitudes, tiempo), no se borra (`error`). Nunca hace fallar ni revierte la acción sobre la tarea: el vínculo se lee dentro de la transacción de la tarea (antes de la cascada) y la limpieza corre después del *commit*. Desde `5bbd220` (22 oct 2026) esa lectura bloquea primero las filas de `TaskBranches` de la tarea, en una sentencia aparte, con `UPDLOCK, HOLDLOCK, FORCESEEK (PK_TaskBranches (tid))`: una rama que se esté creando a la vez espera, falla por la FK y se borra el ref que esa petición creó, en lugar de producir un *deadlock* con `insertTaskBranch`.
+- Si una comprobación no se puede completar (error de GitHub, presupuesto de solicitudes, tiempo), no se borra (`error`). Nunca hace fallar ni revierte la acción sobre la tarea: el vínculo se lee dentro de la transacción de la tarea (antes de la cascada) y la limpieza corre después del *commit*. Desde `c6c2009` (22 oct 2026) esa lectura bloquea primero las filas de `TaskBranches` de la tarea, en una sentencia aparte, con `UPDLOCK, HOLDLOCK, FORCESEEK (PK_TaskBranches (tid))`: una rama que se esté creando a la vez espera, falla por la FK y se borra el ref que esa petición creó, en lugar de producir un *deadlock* con `insertTaskBranch`.
 - Las rutas HTTP (`POST /api/tasks/:tid/complete`, `/trash` y `DELETE /api/tasks/list/:gid/:list`) esperan como máximo 5 s y devuelven `branch` / `branches` = `{ name, outcome, url }` con `outcome` ∈ `deleted | kept_unmerged | kept_open_pr | missing | skipped | error`; el webhook y la sincronización la lanzan en segundo plano y solo la registran en el log.
 - Riesgo conocido (comentado en el código): un *push* que llegue entre las comprobaciones y el `DELETE` se pierde con la rama; GitHub no permite borrar una referencia «solo si sigue en el commit X». Las ramas que quedaron huérfanas antes de esta función no se limpian hacia atrás.
 
@@ -197,7 +197,7 @@ Además, **«Sincronizar PRs»** (funcionalidad 6) y **«Analizar con IA»** (fu
 
 **Cómo probarlo:** checklist E2E pasos 10 y 15b. Pruebas: `tests/github/{branchName,branchService}.test.js`, `tests/api/taskBranchCleanup.test.js`, `tests/db/tasks.dbtest.js`, `src/components/github/__tests__/{TaskGitHubActions,useTaskLinks,BranchToastMessage}.test.jsx`, `src/components/__tests__/RecordatoriosGitHub.test.jsx`.
 
-**Commits relacionados:** `285bf14`, `a62aee0`, `95879b9`, `349aa02`, `ab2a2a0`
+**Commits relacionados:** `444fbdf`, `a40d9f4`, `22a77cf`, `5dd16d6`, `0d0d7ad`
 
 ---
 
@@ -216,7 +216,7 @@ Además, **«Sincronizar PRs»** (funcionalidad 6) y **«Analizar con IA»** (fu
 
 **Cómo probarlo:** checklist E2E pasos 11–16. Pruebas: `tests/github/{webhookHandler,webhookSignature,syncService}.test.js`, `tests/db/{github,tasks}.dbtest.js`.
 
-**Commits relacionados:** `285bf14`, `a62aee0`, `349aa02`, `5753679`
+**Commits relacionados:** `444fbdf`, `a40d9f4`, `5dd16d6`, `a502931`
 
 ---
 
@@ -244,46 +244,46 @@ Pablo pidió arreglar **todos** los problemas que encontró la investigación. L
 
 | ID | Antes | Ahora | Commit |
 |----|-------|-------|--------|
-| A1 | Sin transacciones; las conexiones volvían al pool con estado sucio | `withTransaction` (una conexión, cola FIFO, `XACT_ABORT ON`, `LOCK_TIMEOUT`, reintento de *deadlock*) y `conn.reset()` antes de devolver la conexión | `285bf14` |
-| A2 | `execReadCommand` resolvía en el primer `doneInProc` y `execWriteCommand` siempre devolvía `undefined` | Devuelven todas las filas y el `rowCount` real; se revisaron quienes usan el valor | `285bf14` |
-| A3 | Completar una tarea eran 2 peticiones sin transacción desde la UI | `POST /api/tasks/:tid/complete` atómico (UI, webhook y sync) y `POST /api/tasks/:tid/trash` para borrar | `285bf14`, `c3856e5`, `95879b9` |
-| A4 | `createProjectFromPlan` sin rollback (datos parciales); `populate-assignments` en `server.js` | Atómico, textos truncados a las columnas; `populateAssignmentsForGroup` atómico en el modelo | `285bf14` |
-| A5 | Borrados rotos: `deleteGroup` (omitía tablas, sin `XACT_ABORT`), `deleteTask`, `deleteTasksByList` (error de FK), `leaveGroup` (usaba `dbo.Completados`, que no existe), lotes sin transacción en nodos y roles | Todos transaccionales y con la cascada completa | `285bf14` |
-| A6 | `TaskAnalytics` con FK a `Tasks`: borrar una tarea borraba su historia | Tabla de hechos histórica sin FK; completar registra `completed_at`, borrar marca `failed` | `285bf14` |
-| A7 | FKs sin índice; faltaban UNIQUE en `UserGroupRoles(uid,gr_id)`, `GroupRoles(gid,gr_name)`, `Edges(sourceId,targetId)` | Índice en todas las FKs y UNIQUE **sin borrar datos** (si hay duplicados se reporta y se omite) | `285bf14` |
-| A8 | `gid` derivable en `UserGroupRoles` y `Edges` podía contradecir a su fuente | FKs compuestas `(gr_id,gid)`, `(uid,gid)`, `(sourceId,gid)`, `(targetId,gid)` | `285bf14` |
-| A9 | El código usaba `AnalyticsConfig`, que no existía (la configuración no persistía) | Tabla creada en la migración 001 | `285bf14` |
-| A10 | Triggers sin `GO` ni instalador; `setup-db.sh` no idempotente; `sqlcmd` sin `-b` | Migraciones versionadas (`dbo.SchemaMigrations`, `.down.sql`), runner Node + `sqlcmd -b`, `setup-db.sh` idempotente, `Dockerfile` copia `migrations/` | `285bf14`, `349aa02` |
+| A1 | Sin transacciones; las conexiones volvían al pool con estado sucio | `withTransaction` (una conexión, cola FIFO, `XACT_ABORT ON`, `LOCK_TIMEOUT`, reintento de *deadlock*) y `conn.reset()` antes de devolver la conexión | `444fbdf` |
+| A2 | `execReadCommand` resolvía en el primer `doneInProc` y `execWriteCommand` siempre devolvía `undefined` | Devuelven todas las filas y el `rowCount` real; se revisaron quienes usan el valor | `444fbdf` |
+| A3 | Completar una tarea eran 2 peticiones sin transacción desde la UI | `POST /api/tasks/:tid/complete` atómico (UI, webhook y sync) y `POST /api/tasks/:tid/trash` para borrar | `444fbdf`, `f17e45c`, `22a77cf` |
+| A4 | `createProjectFromPlan` sin rollback (datos parciales); `populate-assignments` en `server.js` | Atómico, textos truncados a las columnas; `populateAssignmentsForGroup` atómico en el modelo | `444fbdf` |
+| A5 | Borrados rotos: `deleteGroup` (omitía tablas, sin `XACT_ABORT`), `deleteTask`, `deleteTasksByList` (error de FK), `leaveGroup` (usaba `dbo.Completados`, que no existe), lotes sin transacción en nodos y roles | Todos transaccionales y con la cascada completa | `444fbdf` |
+| A6 | `TaskAnalytics` con FK a `Tasks`: borrar una tarea borraba su historia | Tabla de hechos histórica sin FK; completar registra `completed_at`, borrar marca `failed` | `444fbdf` |
+| A7 | FKs sin índice; faltaban UNIQUE en `UserGroupRoles(uid,gr_id)`, `GroupRoles(gid,gr_name)`, `Edges(sourceId,targetId)` | Índice en todas las FKs y UNIQUE **sin borrar datos** (si hay duplicados se reporta y se omite) | `444fbdf` |
+| A8 | `gid` derivable en `UserGroupRoles` y `Edges` podía contradecir a su fuente | FKs compuestas `(gr_id,gid)`, `(uid,gid)`, `(sourceId,gid)`, `(targetId,gid)` | `444fbdf` |
+| A9 | El código usaba `AnalyticsConfig`, que no existía (la configuración no persistía) | Tabla creada en la migración 001 | `444fbdf` |
+| A10 | Triggers sin `GO` ni instalador; `setup-db.sh` no idempotente; `sqlcmd` sin `-b` | Migraciones versionadas (`dbo.SchemaMigrations`, `.down.sql`), runner Node + `sqlcmd -b`, `setup-db.sh` idempotente, `Dockerfile` copia `migrations/` | `444fbdf`, `5dd16d6` |
 
 #### Seguridad / backend
 
 | ID | Antes | Ahora | Commit |
 |----|-------|-------|--------|
-| S1 | Solo `/api/analytics/*` exigía JWT; tareas, grupos, nodos, aristas, etc. eran públicos y confiaban en el `uid` del body/query; `GET /api/nodes` devolvía los nodos de **todos** los grupos | JWT en todas las rutas salvo registro/login (y callback/webhook de GitHub, que se autentican con `state` y HMAC); el usuario que actúa sale del token; membresía/admin por recurso; `GET /api/nodes` eliminado | `c3856e5` |
-| S2 | Analytics: `requesterId` opcional que saltaba el control, `getUserAnalytics` sin verificar dueño, control de acceso del dashboard desactivado | Solo líderes (admin o rol que contenga «leader») ven datos de equipo y únicamente de su grupo; tendencias solo del propio usuario | `c3856e5`, `aafc3c8` |
-| S3 | `cors()` abierto, sin `helmet` ni límites de tasa, errores de BD enviados al cliente | `helmet`, CORS = `FRONTEND_URL`, límites por IP/usuario, 404 y manejador de errores con sobre `{success:false, error, code}` sin detalles internos | `c3856e5` |
-| S4 | `server.js` monolítico, imposible de probar con supertest | `app.js` (exporta la app) + `server.js` (escucha + WebSocket) | `a62aee0` |
-| S5 | Tokens sin propósito | Login firma `typ: 'access'` (HS256, 24 h); se exigen `typ` y `exp`; tokens de propósito con `aud`; mismas reglas en el WebSocket; el servidor no arranca con un `JWT_SECRET` débil | `c3856e5`, `aafc3c8`, `c1489f8` |
-| S6 | 6 de 8 suites de la API fallando (41 pruebas) | 30 suites / 747 pruebas en verde (11 sep 2026) | `c3856e5`, `a62aee0`, `a931a1a` |
+| S1 | Solo `/api/analytics/*` exigía JWT; tareas, grupos, nodos, aristas, etc. eran públicos y confiaban en el `uid` del body/query; `GET /api/nodes` devolvía los nodos de **todos** los grupos | JWT en todas las rutas salvo registro/login (y callback/webhook de GitHub, que se autentican con `state` y HMAC); el usuario que actúa sale del token; membresía/admin por recurso; `GET /api/nodes` eliminado | `f17e45c` |
+| S2 | Analytics: `requesterId` opcional que saltaba el control, `getUserAnalytics` sin verificar dueño, control de acceso del dashboard desactivado | Solo líderes (admin o rol que contenga «leader») ven datos de equipo y únicamente de su grupo; tendencias solo del propio usuario | `f17e45c`, `fc1d78d` |
+| S3 | `cors()` abierto, sin `helmet` ni límites de tasa, errores de BD enviados al cliente | `helmet`, CORS = `FRONTEND_URL`, límites por IP/usuario, 404 y manejador de errores con sobre `{success:false, error, code}` sin detalles internos | `f17e45c` |
+| S4 | `server.js` monolítico, imposible de probar con supertest | `app.js` (exporta la app) + `server.js` (escucha + WebSocket) | `a40d9f4` |
+| S5 | Tokens sin propósito | Login firma `typ: 'access'` (HS256, 24 h); se exigen `typ` y `exp`; tokens de propósito con `aud`; mismas reglas en el WebSocket; el servidor no arranca con un `JWT_SECRET` débil | `f17e45c`, `fc1d78d`, `5f38e49` |
+| S6 | 6 de 8 suites de la API fallando (41 pruebas) | 30 suites / 747 pruebas en verde (11 sep 2026) | `f17e45c`, `a40d9f4`, `62221ec` |
 
 #### IA (Python)
 
 | ID | Antes | Ahora | Commit |
 |----|-------|-------|--------|
-| P1 | `server.py` ataba la conexión al primer `sessionId`, procesaba en serie y respondía errores sin `sessionId` | Una tarea por mensaje, lock por sesión, lock global de envío, TTL de sesiones; toda respuesta lleva `sessionId` y `requestId` | `ddf7ca4` |
-| P2 | Confirmación por subcadena («si» dentro de «diseño») | Por palabra completa; el plan queda pendiente hasta que Node confirma el guardado (`save_plan_result`) | `ddf7ca4`, `9c6fc59` |
-| P3 | `llm_service.generate` devolvía los errores como texto | Excepciones tipadas; `generate_json` con modo JSON de Groq | `ddf7ca4` |
-| P4 | `requirements.txt` sin versiones y con `google-generativeai` sin usar; fecha fija en `analytics_agent.py` | Versiones fijadas, dependencia eliminada, fecha real | `ddf7ca4` |
-| P5 | `AnalyticsAgent` siempre usaba datos falsos | Node envía el `team_context` real (solo a líderes); el mock queda solo para los grupos demo `test-group-*` | `285bf14`, `ddf7ca4` |
+| P1 | `server.py` ataba la conexión al primer `sessionId`, procesaba en serie y respondía errores sin `sessionId` | Una tarea por mensaje, lock por sesión, lock global de envío, TTL de sesiones; toda respuesta lleva `sessionId` y `requestId` | `01236b9` |
+| P2 | Confirmación por subcadena («si» dentro de «diseño») | Por palabra completa; el plan queda pendiente hasta que Node confirma el guardado (`save_plan_result`) | `01236b9`, `095c5ba` |
+| P3 | `llm_service.generate` devolvía los errores como texto | Excepciones tipadas; `generate_json` con modo JSON de Groq | `01236b9` |
+| P4 | `requirements.txt` sin versiones y con `google-generativeai` sin usar; fecha fija en `analytics_agent.py` | Versiones fijadas, dependencia eliminada, fecha real | `01236b9` |
+| P5 | `AnalyticsAgent` siempre usaba datos falsos | Node envía el `team_context` real (solo a líderes); el mock queda solo para los grupos demo `test-group-*` | `444fbdf`, `01236b9` |
 
 #### Frontend
 
 | ID | Antes | Ahora | Commit |
 |----|-------|-------|--------|
-| F1 | Llamadas `fetch` sin `Authorization` | `src/api/client.js` (`apiFetch`) con `Bearer` en **todas** las llamadas y cierre de sesión en 401 | `95879b9` |
-| F2 | Chat con `rehype-raw` sin sanitizar (XSS), sin tablas, GUID en vez del nombre, bug al cambiar de usuario | `rehype-sanitize` después de `rehype-raw` + `remark-gfm`; nombre del proyecto; errores y mensajes `system` visibles | `95879b9` |
-| F3 | `CreateGroup` navegaba a `/recordatorios` (no existe); `variant` inválido en `GroupsView`; el grupo seleccionado se perdía al recargar | Corregidos; `GroupContext` restaura el grupo | `95879b9` |
-| F4 | Sin `setupTests.js`; suite `useWebSocket` fallando; completar tarea con doble llamada y sin revertir la UI | jest-dom, suite arreglada, endpoint atómico y la UI se revierte si falla | `95879b9` |
+| F1 | Llamadas `fetch` sin `Authorization` | `src/api/client.js` (`apiFetch`) con `Bearer` en **todas** las llamadas y cierre de sesión en 401 | `22a77cf` |
+| F2 | Chat con `rehype-raw` sin sanitizar (XSS), sin tablas, GUID en vez del nombre, bug al cambiar de usuario | `rehype-sanitize` después de `rehype-raw` + `remark-gfm`; nombre del proyecto; errores y mensajes `system` visibles | `22a77cf` |
+| F3 | `CreateGroup` navegaba a `/recordatorios` (no existe); `variant` inválido en `GroupsView`; el grupo seleccionado se perdía al recargar | Corregidos; `GroupContext` restaura el grupo | `22a77cf` |
+| F4 | Sin `setupTests.js`; suite `useWebSocket` fallando; completar tarea con doble llamada y sin revertir la UI | jest-dom, suite arreglada, endpoint atómico y la UI se revierte si falla | `22a77cf` |
 
 Ejemplo de F4 / A3 — completar una tarea:
 
@@ -298,23 +298,23 @@ await fetch(`${API_BASE}/api/completados`, { method: 'POST', body: JSON.stringif
 await api.post(`/api/tasks/${tid}/complete`);
 ```
 
-#### Correcciones de la ronda de revisión (`349aa02..a931a1a`)
+#### Correcciones de la ronda de revisión (`5dd16d6..62221ec`)
 
-La ola de QA, la revisión de seguridad (2 hallazgos altos, 2 medios y 5 bajos) y la revisión de código produjeron la ronda `349aa02..c1489f8`. Después, la verificación repitió el E2E sobre un contenedor nuevo creado con la imagen reconstruida (todos los hallazgos previos corregidos y todos los escenarios en verde) y la re-verificación de seguridad dio 15 hallazgos corregidos por completo; los parciales/bajos restantes se cerraron en `a931a1a`.
+La ola de QA, la revisión de seguridad (2 hallazgos altos, 2 medios y 5 bajos) y la revisión de código produjeron la ronda `5dd16d6..5f38e49`. Después, la verificación repitió el E2E sobre un contenedor nuevo creado con la imagen reconstruida (todos los hallazgos previos corregidos y todos los escenarios en verde) y la re-verificación de seguridad dio 15 hallazgos corregidos por completo; los parciales/bajos restantes se cerraron en `62221ec`.
 
 | Área | Correcciones | Commit |
 |------|--------------|--------|
-| BD | Migración 005: texto `NVARCHAR` (emoji/CJK ya no se guardan como `?`), `UserGroups.joined_at` y sucesión del admin por antigüedad (antes por username alfabético), `gr_icon` de 40, permiso de IA por grupo, hash del cuerpo del webhook con índice único; cambiar/desvincular repo borra ramas viejas; carga de trabajo cuenta asignaciones reales; login de la app con **mínimo privilegio** (`db_datareader` + `db_datawriter`) y migraciones con credenciales aparte; se quitaron `getConnection.js`, `setup.sql` y `taskmate_triggers.sql` | `349aa02` |
-| Seguridad | Una URL de *upgrade* mal formada ya no tumba el proceso; mensajes WebSocket de máx. 64 KB; el socket se cierra al expirar el token; reglas de líder en analytics; límite en recomendaciones; se quitó `POST /api/analytics/batch-update`; soporte de `TRUST_PROXY`; entrada inválida → 400 (`middleware/validate.js`) en vez de 500 | `aafc3c8` |
-| GitHub | El callback **nunca** vincula solo (siempre selección explícita del usuario que inició el flujo); token OAuth revocado; *replay* detectado por hash del cuerpo; el análisis falla rápido si GitHub no responde y respeta el permiso del grupo; presupuesto de solicitudes por instalación; límites del chat (4 000 caracteres, 20 mensajes/min), `save_plan` solo tras una vista previa confirmada | `5753679` |
-| IA | Secreto compartido en el *handshake*, rechazo de conexiones con `Origin`, escucha solo en `127.0.0.1`; topes de sesiones, tamaño de mensaje e información de proyecto | `9c6fc59` |
-| Web | Interruptor de IA para el admin, selección explícita de repo mostrando la cuenta de GitHub, comparaciones de IDs sin distinguir mayúsculas, límites de formulario iguales a los de la API, contador en el chat, cierre de sesión al expirar el token, imágenes del README solo de GitHub, build de producción sin *source maps* | `96060fd` |
-| Analytics | El job de métricas no cargaba (`node-cron` faltante) y nada lo arrancaba: ahora es opcional con `ANALYTICS_BATCH_ENABLED=true` y arranca con el servidor; el servidor rechaza `JWT_SECRET` de menos de 32 caracteres o de ejemplo | `c1489f8` |
-| Hallazgos bajos finales | Analytics por WebSocket limitado a 10/min por usuario (igual que la ruta REST); el contexto de equipo para la IA solo usa la carga y la experiencia **de ese grupo** (agregar a alguien a un grupo no expone sus otros proyectos); límites de GitHub por usuario + tope de 600 lecturas/h por miembro; `MCP_SHARED_SECRET` ≥ 32 caracteres aleatorios (misma regla que `JWT_SECRET`); color/ícono de rol validados como hex / nombre de ícono Material; la asignación en analytics verifica membresía antes de validar el cuerpo; purga diaria de la bitácora de webhooks; el login de la app no puede escribir en `dbo.SchemaMigrations`; `.env.example` usa el login de la app (`sqladmin`) y SA solo para `MIGRATION_DB_*`, con guía de `TRUST_PROXY` (número de saltos, evitar `true`) | `a931a1a` |
+| BD | Migración 005: texto `NVARCHAR` (emoji/CJK ya no se guardan como `?`), `UserGroups.joined_at` y sucesión del admin por antigüedad (antes por username alfabético), `gr_icon` de 40, permiso de IA por grupo, hash del cuerpo del webhook con índice único; cambiar/desvincular repo borra ramas viejas; carga de trabajo cuenta asignaciones reales; login de la app con **mínimo privilegio** (`db_datareader` + `db_datawriter`) y migraciones con credenciales aparte; se quitaron `getConnection.js`, `setup.sql` y `taskmate_triggers.sql` | `5dd16d6` |
+| Seguridad | Una URL de *upgrade* mal formada ya no tumba el proceso; mensajes WebSocket de máx. 64 KB; el socket se cierra al expirar el token; reglas de líder en analytics; límite en recomendaciones; se quitó `POST /api/analytics/batch-update`; soporte de `TRUST_PROXY`; entrada inválida → 400 (`middleware/validate.js`) en vez de 500 | `fc1d78d` |
+| GitHub | El callback **nunca** vincula solo (siempre selección explícita del usuario que inició el flujo); token OAuth revocado; *replay* detectado por hash del cuerpo; el análisis falla rápido si GitHub no responde y respeta el permiso del grupo; presupuesto de solicitudes por instalación; límites del chat (4 000 caracteres, 20 mensajes/min), `save_plan` solo tras una vista previa confirmada | `a502931` |
+| IA | Secreto compartido en el *handshake*, rechazo de conexiones con `Origin`, escucha solo en `127.0.0.1`; topes de sesiones, tamaño de mensaje e información de proyecto | `095c5ba` |
+| Web | Interruptor de IA para el admin, selección explícita de repo mostrando la cuenta de GitHub, comparaciones de IDs sin distinguir mayúsculas, límites de formulario iguales a los de la API, contador en el chat, cierre de sesión al expirar el token, imágenes del README solo de GitHub, build de producción sin *source maps* | `8848698` |
+| Analytics | El job de métricas no cargaba (`node-cron` faltante) y nada lo arrancaba: ahora es opcional con `ANALYTICS_BATCH_ENABLED=true` y arranca con el servidor; el servidor rechaza `JWT_SECRET` de menos de 32 caracteres o de ejemplo | `5f38e49` |
+| Hallazgos bajos finales | Analytics por WebSocket limitado a 10/min por usuario (igual que la ruta REST); el contexto de equipo para la IA solo usa la carga y la experiencia **de ese grupo** (agregar a alguien a un grupo no expone sus otros proyectos); límites de GitHub por usuario + tope de 600 lecturas/h por miembro; `MCP_SHARED_SECRET` ≥ 32 caracteres aleatorios (misma regla que `JWT_SECRET`); color/ícono de rol validados como hex / nombre de ícono Material; la asignación en analytics verifica membresía antes de validar el cuerpo; purga diaria de la bitácora de webhooks; el login de la app no puede escribir en `dbo.SchemaMigrations`; `.env.example` usa el login de la app (`sqladmin`) y SA solo para `MIGRATION_DB_*`, con guía de `TRUST_PROXY` (número de saltos, evitar `true`) | `62221ec` |
 
-Dependencias (`9917d37`): `ws ≥ 8.21`, `express ≥ 4.22`, `jsonwebtoken ≥ 9.0.3`, `uuid 11`, `react-router-dom ≥ 6.30.2`, `qs` y `uuid` fijados con `overrides`, `axios` (sin uso) eliminado; `taskmate-api/node_modules` salió del índice de Git y `*.pem` quedó ignorado.
+Dependencias (`00a4c28`): `ws ≥ 8.21`, `express ≥ 4.22`, `jsonwebtoken ≥ 9.0.3`, `uuid 11`, `react-router-dom ≥ 6.30.2`, `qs` y `uuid` fijados con `overrides`, `axios` (sin uso) eliminado; `taskmate-api/node_modules` salió del índice de Git y `*.pem` quedó ignorado.
 
-#### E2E con GitHub real (5–6 oct 2026, `ab2a2a0`)
+#### E2E con GitHub real (5–6 oct 2026, `0d0d7ad`)
 
 Checklist de [guía de la GitHub App](../../07-guias/guia-github-app.md#9-checklist-e2e-manual) con la App `taskmate-dev-pablop150`, smee y el repositorio privado `PabloP150/taskmate-fase3-demo`, grupo **E-Component**, usuario **Admin**. Todos los pasos en verde salvo el 4 (permisos de un miembro no admin), que no se probó en vivo por no tener credenciales de un segundo usuario (sí está cubierto por pruebas automáticas) y ya no se probará: el proyecto se cerró el 3 nov 2026. En la Fase 4 se creó un usuario no admin (`e2e-miembro`), pero con él se probaron por la API las reglas de CI/CD, no los controles de la pantalla `/github` de este paso.
 
@@ -358,7 +358,7 @@ La columna «Después» es el estado **al cierre de esta fase (6 oct 2026)**. Co
 | Pruebas Python (pytest) | No existían | 106 pruebas, sin red | Nueva capa | Real |
 | **Total** | **52 fallando** | **1353 pasando, 0 fallando** | | Real (6 oct 2026) |
 | E2E en vivo (BD recién creada) | — | ~226 comprobaciones (auth, IDOR con ~75 intentos entre grupos, ciclo de vida atómico, rollbacks forzados, webhook, chat, aislamiento en Python); repetido sobre un contenedor nuevo de la imagen reconstruida: todos los escenarios en verde | | Real |
-| Revisión de seguridad | — | 2 altos, 2 medios, 5 bajos → todos atendidos; re-verificación: 15 hallazgos corregidos, los parciales/bajos restantes cerrados en `a931a1a` | | Real |
+| Revisión de seguridad | — | 2 altos, 2 medios, 5 bajos → todos atendidos; re-verificación: 15 hallazgos corregidos, los parciales/bajos restantes cerrados en `62221ec` | | Real |
 | Autenticación REST | JWT solo en analytics | JWT en todas las rutas (salvo registro/login, callback y webhook) + autorización por grupo | IDOR cerrado | Real |
 | Completar tarea | 2 peticiones sin transacción | 1 endpoint atómico (UI, webhook y sync) | Sin estados parciales | Real (rollback forzado) |
 | Crear proyecto / guardar plan | Sin rollback | Una transacción | Sin datos parciales | Real |
@@ -615,9 +615,9 @@ El diagrama muestra las tablas de esta fase. La Fase 4 agregó `RepoPipelines` y
 
 1. **Revisar commits:**
    ```bash
-   git log --oneline '2c9673e..183f1cb^2'   # los 24 commits del PR #4 (la rama ya no existe)
-   git show --stat 285bf14      # BD
-   git show --stat a62aee0      # GitHub
+   git log --oneline 'b0f94b1..d6e4b20^2'   # los 24 commits del PR #4 (la rama ya no existe)
+   git show --stat 444fbdf      # BD
+   git show --stat a40d9f4      # GitHub
    ```
 
 2. **Pruebas de la API (Jest, sin BD: modelos y GitHub simulados):**
@@ -690,30 +690,30 @@ El diagrama muestra las tablas de esta fase. La Fase 4 agregó `RepoPipelines` y
 
 ## Commits Relacionados
 
-- `1d38012` — Dependencias de la fase y sobre de errores compartido (`AppError`/`sendError`)
-- `285bf14` — Transacciones, migraciones versionadas 001–004, tablas de GitHub y arreglos de integridad
-- `c3856e5` — JWT en todas las rutas y autorización por grupo
-- `a62aee0` — GitHub App, webhooks y análisis del repositorio en el chat (backend)
-- `ddf7ca4` — Enrutamiento por mensaje, errores tipados y agente de análisis de repositorios (Python)
-- `95879b9` — Cliente autenticado, página GitHub y contexto de proyecto en el chat (frontend)
-- `9917d37` — Dependencias vulnerables actualizadas y `node_modules` fuera de Git
-- `349aa02` — Migración 005, antigüedad de membresía, limpieza al cambiar de repo, mínimo privilegio
-- `aafc3c8` — WebSocket endurecido, acceso a analytics y validación de entrada
-- `5753679` — Sin vínculo automático, protección contra *replay* del webhook, límites del chat
-- `9c6fc59` — Servidor de IA autenticado, topes de recursos, guardado de plan confirmado
-- `96060fd` — Interruptor de IA, comparación de IDs, límites del chat, README endurecido
-- `c1489f8` — Job de métricas de nuevo en marcha y rechazo de `JWT_SECRET` débil
-- `a931a1a` — Cierre de los hallazgos bajos de la verificación (límites por usuario, contexto de IA acotado al grupo, purga de webhooks, `MCP_SHARED_SECRET` fuerte, `SchemaMigrations` protegida)
-- `3b1fffa`, `d7d2070`, `730a908`, `2ca49d9`, `adeade3` — Migración 006 (triggers BFS), App registrada, `start.sh` sin matar procesos ajenos, modelo de Groq vigente, `proxy-addr` 2.0.8
-- `ab2a2a0` — Limpieza segura de ramas y correcciones del E2E con GitHub real (B1–B9)
-- `164a9a6`, `c948904`, `494f9c0`, `8d3201b` — Prueba de configuración independiente de la `.env` local y documentación (capítulo, guía, resultados del E2E y ajustes de las Fases 1–2)
-- `183f1cb` — Merge del PR #4 en `master` (6 oct 2026)
+- `9ce342c` — Dependencias de la fase y sobre de errores compartido (`AppError`/`sendError`)
+- `444fbdf` — Transacciones, migraciones versionadas 001–004, tablas de GitHub y arreglos de integridad
+- `f17e45c` — JWT en todas las rutas y autorización por grupo
+- `a40d9f4` — GitHub App, webhooks y análisis del repositorio en el chat (backend)
+- `01236b9` — Enrutamiento por mensaje, errores tipados y agente de análisis de repositorios (Python)
+- `22a77cf` — Cliente autenticado, página GitHub y contexto de proyecto en el chat (frontend)
+- `00a4c28` — Dependencias vulnerables actualizadas y `node_modules` fuera de Git
+- `5dd16d6` — Migración 005, antigüedad de membresía, limpieza al cambiar de repo, mínimo privilegio
+- `fc1d78d` — WebSocket endurecido, acceso a analytics y validación de entrada
+- `a502931` — Sin vínculo automático, protección contra *replay* del webhook, límites del chat
+- `095c5ba` — Servidor de IA autenticado, topes de recursos, guardado de plan confirmado
+- `8848698` — Interruptor de IA, comparación de IDs, límites del chat, README endurecido
+- `5f38e49` — Job de métricas de nuevo en marcha y rechazo de `JWT_SECRET` débil
+- `62221ec` — Cierre de los hallazgos bajos de la verificación (límites por usuario, contexto de IA acotado al grupo, purga de webhooks, `MCP_SHARED_SECRET` fuerte, `SchemaMigrations` protegida)
+- `0b6289d`, `b2b2577`, `1c628a1`, `886b209`, `874eba0` — Migración 006 (triggers BFS), App registrada, `start.sh` sin matar procesos ajenos, modelo de Groq vigente, `proxy-addr` 2.0.8
+- `0d0d7ad` — Limpieza segura de ramas y correcciones del E2E con GitHub real (B1–B9)
+- `7e54ab4`, `a3a7970`, `4a8dce0`, `c1aa355` — Prueba de configuración independiente de la `.env` local y documentación (capítulo, guía, resultados del E2E y ajustes de las Fases 1–2)
+- `d6e4b20` — Merge del PR #4 en `master` (6 oct 2026)
 
-Cambios posteriores de la Fase 4 en el código de esta fase (ver [Cambios posteriores (Fase 4)](#cambios-posteriores-fase-4)): `8473f9d`, `3837c5c`, `5c06466`, `5bbd220`, `069da9a`, `c6c1c22`.
+Cambios posteriores de la Fase 4 en el código de esta fase (ver [Cambios posteriores (Fase 4)](#cambios-posteriores-fase-4)): `8cea4c8`, `7e1a4a5`, `66b931f`, `c6c2009`, `dcdbd78`, `b993ef4`.
 
 **Ver todos:**
 ```bash
-git log --oneline '2c9673e..183f1cb^2'
+git log --oneline 'b0f94b1..d6e4b20^2'
 ```
 
 ---
@@ -723,9 +723,9 @@ git log --oneline '2c9673e..183f1cb^2'
 - [x] Registrar la GitHub App: `taskmate-dev-pablop150` (App ID 4913756), creada el 11 sep 2026 con un *manifest* y las variables `GITHUB_*` en la `.env` de desarrollo
 - [x] Migrar la BD de desarrollo (`taskmate-sql`): respaldo completo y de triggers en `~/taskmate-backups/` y migraciones 001–006 aplicadas el 11 sep 2026 sin pérdida de datos
 - [x] Triggers de la BD de desarrollo: tenía instalada a mano una versión BFS (propaga por toda la cadena) que la 003 habría reemplazado por la de cursores (un nivel por disparo); la migración **006** la incorpora al repositorio, con pruebas de cadena, ciclos y cambio de tipo de arista
-- [x] Ejecutar el checklist E2E con la GitHub App **real** + smee sobre el repositorio de prueba privado `PabloP150/taskmate-fase3-demo`: en verde el 5–6 oct 2026, con 9 problemas encontrados y corregidos (`ab2a2a0`, ver [E2E con GitHub real](#e2e-con-github-real-56-oct-2026-ab2a2a0))
-- [x] Ramas que quedaban en GitHub al completar o borrar una tarea: limpieza segura (`ab2a2a0`)
-- [x] `db-setup.md` (raíz; hoy [guía de la BD en Docker](../../07-guias/base-de-datos-docker.md)) reescrito para las migraciones y el login de mínimo privilegio (`c948904`, 11 sep 2026)
+- [x] Ejecutar el checklist E2E con la GitHub App **real** + smee sobre el repositorio de prueba privado `PabloP150/taskmate-fase3-demo`: en verde el 5–6 oct 2026, con 9 problemas encontrados y corregidos (`0d0d7ad`, ver [E2E con GitHub real](#e2e-con-github-real-56-oct-2026-0d0d7ad))
+- [x] Ramas que quedaban en GitHub al completar o borrar una tarea: limpieza segura (`0d0d7ad`)
+- [x] `db-setup.md` (raíz; hoy [guía de la BD en Docker](../../07-guias/base-de-datos-docker.md)) reescrito para las migraciones y el login de mínimo privilegio (`a3a7970`, 11 sep 2026)
 
 **Al cierre del proyecto (3 nov 2026)** no se hará nada más en esta fase: el proyecto se detuvo después de la Fase 4. Las limitaciones conocidas y los pendientes que quedan se mantienen en un solo lugar, [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md); los riesgos de seguridad y de BD de esta fase están en [SEGURIDAD-Y-BASE-DE-DATOS.md](SEGURIDAD-Y-BASE-DE-DATOS.md#parte-c--riesgos-residuales). En resumen, lo que seguía abierto aquí:
 

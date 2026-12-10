@@ -164,4 +164,31 @@ describe('buildExisting', () => {
         expect(existing.tasks[0]).toEqual({ name: 'Task number 0 with a long name', list: 'To Do', percentage: 10 });
         expect(existing.milestones.length).toBeLessThanOrEqual(15);
     });
+
+    // The chat answered «Not specified» when asked when a task was due: the dates never reached it.
+    test('gives each task its due date as the task list shows it', () => {
+        const existing = buildExisting([
+            { name: 'Login page', list: 'To Do', percentage: 40, datetimeStr: '2026-12-08 10:30' },
+            { name: 'Deploy', list: 'Doing', percentage: 0, datetimeStr: '2026-12-09 00:00' },
+            { name: 'No date', list: 'To Do', percentage: 0, datetimeStr: null },
+        ], []);
+        expect(existing.tasks).toEqual([
+            { name: 'Login page', list: 'To Do', percentage: 40, due: '2026-12-08 10:30' },
+            { name: 'Deploy', list: 'Doing', percentage: 0, due: '2026-12-09' },
+            { name: 'No date', list: 'To Do', percentage: 0 },
+        ]);
+    });
+
+    test('a milestone keeps its calendar day east of UTC', () => {
+        const original = process.env.TZ;
+        process.env.TZ = 'Asia/Tokyo';
+        try {
+            // Nodes.date (DATE) is read as local midnight; toISOString gave 2026-12-14 here.
+            const existing = buildExisting([], [{ name: 'MVP', date: new Date(2026, 11, 15), completed: false }]);
+            expect(existing.milestones[0].date).toBe('2026-12-15');
+        } finally {
+            if (original === undefined) delete process.env.TZ;
+            else process.env.TZ = original;
+        }
+    });
 });

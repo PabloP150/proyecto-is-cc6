@@ -7,15 +7,15 @@
 > - **Las mejoras son estimaciones, no mediciones:** -71 % de latencia, -97,5 % de operaciones de BD y -65 % de bundle. La única medición (28 ago 2026) toma tiempos de lecturas que la fase no cambió.
 > - **Qué cambió después:** la Fase 3 reemplazó los borrados en lote y las inserciones en paralelo por transacciones ACID.
 > - **Cómo usarlo:** no hay nada que activar: es código interno. El código exacto de cada cambio se ve con `git show <hash>` ([tabla de commits](#tabla-de-commits)).
-> - **Estado:** ✅ código completo; mejoras sin medir. **PR:** [#2](https://github.com/PabloP150/proyecto-is-cc6/pull/2) (Fases 1 y 2), merge `7e1610f` en `master` (6 oct 2026).
+> - **Estado:** ✅ código completo; mejoras sin medir. **PR:** [#2](https://github.com/PabloP150/taskmate-app/pull/2) (Fases 1 y 2), merge `0c056ed` en `master` (6 oct 2026).
 > - **Pruebas:** las cifras de esta fase son las de su cierre: API y frontend, con 155 pruebas de las que 52 fallaban (las corrigió la Fase 3). Las del cierre del proyecto (1919) están en el [estado verificado](../../01-proyecto/cierre-del-proyecto.md#estado-verificado-al-3-nov-2026).
 > - **Dónde está el detalle:** el resto de esta página y los 5 documentos de la carpeta son el anexo ([cómo leerlos](COMO-LEER-ESTA-DOCUMENTACION.md)); limitaciones y pendientes en el [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
 
 > **Nota de cierre (3 nov 2026).** El proyecto se cerró después de la Fase 4; esta fase está completa. Al leer este capítulo y los otros cinco de la carpeta conviene tener presente:
 > - **Todas las mejoras son estimaciones estructurales, no mediciones.** Nadie midió el «antes» ni el «después» de ningún cambio. La única medición (28 ago 2026) toma tiempos de lecturas que la Fase 2 no modificó; ver [Medición real (benchmarks)](#-medición-real-benchmarks).
 > - **Los extractos de código** de este README siguen los diffs reales. Los de los documentos complementarios se corrigieron al cierre, pero son resúmenes; el código exacto se ve con `git show <hash>`.
-> - **La Fase 3 reemplazó parte de este trabajo** (`285bf14` y `349aa02`, PR #4). Los DELETE en un solo roundtrip pasaron a ser transacciones de varias sentencias. Las inserciones en paralelo de `createProjectFromPlan()` y de *populate-assignments* ahora corren en serie dentro de una transacción. La reparación de administradores pasó a la migración `004`. Se cambiaron roundtrips por atomicidad. Cada sección lo indica con una «Nota (estado al cierre)».
-> - **Los commits** llegaron a `master` con el PR #2 (merge `7e1610f`, 6 oct 2026); la rama `refactor/cleanup` se eliminó después.
+> - **La Fase 3 reemplazó parte de este trabajo** (`444fbdf` y `5dd16d6`, PR #4). Los DELETE en un solo roundtrip pasaron a ser transacciones de varias sentencias. Las inserciones en paralelo de `createProjectFromPlan()` y de *populate-assignments* ahora corren en serie dentro de una transacción. La reparación de administradores pasó a la migración `004`. Se cambiaron roundtrips por atomicidad. Cada sección lo indica con una «Nota (estado al cierre)».
+> - **Los commits** llegaron a `master` con el PR #2 (merge `0c056ed`, 6 oct 2026); la rama `refactor/cleanup` se eliminó después.
 >
 > Las limitaciones conocidas y lo que quedó sin hacer están en [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
 
@@ -28,7 +28,7 @@
 | Fechas reales del código | 10–12 mar 2026 (documentado retroactivamente) |
 | Benchmarks ejecutados | 28 ago 2026 (solo tiempos absolutos de lecturas que la fase no cambió; no miden las mejoras) |
 | Estado | ✅ Código de optimización completado · Mejoras estimadas, no medidas |
-| Rama de trabajo | `refactor/cleanup`, fusionada en `master` con el PR #2 (merge `7e1610f`, 6 oct 2026) y eliminada después |
+| Rama de trabajo | `refactor/cleanup`, fusionada en `master` con el PR #2 (merge `0c056ed`, 6 oct 2026) y eliminada después |
 
 ### Nota de transparencia
 
@@ -52,15 +52,15 @@ Cinco commits en secuencia (10–12 de marzo 2026), hechos en `refactor/cleanup`
 
 | # | Commit | Mensaje | Archivos principales | Fecha |
 |---|--------|---------|----------------------|-------|
-| 1 | `2589b55` | perf: lazy load all routes, remove dev routes, fix API key log leak | `src/App.js`, `taskmate-api/server.js` | 2026-03-10 |
-| 2 | `4969894` | perf: remove excessive console.logs and per-request HTTP logging | `taskmate-api/server.js`, `taskmate-api/controllers/analytics.controller.js` | 2026-03-10 |
-| 3 | `d7bf277` | perf: optimize db queries and parallelize independent operations | `taskmate-api/models/group.model.js`, `taskmate-api/models/tasks.model.js`, `taskmate-api/services/AnalyticsService.js`, `taskmate-api/services/ProjectService.js` | 2026-03-12 |
-| 4 | `a04a576` | perf: reduce db roundtrips, terminate zombie ws connections, parallelize batch ops | `taskmate-api/controllers/tasks.controller.js`, `taskmate-api/models/tasks.model.js`, `taskmate-api/server.js`, `taskmate-api/services/AnalyticsService.js`, `taskmate-api/services/WebSocketServer.js` | 2026-03-12 |
-| 5 | `a4148dd` | perf: batch deletes, remove unused import, fix UserMetrics join row explosion | `taskmate-api/controllers/nodes.controller.js`, `taskmate-api/models/nodes.model.js`, `taskmate-api/models/groupRoles.model.js`, `taskmate-api/services/AnalyticsService.js` | 2026-03-12 |
+| 1 | `d889f68` | perf: lazy load all routes, remove dev routes, fix API key log leak | `src/App.js`, `taskmate-api/server.js` | 2026-03-10 |
+| 2 | `7c6e69e` | perf: remove excessive console.logs and per-request HTTP logging | `taskmate-api/server.js`, `taskmate-api/controllers/analytics.controller.js` | 2026-03-10 |
+| 3 | `483351e` | perf: optimize db queries and parallelize independent operations | `taskmate-api/models/group.model.js`, `taskmate-api/models/tasks.model.js`, `taskmate-api/services/AnalyticsService.js`, `taskmate-api/services/ProjectService.js` | 2026-03-12 |
+| 4 | `f46688f` | perf: reduce db roundtrips, terminate zombie ws connections, parallelize batch ops | `taskmate-api/controllers/tasks.controller.js`, `taskmate-api/models/tasks.model.js`, `taskmate-api/server.js`, `taskmate-api/services/AnalyticsService.js`, `taskmate-api/services/WebSocketServer.js` | 2026-03-12 |
+| 5 | `e1698fd` | perf: batch deletes, remove unused import, fix UserMetrics join row explosion | `taskmate-api/controllers/nodes.controller.js`, `taskmate-api/models/nodes.model.js`, `taskmate-api/models/groupRoles.model.js`, `taskmate-api/services/AnalyticsService.js` | 2026-03-12 |
 
 ### Narrativa por commit
 
-#### Commit 1 — `2589b55` — perf: lazy load all routes, remove dev routes, fix API key log leak
+#### Commit 1 — `d889f68` — perf: lazy load all routes, remove dev routes, fix API key log leak
 
 **Frontend (React bundle)**
 
@@ -83,8 +83,8 @@ El resultado es code-splitting real: el navegador descarga el JavaScript de cada
 
 **Seguridad**
 
-1. `src/App.js` tenía dos rutas de desarrollo de React, `/websocket-test` y `/theme-test` (componentes `WebSocketTest` y `ThemeTest`), accesibles en el build de producción. Se quitaron las rutas; los archivos se borraron después (`4383f63`, `5855bb3`).
-2. `taskmate-api/server.js` tenía dos `console.log` que imprimían `LLM_PROVIDER`, `LLM_API_KEY` y `LLM_TEMPERATURE` al arrancar, lo que exponía el secreto si los logs eran accesibles. Se eliminaron. (Para entonces el LLM ya era Groq: `12ee245`, el mismo día.)
+1. `src/App.js` tenía dos rutas de desarrollo de React, `/websocket-test` y `/theme-test` (componentes `WebSocketTest` y `ThemeTest`), accesibles en el build de producción. Se quitaron las rutas; los archivos se borraron después (`e14c707`, `9e20c90`).
+2. `taskmate-api/server.js` tenía dos `console.log` que imprimían `LLM_PROVIDER`, `LLM_API_KEY` y `LLM_TEMPERATURE` al arrancar, lo que exponía el secreto si los logs eran accesibles. Se eliminaron. (Para entonces el LLM ya era Groq: `30004e4`, el mismo día.)
 
 **Impacto (estimado, no medido)**: carga inicial del frontend más liviana, menos superficie de ataque, secretos fuera de los logs.
 
@@ -92,7 +92,7 @@ El resultado es code-splitting real: el navegador descarga el JavaScript de cada
 
 ---
 
-#### Commit 2 — `4969894` — perf: remove excessive console.logs and per-request HTTP logging
+#### Commit 2 — `7c6e69e` — perf: remove excessive console.logs and per-request HTTP logging
 
 **Middleware de logging por request**
 
@@ -126,7 +126,7 @@ Se eliminó el middleware y esas 18 líneas, y se agregó un único `console.err
 
 ---
 
-#### Commit 3 — `d7bf277` — perf: optimize db queries and parallelize independent operations
+#### Commit 3 — `483351e` — perf: optimize db queries and parallelize independent operations
 
 Este commit toca el backend profundamente, corrigiendo múltiples patrones de acceso a datos:
 
@@ -156,7 +156,7 @@ AND EXISTS (
 
 **Mejora (estructural)**: de O(número total de grupos en la BD) a O(número de grupos del usuario).
 
-> **Nota (estado al cierre, 3 nov 2026):** reemplazado en la Fase 3 (`285bf14`). La reparación ya no corre en cada request: es la migración única `004_repair_group_admins.sql`, y `getGroupsByUserId()` es un `SELECT` puro. Los admins huérfanos no pueden volver a aparecer, porque `leaveGroup` / `removeMemberFromGroup` traspasan el rol de admin en la misma transacción.
+> **Nota (estado al cierre, 3 nov 2026):** reemplazado en la Fase 3 (`444fbdf`). La reparación ya no corre en cada request: es la migración única `004_repair_group_admins.sql`, y `getGroupsByUserId()` es un `SELECT` puro. Los admins huérfanos no pueden volver a aparecer, porque `leaveGroup` / `removeMemberFromGroup` traspasan el rol de admin en la misma transacción.
 
 **2. `taskmate-api/models/tasks.model.js::deleteTask()` — 2 roundtrips → 1 roundtrip**
 
@@ -180,7 +180,7 @@ return execWriteCommand(
 
 **Mejora (estructural)**: `deleteTask()` pasa de 2 roundtrips a 1. Como el controller llamaba antes a `UsertaskModel.deleteAllByTid()`, el borrado completo pasó de 3 roundtrips a 2; el commit 4 lo deja en 1.
 
-> **Nota (estado al cierre, 3 nov 2026):** reemplazado en la Fase 3 (`349aa02`). `deleteTask()` y la ruta `DELETE /api/tasks/:id` ya no existen. El «borrar» de la UI es `POST /api/tasks/:tid/trash` → `trashTask(tid)`, una sola transacción con varias sentencias: lectura con bloqueo, copia en `DeleteTask`, cierre de los hechos pendientes de `TaskAnalytics` como `'failed'` (ya no se borran), `DELETE` de `UserTask` y de `Tasks`. Ver el [Diagrama 1](#diagramas).
+> **Nota (estado al cierre, 3 nov 2026):** reemplazado en la Fase 3 (`5dd16d6`). `deleteTask()` y la ruta `DELETE /api/tasks/:id` ya no existen. El «borrar» de la UI es `POST /api/tasks/:tid/trash` → `trashTask(tid)`, una sola transacción con varias sentencias: lectura con bloqueo, copia en `DeleteTask`, cierre de los hechos pendientes de `TaskAnalytics` como `'failed'` (ya no se borran), `DELETE` de `UserTask` y de `Tasks`. Ver el [Diagrama 1](#diagramas).
 
 **3. `taskmate-api/services/AnalyticsService.js::recordTaskAssignment()` — check-then-insert → INSERT...WHERE NOT EXISTS**
 
@@ -304,7 +304,7 @@ Cada tabla derivada se agrega una vez por consulta y se une por `uid`; el motor 
 
 **Mejora (estructural, no medida)**: de una subconsulta por miembro y por columna a un número fijo de agregaciones. Ojo: las tablas derivadas agregan **toda** `UserTask` y **toda** `UserMetrics` (sin filtro por grupo). El costo sigue creciendo con el tamaño de esas tablas; no es O(1).
 
-> **Nota (estado al cierre, 3 nov 2026):** vigente. Desde `349aa02` (Fase 3) la carga cuenta todas las asignaciones de tareas existentes (`UserTask` unida a `Tasks`), sin el filtro `completed = 0`, porque `UserTask.completed` no indica si la tarea se completó. Una prueba de BD lo cubre.
+> **Nota (estado al cierre, 3 nov 2026):** vigente. Desde `5dd16d6` (Fase 3) la carga cuenta todas las asignaciones de tareas existentes (`UserTask` unida a `Tasks`), sin el filtro `completed = 0`, porque `UserTask.completed` no indica si la tarea se completó. Una prueba de BD lo cubre.
 
 **6. `taskmate-api/services/ProjectService.js::createProjectFromPlan()` — loop secuencial → Promise.all**
 
@@ -339,7 +339,7 @@ Paralelización en dos tandas (tareas, luego hitos): tiempo total ≈ 2 × t_ins
 
 ---
 
-#### Commit 4 — `a04a576` — perf: reduce db roundtrips, terminate zombie ws connections, parallelize batch ops
+#### Commit 4 — `f46688f` — perf: reduce db roundtrips, terminate zombie ws connections, parallelize batch ops
 
 Expansión del anterior:
 
@@ -358,7 +358,7 @@ Ahora el modelo batchea **las 3 tablas en una sola llamada**:
 DELETE FROM dbo.UserTask WHERE tid=@tid; DELETE FROM dbo.TaskAnalytics WHERE tid=@tid; DELETE FROM dbo.Tasks WHERE tid=@tid
 ```
 
-Y el controller deja de llamar a `UsertaskModel.deleteAllByTid()`, que quedó como código muerto hasta que se borró en `2c9673e` (31 ago 2026).
+Y el controller deja de llamar a `UsertaskModel.deleteAllByTid()`, que quedó como código muerto hasta que se borró en `b0f94b1` (31 ago 2026).
 
 **Impacto (estructural)**: de 2 roundtrips a 1 (de 3 a 1 contando el commit 3).
 
@@ -415,7 +415,7 @@ Similar a `createProjectFromPlan()`: el `for...of` sobre los usuarios activos, q
 
 ---
 
-#### Commit 5 — `a4148dd` — perf: batch deletes, remove unused import, fix UserMetrics join row explosion
+#### Commit 5 — `e1698fd` — perf: batch deletes, remove unused import, fix UserMetrics join row explosion
 
 **1. `taskmate-api/models/nodes.model.js::deleteNode()` — 2 roundtrips → 1 roundtrip**
 
@@ -427,13 +427,13 @@ Ahora: una sola query que batchea ambos DELETEs:
 DELETE FROM dbo.Edges WHERE sourceId=@nid OR targetId=@nid; DELETE FROM dbo.Nodes WHERE nid=@nid
 ```
 
-**Impacto (estructural)**: -50% roundtrips. El import `deleteEdgesByNode` se elimina del controller; la función quedó muerta hasta que se borró en `2c9673e` (31 ago 2026).
+**Impacto (estructural)**: -50% roundtrips. El import `deleteEdgesByNode` se elimina del controller; la función quedó muerta hasta que se borró en `b0f94b1` (31 ago 2026).
 
 **2. `taskmate-api/models/groupRoles.model.js::deleteGroupRole()` — 2 roundtrips → 1 roundtrip**
 
 Ídem pattern: batchear `DELETE FROM dbo.UserGroupRoles` + `DELETE FROM dbo.GroupRoles` en una sola query.
 
-> **Nota (estado al cierre, 3 nov 2026):** `deleteNode()` y `deleteGroupRole()` se reemplazaron en la Fase 3 (`285bf14`). Cada una corre ahora en una transacción con dos `tx.write` (primero la tabla con la FK, después la fila principal): dos roundtrips en vez de uno, pero atómicos.
+> **Nota (estado al cierre, 3 nov 2026):** `deleteNode()` y `deleteGroupRole()` se reemplazaron en la Fase 3 (`444fbdf`). Cada una corre ahora en una transacción con dos `tx.write` (primero la tabla con la FK, después la fila principal): dos roundtrips en vez de uno, pero atómicos.
 
 **3. `taskmate-api/services/AnalyticsService.js::getTeamAnalyticsSummary()` — Fix de row explosion (bug + performance)**
 
@@ -524,11 +524,11 @@ Ahora `UserMetrics` aporta una sola fila por `uid` y los `COUNT` cuentan cada he
 |---|---|---|---|---|
 | **Bundle inicial React** | 12 componentes (11 páginas + `Navbar`) en imports estáticos | `React.lazy()` + `Suspense` (fallback `PageLoader`) | Bundle inicial más pequeño, carga bajo demanda | Vigente (la Fase 3 agregó `GitHubPage`). Build del 3 nov: `main.js` 373 KB (119 KB gzip) + 24 chunks; sin medición «antes» |
 | **Logging por request** | `console.log` en el 100% del tráfico + 18 `console.*` en analytics | Middleware y logs de debug eliminados | Una escritura a stdout menos por request | Vigente |
-| **Seguridad: rutas dev** | `/websocket-test`, `/theme-test` (rutas de React) en el build de producción | Eliminadas | Menor superficie de ataque (cualitativo) | Vigente; archivos borrados en `4383f63` y `5855bb3` |
+| **Seguridad: rutas dev** | `/websocket-test`, `/theme-test` (rutas de React) en el build de producción | Eliminadas | Menor superficie de ataque (cualitativo) | Vigente; archivos borrados en `e14c707` y `9e20c90` |
 | **Seguridad: API key leak** | `LLM_API_KEY` impresa en stdout al arrancar | Eliminada | Secreto fuera de los logs (cualitativo) | Vigente |
 | **`getGroupsByUserId()` — reparación de admins** | UPDATE sobre todos los grupos en cada request | UPDATE acotado con JOIN + `@uid` | De O(tabla completa) a O(grupos del usuario) | Reemplazado: migración `004` y `SELECT` puro (Fase 3) |
 | **`_updateUserExpertise` + `_updateDailyMetrics`** | Secuencial (`await`, `await`) | `Promise.all` (paralelo) | De ~2t a ~t | Vigente |
-| **`getWorkloadDistribution()` — N+1** | 2 subconsultas correlacionadas por miembro | 2 tablas derivadas agregadas + LEFT JOIN | Número fijo de agregaciones en vez de una subconsulta por fila; el costo sigue creciendo con el tamaño de las tablas | Vigente; sin filtro `completed = 0` desde `349aa02` |
+| **`getWorkloadDistribution()` — N+1** | 2 subconsultas correlacionadas por miembro | 2 tablas derivadas agregadas + LEFT JOIN | Número fijo de agregaciones en vez de una subconsulta por fila; el costo sigue creciendo con el tamaño de las tablas | Vigente; sin filtro `completed = 0` desde `5dd16d6` |
 | **`createProjectFromPlan()`** | `for...await` secuencial por tarea y por hito | `Promise.all` en 2 tandas | De N × t_insert a ~2 × t_insert | Reemplazado: una transacción, INSERT en serie (Fase 3) |
 | **`batchUpdateUserMetrics()`** | Loop secuencial por usuario | `Promise.all` | De N × t a ~t (limitado por el pool) | Vigente |
 | **`populate-assignments/:groupId`** | Loop secuencial de 2N INSERTs | `Promise.all` anidado | De 2N × t a ~t (limitado por el pool) | Reemplazado: una transacción con bloqueo del grupo, en serie (Fase 3) |
@@ -540,7 +540,7 @@ Ahora `UserMetrics` aporta una sola fila por `uid` y los `COUNT` cuentan cada he
 
 ### 📏 Medición real (benchmarks)
 
-La única medición de esta fase es la corrida de `npm run test:performance` del 28 ago 2026 (`48ddea4`), con `NODE_ENV=integration-test` y SQL Server local:
+La única medición de esta fase es la corrida de `npm run test:performance` del 28 ago 2026 (`695cffa`), con `NODE_ENV=integration-test` y SQL Server local:
 
 | Prueba | Qué ejecuta | Resultado |
 |---|---|---|
@@ -551,7 +551,7 @@ La única medición de esta fase es la corrida de `npm run test:performance` del
 | Recomendaciones | Generador *mock* dentro del propio test, sin BD, equipos de 5–20 | 0–1 ms |
 
 Estos números **no dicen nada de las mejoras de la Fase 2**:
-- `getUserAnalyticsSummary()` y `getCurrentWorkload()` no se modificaron en la Fase 2 (`getUserAnalyticsSummary` es de nov 2025, `a2a7633`).
+- `getUserAnalyticsSummary()` y `getCurrentWorkload()` no se modificaron en la Fase 2 (`getUserAnalyticsSummary` es de nov 2025, `06cd72a`).
 - Los IDs de usuario son GUID sintéticos que el test nunca inserta, así que las consultas devuelven resultados vacíos.
 - No hay una corrida «antes» para comparar, y ninguna prueba ejecuta los caminos de escritura optimizados.
 
@@ -559,7 +559,7 @@ Estos números **no dicen nada de las mejoras de la Fase 2**:
 
 ### Diagrama 1 — Secuencia del borrado de una tarea: antes, después y al cierre
 
-Histórico: la Fase 3 (`349aa02`) reemplazó `deleteTask()` y la ruta `DELETE /api/tasks/:id` por `trashTask()`. El tercer bloque muestra el flujo de hoy.
+Histórico: la Fase 3 (`5dd16d6`) reemplazó `deleteTask()` y la ruta `DELETE /api/tasks/:id` por `trashTask()`. El tercer bloque muestra el flujo de hoy.
 
 ```mermaid
 sequenceDiagram
@@ -583,7 +583,7 @@ sequenceDiagram
     end
 
     rect rgb(230, 255, 230)
-    Note over Client,DB: DESPUÉS de la Fase 2 (a04a576) — 1 roundtrip con 3 DELETE en un batch
+    Note over Client,DB: DESPUÉS de la Fase 2 (f46688f) — 1 roundtrip con 3 DELETE en un batch
     Client->>Controller: DELETE /api/tasks/:id
     Controller->>Model: deleteTask(tid)
     Model->>DB: un batch con DELETE UserTask, DELETE TaskAnalytics y DELETE Tasks
@@ -611,7 +611,7 @@ sequenceDiagram
 
 ### Diagrama 2 — `getWorkloadDistribution()`: patrón N+1 corregido
 
-Etiquetas según `d7bf277`. Desde `349aa02` la tabla derivada de carga cuenta `UserTask` unida a `Tasks`, sin el filtro `completed = 0`.
+Etiquetas según `483351e`. Desde `5dd16d6` la tabla derivada de carga cuenta `UserTask` unida a `Tasks`, sin el filtro `completed = 0`.
 
 ```mermaid
 graph TB
@@ -637,22 +637,22 @@ graph TB
 
 ```bash
 # Commit 1: lazy load, rutas dev, API key leak
-git show 2589b55
+git show d889f68
 
 # Commit 2: logging
-git show 4969894
+git show 7c6e69e
 
 # Commit 3: optimizaciones DB y paralelización
-git show d7bf277
+git show 483351e
 
 # Commit 4: roundtrips, zombie WS, batch ops
-git show a04a576
+git show f46688f
 
 # Commit 5: más batch deletes, row explosion fix
-git show a4148dd
+git show e1698fd
 
 # Fase 3: transacciones que reemplazaron parte de lo anterior
-git show --stat 285bf14 349aa02
+git show --stat 444fbdf 5dd16d6
 ```
 
 ### Correr benchmarks reales (requiere SQL Server local)
@@ -681,7 +681,7 @@ npm run test:performance
 Desde la raíz del repositorio:
 
 ```bash
-# Las funciones muertas ya no existen (se borraron en 2c9673e): sin resultados
+# Las funciones muertas ya no existen (se borraron en b0f94b1): sin resultados
 git grep -n -E "deleteAllByTid|deleteEdgesByNode" -- taskmate-api
 
 # Borrado de tareas al cierre: trashTask en una transacción (Fase 3)
@@ -697,10 +697,10 @@ grep -n "lazy(" src/App.js      # una carga lazy por página
 
 Estado de cada pendiente **al cierre del proyecto (3 nov 2026)**:
 
-- **Ejecutar `npm run test:performance` contra SQL Server local y reemplazar los `N/A`**: se ejecutó el 28 ago 2026 (`48ddea4`), pero mide lecturas que la Fase 2 no cambió y no tiene una línea base «antes». Medir las mejoras de verdad: **No se realizará (proyecto cerrado el 3 nov 2026)**.
-- **Limpiar el código muerto** (`deleteAllByTid` de `usertask.model.js` y `deleteEdgesByNode` de `edges.model.js`): **Hecho** en `2c9673e` (31 ago 2026).
+- **Ejecutar `npm run test:performance` contra SQL Server local y reemplazar los `N/A`**: se ejecutó el 28 ago 2026 (`695cffa`), pero mide lecturas que la Fase 2 no cambió y no tiene una línea base «antes». Medir las mejoras de verdad: **No se realizará (proyecto cerrado el 3 nov 2026)**.
+- **Limpiar el código muerto** (`deleteAllByTid` de `usertask.model.js` y `deleteEdgesByNode` de `edges.model.js`): **Hecho** en `b0f94b1` (31 ago 2026).
 - **Validar bajo carga el heartbeat WebSocket** con clientes que se cuelgan sin cerrar: **No se realizará (proyecto cerrado el 3 nov 2026)**; las pruebas automáticas de la Fase 5 tampoco se hicieron.
-- **Confirmar la equivalencia funcional del fix de `getTeamAnalyticsSummary`** en el frontend (`AnalyticsDashboard` muestra esos conteos): nunca se verificó formalmente, y la Fase 3 rehízo los hechos de `TaskAnalytics` (`285bf14`). **No se realizará (proyecto cerrado el 3 nov 2026)**.
+- **Confirmar la equivalencia funcional del fix de `getTeamAnalyticsSummary`** en el frontend (`AnalyticsDashboard` muestra esos conteos): nunca se verificó formalmente, y la Fase 3 rehízo los hechos de `TaskAnalytics` (`444fbdf`). **No se realizará (proyecto cerrado el 3 nov 2026)**.
 
 Las limitaciones conocidas y lo que quedó sin hacer en todo el proyecto están en [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
 
@@ -711,13 +711,13 @@ Las limitaciones conocidas y lo que quedó sin hacer en todo el proyecto están 
 Toda la información de los commits mencionados se puede consultar con:
 
 ```bash
-git log --oneline --graph --all | grep -E "(perf:|2589b55|4969894|d7bf277|a04a576|a4148dd)"
+git log --oneline --graph --all | grep -E "(perf:|d889f68|7c6e69e|483351e|f46688f|e1698fd)"
 ```
 
-- **Código de la fase:** `2589b55`, `4969894`, `d7bf277`, `a04a576`, `a4148dd` (10–12 mar 2026).
-- **Benchmarks y documentación:** `48ddea4`, `e959fc0`, `b34a0ee`, `887bfea`, `ba3f1cf`, `2531272` (28 ago 2026); `2c9673e` (31 ago 2026, que también borró el código muerto); `8d3201b` (6 oct 2026).
-- **Fusión:** PR #2 (merge `7e1610f`, 6 oct 2026). La rama `refactor/cleanup` ya no existe.
-- **Cambios posteriores que reemplazaron parte de esta fase:** `285bf14` y `349aa02` (Fase 3, PR #4).
+- **Código de la fase:** `d889f68`, `7c6e69e`, `483351e`, `f46688f`, `e1698fd` (10–12 mar 2026).
+- **Benchmarks y documentación:** `695cffa`, `670cf8b`, `a1f3f33`, `7b70f65`, `4a90557`, `2c02667` (28 ago 2026); `b0f94b1` (31 ago 2026, que también borró el código muerto); `c1aa355` (6 oct 2026).
+- **Fusión:** PR #2 (merge `0c056ed`, 6 oct 2026). La rama `refactor/cleanup` ya no existe.
+- **Cambios posteriores que reemplazaron parte de esta fase:** `444fbdf` y `5dd16d6` (Fase 3, PR #4).
 
 ---
 

@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from 'react';
 import RoleForm from './RoleForm';
 import useGroupRoles from './hooks/useGroupRoles';
 import { errorMessage } from '../api/client';
+import ConfirmDialog from './ui/ConfirmDialog';
 // Helpers de color (fuera del styled para evitar recrearlos en cada invocación)
 const adjustColor = (hex, amt) => {
   let h = hex?.replace('#','') || '1976d2';
@@ -58,6 +59,8 @@ const GroupRolesPanel = ({ groupId, isLeader, roles: externalRoles, createRole: 
   const [editingRole, setEditingRole] = useState(null);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
   const [formLoading, setFormLoading] = useState(false);
+  const [roleToDelete, setRoleToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Abrir formulario para crear o editar
   const handleOpenForm = useCallback((role = null) => {
@@ -65,15 +68,20 @@ const GroupRolesPanel = ({ groupId, isLeader, roles: externalRoles, createRole: 
     setOpenForm(true);
   }, []);
 
-  // Eliminar rol
-  const handleDeleteRole = useCallback(async (role) => {
+  // Eliminar rol (después de confirmar: también se quita a quienes lo tenían)
+  const handleDeleteRole = useCallback(async () => {
+    if (!roleToDelete) return;
+    setDeleting(true);
     try {
-      await deleteRole(role.gr_id);
+      await deleteRole(roleToDelete.gr_id);
       setSnackbar({ open: true, message: 'Role deleted', severity: 'success' });
     } catch (e) {
       setSnackbar({ open: true, message: errorMessage(e, 'Could not delete the role'), severity: 'error' });
+    } finally {
+      setDeleting(false);
+      setRoleToDelete(null);
     }
-  }, [deleteRole]);
+  }, [deleteRole, roleToDelete]);
 
   const handleCloseSnackbar = useCallback(() => setSnackbar(s => ({ ...s, open: false })), []);
   const handleCloseForm = useCallback(() => { setOpenForm(false); setEditingRole(null); }, []);
@@ -89,11 +97,12 @@ const GroupRolesPanel = ({ groupId, isLeader, roles: externalRoles, createRole: 
         setSnackbar({ open: true, message: 'Role created', severity: 'success' });
       }
       setOpenForm(false);
+      setEditingRole(null);
     } catch (e) {
+      // The form stays open on the same role (edit stays edit), so the leader can fix and retry.
       setSnackbar({ open: true, message: errorMessage(e, 'Could not save the role'), severity: 'error' });
     } finally {
       setFormLoading(false);
-      setEditingRole(null);
     }
   }, [editingRole, updateRole, createRole]);
 
@@ -164,6 +173,7 @@ const GroupRolesPanel = ({ groupId, isLeader, roles: externalRoles, createRole: 
                         <Tooltip title="Edit role">
                           <IconButton
                             size="small"
+                            aria-label={`Edit role ${role.gr_name}`}
                             onClick={() => handleOpenForm(role)}
                             sx={{
                               width: 30,
@@ -188,7 +198,8 @@ const GroupRolesPanel = ({ groupId, isLeader, roles: externalRoles, createRole: 
                         <Tooltip title="Delete role">
                           <IconButton
                             size="small"
-                            onClick={() => handleDeleteRole(role)}
+                            aria-label={`Delete role ${role.gr_name}`}
+                            onClick={() => setRoleToDelete(role)}
                             sx={{
                               width: 35,
                               height: 28,
@@ -222,7 +233,7 @@ const GroupRolesPanel = ({ groupId, isLeader, roles: externalRoles, createRole: 
       {/* Modal para crear/editar rol */}
       <Dialog
         open={openForm}
-        onClose={() => setOpenForm(false)}
+        onClose={handleCloseForm}
         maxWidth="xs"
         fullWidth
         PaperProps={{
@@ -250,6 +261,15 @@ const GroupRolesPanel = ({ groupId, isLeader, roles: externalRoles, createRole: 
           />
         </Box>
       </Dialog>
+      <ConfirmDialog
+        open={Boolean(roleToDelete)}
+        title={roleToDelete ? `Delete the role “${roleToDelete.gr_name}”?` : ''}
+        message="It is also removed from every member who has it. This cannot be undone."
+        confirmLabel="Delete Role"
+        busy={deleting}
+        onConfirm={handleDeleteRole}
+        onClose={() => setRoleToDelete(null)}
+      />
       <Snackbar
         open={snackbar.open}
         autoHideDuration={3000}

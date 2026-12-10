@@ -113,6 +113,7 @@ erDiagram
 
 **Reglas que pone el código, no la base**
 - Largos máximos y fechas válidas: la API responde 400 antes de llegar a SQL (`middleware/validate.js`). `SMALLDATETIME` llega hasta el 6 jun 2079 y guarda minutos, no segundos.
+- `datetime` se escribe como parámetro `DATETIME` y SQL Server lo pasa a `SMALLDATETIME`. Con el tipo `SMALLDATETIME` de tedious 18, una medianoche local de Guatemala quedaba en el día anterior (redondea mal el desfase de 1900, -6:02:04); se corrigió el 7 dic 2026. Los días `YYYY-MM-DD` se arman en hora local (`helpers/localDate.js`).
 - Completar, mandar a la papelera y borrar una lista bloquean las filas (`UPDLOCK, HOLDLOCK`): dos operaciones sobre la misma tarea van una detrás de la otra.
 - Asignar es idempotente: si la fila (`uid`, `tid`) ya existe, no inserta otra.
 - Las tareas, las completadas y la papelera de un grupo se leen ordenadas por `created_at, created_seq` («Creation Date», el orden con que abre `/tasks`).

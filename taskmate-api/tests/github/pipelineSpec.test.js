@@ -319,7 +319,7 @@ describe('renderWorkflow', () => {
         expect(workflow.on.workflow_dispatch.inputs.environment.options).toEqual(['none', 'staging', 'production']);
         expect(workflow.permissions).toEqual({ contents: 'read' });
         expect(Object.keys(workflow.jobs)).toEqual(['ci', 'build', 'deploy', 'close']);
-        expect(workflow.jobs.ci.steps.map((s) => s.name)).toEqual(['Checkout', 'Node.js 24', 'Install dependencies', 'Static analysis', 'Pruebas', 'Build']);
+        expect(workflow.jobs.ci.steps.map((s) => s.name)).toEqual(['Checkout', 'Node.js 24', 'Install dependencies', 'Static analysis', 'Tests', 'Build']);
         expect(workflow.jobs.ci.steps.map((s) => s.run).filter(Boolean)).toEqual(['npm ci', 'npm run lint', 'npm test', 'npm run build']);
         expect(workflow.jobs.build.needs).toBe('ci');
         expect(workflow.jobs.deploy.needs).toBe('build');

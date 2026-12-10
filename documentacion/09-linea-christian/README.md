@@ -7,12 +7,12 @@
 | **Fechas planificadas** | 11–18 sep · 18–25 sep · 25 sep–9 oct · 9–23 oct · 23 oct–6 nov 2026 · — (el chatbot no está en la calendarización) |
 | **Fechas reales** | 9 oct 2026 (Vercel, archivos por tarea, chatbot local) · 18–19 nov 2026 (IA sobre el código, asistente del proyecto, interfaz en inglés) |
 | **Estado** | ✅ Vista de tareas · ✅ Vercel solo monitoreo (desplegar desde la app queda para después: los proyectos ya se publican en GitHub Pages con la Fase 4) · ✅ Audit, Generate tests y Review PR · ⏸️ Colisión de archivos pospuesta (base hecha) · ⏳ Pruebas finales pendientes |
-| **Rama** | `feature/linea-christian` (merge `fea7541`, 18 nov). Sobre ella, del 18 al 19 nov, entraron `feature/ai-server-link`, `feature/generate-tests`, `feature/ai-pr-review`, `feature/chat-assistant` y `perf/app`; todo se juntó en `test/e2e`, que se fusionó en `master` el 26 nov 2026 |
+| **Rama** | `feature/linea-christian` (merge `27d6bbf`, 18 nov). Sobre ella, del 18 al 19 nov, entraron `feature/ai-server-link`, `feature/generate-tests`, `feature/ai-pr-review`, `feature/chat-assistant` y `perf/app`; todo se juntó en `test/e2e`, que se fusionó en `master` el 26 nov 2026 |
 | **Responsable** | Christian Martínez |
 
-> **Actualizado el 26 nov 2026** contra el código de `test/e2e` (`50f77da`) más los arreglos del 26 nov
+> **Actualizado el 26 nov 2026** contra el código de `test/e2e` (`bf9d4a6`) más los arreglos del 26 nov
 > (rama `fix/christian-bugs`), todo ya en `master`. La interfaz está en
-> inglés desde el 19 nov (`d148763`), así que los botones y pestañas se citan como se ven ahora.
+> inglés desde el 19 nov (`c9d3dbb`), así que los botones y pestañas se citan como se ven ahora.
 > La parte de IA se documenta también en el módulo **10 · IA sobre el código**
 > ([arquitectura](../02-arquitectura/10-ia-sobre-el-codigo.md) ·
 > [base de datos](../03-base-de-datos/10-ia-sobre-el-codigo.md) ·
@@ -126,7 +126,7 @@ cd taskmate-api && npx jest tests/deploy
 webhook completo: éxito, fallo con mensaje, reintento duplicado, proyecto no vinculado, firma
 inválida y cuerpo manipulado, un error de BD al reclamar la entrega (responde 500 en vez de
 dejar la petición colgada, arreglado el 26 nov), más la regresión del montaje en la ruta (Express
-pasaba su `next` como plazo y el webhook respondía siempre `timeout`, `c0d28e2`). Usan el modelo simulado: no
+pasaba su `next` como plazo y el webhook respondía siempre `timeout`, `f3b3270`). Usan el modelo simulado: no
 tocan la base de datos.
 
 ### Despliegues, con cuenta de Vercel
@@ -214,7 +214,7 @@ Antes, con un proyecto seleccionado, cada mensaje lanzaba un análisis completo 
 (hasta 90 s) y bloqueaba el chat un minuto; sin proyecto, el bot empujaba a generar un plan.
 
 - **Conversación normal.** Con o sin proyecto, cada mensaje es una pregunta de chat.
-- **El proyecto es el grupo del navbar.** Desde el 19 nov (`d148763`) el chat ya no tiene selector
+- **El proyecto es el grupo del navbar.** Desde el 19 nov (`c9d3dbb`) el chat ya no tiene selector
   propio: sigue el grupo elegido en la barra de navegación (`NavGroupSelector`) y solo lo muestra
   (`ChatProjectInfo`).
 - **Contexto una sola vez.** Al primer mensaje después de elegir un proyecto, la API arma su

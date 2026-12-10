@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart TD
-    START(["Abrir TaskMate"]) --> S{"¿Sesión en esta pestaña?"}
+    START(["Abrir TaskMate"]) --> S{"¿Sesión abierta<br/>en este navegador?"}
     S -->|"no"| LOGIN["/ Login"]
     S -->|"sí"| HOME
     LOGIN -->|"Create Account"| REG["/register Crear cuenta"]
@@ -70,7 +70,7 @@ Con sesión, todas las pantallas comparten cuatro piezas:
 
 | Pieza | Qué hace | Dónde está |
 |---|---|---|
-| **Navbar** (barra superior) | Logo «TaskMate» (vuelve a `/home`), el selector de grupo, las 8 entradas (Home, Tasks, Calendar, Milestones, Groups, Analytics, GitHub y AI Bot) y el menú con el nombre del usuario, que tiene **Logout** | `src/components/Navbar.jsx` |
+| **Navbar** (barra superior) | Logo «TaskMate» (vuelve a `/home`), el selector de grupo, las 8 entradas (Home, Tasks, Calendar, Milestones, Groups, Analytics, GitHub y AI Bot) y el menú con el nombre del usuario, que tiene **Logout**. Con menos de 1366 px de ancho (celular, tableta, laptop chica) la fila no cabe: un botón ☰ («Open menu») junto al selector de grupo abre un menú con las 8 entradas, el usuario y **Logout** | `src/components/Navbar.jsx` |
 | **Selector de grupo** (junto al logo) | Muestra el grupo activo, o «Select a group» si no hay. Su menú lista tus grupos, con una palomita en el activo, y termina en **Manage groups**, que lleva a `/groups`. Elegir otro grupo cambia el de todas las pantallas. No tiene opción «ninguno» | `src/components/NavGroupSelector.jsx` |
 | **Grupo activo** | El grupo con el que trabajan Tasks, Calendar, Milestones, Analytics, GitHub y el chat. Se cambia con el selector de grupo o con un clic en el grupo dentro de **Groups**. Al iniciar sesión se activa el primer grupo de tu lista | `src/components/GroupContext.jsx` |
 | **Avisos de CI/CD** | Mensajes abajo a la derecha (fallos, deploys, solicitudes). **View** activa ese grupo y abre su pestaña CI/CD; **Open site** abre el sitio publicado, si el aviso lo trae | `src/components/realtime/CicdNotifications.jsx` |
@@ -100,7 +100,7 @@ Con sesión, todas las pantallas comparten cuatro piezas:
 | `/analytics` | Analytics | Panel del equipo (solo líderes) | [Analytics](06-analytics.md) |
 | `/github` | GitHub | Pestañas Repository, Files y Commits; arriba, «Sync PRs» y «Analyze with AI» | [GitHub](07-github.md) |
 | `/github` (pestaña CI/CD) | GitHub | Pipeline, ejecuciones y despliegues. `/github?tab=cicd` abre esta pestaña | [CI/CD](08-cicd.md) |
-| `/github` (pestaña «Vercel (monitoring)») | GitHub | Los últimos 20 despliegues que avisó Vercel; se recargan con «Refresh». El admin vincula el proyecto con su «Vercel Project ID». Sin repositorio conectado vuelve a Repository | [CI/CD](08-cicd.md) |
+| `/github` (pestaña «Vercel (monitoring)») | GitHub | Los últimos 20 despliegues que avisó Vercel; se recargan solos con cada aviso (y con «Refresh»). El admin vincula el proyecto con su «Vercel Project ID». Sin repositorio conectado está desactivada | [CI/CD](08-cicd.md) |
 | `/chat` | AI Bot | Chat con la IA sobre el grupo activo: respuestas en streaming, «Propose tasks» y análisis del repositorio | [Chat IA](05-chat-ia.md) |
 | (todas) | — | Avisos en vivo | [Tiempo real y avisos](09-tiempo-real-y-avisos.md) |
 
@@ -123,7 +123,7 @@ Con sesión, todas las pantallas comparten cuatro piezas:
 
 ## Sesión
 1. Al iniciar sesión, la API entrega un JWT (token firmado) de 24 h y el navegador lo guarda.
-2. Una pestaña o ventana nueva del navegador empieza sin sesión. Recargar la misma pestaña la conserva.
+2. Recargar o abrir otra pestaña conserva la sesión y el grupo activo. Salir en una pestaña sale en todas, y entrar en una entra en las demás. Un navegador recién abierto empieza sin sesión ([cómo funciona](../06-flujos/01-usuarios-y-acceso.md#ciclo-de-la-sesión-en-el-navegador)).
 3. Si la API responde que el token ya no vale, la app cierra la sesión y vuelve a `/`.
 
 ## Carga bajo demanda

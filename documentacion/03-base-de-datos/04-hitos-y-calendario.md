@@ -75,6 +75,11 @@ Valores de `Edges.prerequisite`:
 - Borrar un grupo: `group.model.deleteGroupCascade` borra `Edges` y luego `Nodes`, junto con el resto del grupo.
 - Completar o mandar a la papelera una tarea no borra su hito importado: no hay FK entre `Nodes` y `Tasks`.
 
+**El % de un hito importado y el de su tarea** (sin migración: lo hace el modelo, `nodes.model.withTaskSync`)
+- Fijar el % de un hito o cambiar el tipo de una flecha corre en una transacción: guarda el % de los hitos del grupo, hace el cambio (los triggers mueven los que dependen) y copia a `Tasks.percentage` el % de cada hito con `nid = tid` que cambió de verdad.
+- Editar el % de una tarea o completarla hace lo contrario (`followTaskProgress`): pone ese % en el hito con el mismo id, `completed = 1` solo con 100, y los hitos que eso mueve pasan su % a sus tareas.
+- Los pares que el cambio no movió no se tocan, así que un par desfasado de antes no se pisa.
+
 **Triggers (migración 006, reemplazan a los de la 003)**
 - `UpdateTargetNodePercentage`, sobre `Nodes`, después de cada `UPDATE` que cambia `percentage`:
   1. Toma los hitos que cambiaron y sus destinos por flechas progresoras (nivel 1).
@@ -99,7 +104,7 @@ Valores de `Edges.prerequisite`:
 | `models/nodes.model.js` | `addNode`, `getNodeLayout` (bloquea el rango para que dos planes no usen la misma fila del lienzo) | `services/ProjectService.js`: planes del chat y del análisis del repositorio |
 | `models/nodes.model.js` | `getNodesByGroupId` | `services/UserSession.js`: hasta 15 hitos del grupo (nombre, fecha y `completed`) que van a la IA en el contexto del chat y al analizar el repositorio |
 | `models/edges.model.js` | `addEdge`, `getEdgesById`, `getEdgesByGroupId`, `updatePrerequisite`, `deleteEdge`, `deleteEdgeBySource` | `controllers/edges.controller.js` |
-| `models/tasks.model.js` | `updateTaskFromNode` | `PUT /api/tasks/nodes/:id`: copia nombre, descripción y fecha del hito a su tarea |
+| `models/tasks.model.js` | `updateTaskFromNode` | `PUT /api/tasks/nodes/:id`: copia nombre y descripción del hito a su tarea; con un día (`YYYY-MM-DD`) la mueve a ese día y conserva su hora (`DATEADD`/`DATEDIFF`) |
 | `models/access.model.js` | `resolveGroupId('node' \| 'edge')` | Guardias de `middleware/groupAccess.js` |
 | `models/group.model.js` | `deleteGroupCascade` | Borrar un grupo |
 

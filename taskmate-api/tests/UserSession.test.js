@@ -170,7 +170,7 @@ describe('UserSession', () => {
             llmService.emit(session.sessionId, { event: 'save_plan', sessionId: session.sessionId, requestId: 'r', data: { plan: { project_name: 'Tienda online' }, original_message: 'x' } });
             await new Promise((r) => setImmediate(r));
             const msg = lastOfType(ws, 'system');
-            expect(msg).toMatchObject({ event: 'project_created', content: 'Proyecto "Tienda online" creado', groupId: 'AAAA-GUID', groupName: 'Tienda online' });
+            expect(msg).toMatchObject({ event: 'project_created', content: 'Project "Tienda online" created', groupId: 'AAAA-GUID', groupName: 'Tienda online' });
             expect(msg.content).not.toContain('AAAA-GUID');
         });
 
@@ -233,7 +233,7 @@ describe('UserSession', () => {
         test('plan reply (by requestId) → repo_plan, sanitized and deduped, kept for history_restore', async () => {
             const request = await startAnalysis();
             const msg = await replyPlan(request);
-            expect(msg).toMatchObject({ type: 'repo_plan', requestId: 'client-1', groupId: GID, groupName: 'Mi proyecto', content: expect.stringContaining('Plan propuesto') });
+            expect(msg).toMatchObject({ type: 'repo_plan', requestId: 'client-1', groupId: GID, groupName: 'Mi proyecto', content: expect.stringContaining('Proposed plan') });
             expect(msg.planId).toMatch(/^[0-9a-f-]{36}$/);
             expect(new Date(msg.expiresAt).getTime() - Date.now()).toBeGreaterThan(29 * 60 * 1000);
             expect(msg.plan.tasks.map((t) => t.name)).toEqual(['Tests de API']);
@@ -393,6 +393,29 @@ describe('UserSession', () => {
 
     describe('repo_plan_confirm / discard', () => {
         const getPlan = async () => replyPlan(await startAnalysis());
+
+        test('a proposed milestone the group already has comes marked existing, with its date', async () => {
+            nodesModel.getNodesByGroupId.mockResolvedValue([{ name: 'beta', date: new Date(2030, 0, 15), completed: false }]);
+            const { plan } = await getPlan();
+            expect(plan.milestones).toEqual([expect.objectContaining({ name: 'beta', target_date: '2030-01-15', existing: true })]);
+        });
+
+        test('a plan with nothing new is not offered: the chat explains it', async () => {
+            nodesModel.getNodesByGroupId.mockResolvedValue([{ name: 'Beta', date: new Date(2030, 0, 15), completed: false }]);
+            tasksModel.getTasksByGroupId.mockResolvedValue([{ name: 'Tests de API', list: 'Beta', percentage: 0 }, { name: 'Existing task', list: 'To Do', percentage: 0 }]);
+            const request = await startAnalysis();
+            llmService.emit(session.sessionId, { event: 'repo_analysis_plan', requestId: request.requestId, sessionId: session.sessionId, data: { plan: validPlan() } });
+            await new Promise((r) => setImmediate(r));
+            expect(lastOfType(ws, 'repo_plan')).toBeUndefined();
+            expect(lastOfType(ws, 'error')).toMatchObject({ code: 'REPO_PLAN_NOTHING_NEW', kind: 'analysis', content: expect.stringContaining('nothing new to add') });
+            expect(session.analysis).toBeNull();
+        });
+
+        test('the saved message reads in English', async () => {
+            const { planId } = await getPlan();
+            await session.handleMessage({ type: 'repo_plan_confirm', planId });
+            expect(lastOfType(ws, 'repo_plan_saved').content).toBe('Plan saved: 1 task and 1 new milestone.');
+        });
 
         test('confirm saves through addPlanToGroup once', async () => {
             const { planId, plan } = await getPlan();
@@ -1021,7 +1044,7 @@ describe('UserSession', () => {
             llmService.emit(session.sessionId, { event: 'save_plan', sessionId: session.sessionId, requestId: 'r',
                 data: { plan: { project_name: 'Tienda online' }, original_message: 'x', target_group_id: GID } });
             await new Promise((r) => setImmediate(r));
-            expect(lastOfType(ws, 'system').content).toMatch(/solo el admin del grupo/);
+            expect(lastOfType(ws, 'system').content).toMatch(/only the group admin can save it there/);
         });
 
         // Regression (review): the empty context was cached, so a repository or tasks added later were not
@@ -1044,7 +1067,7 @@ describe('UserSession', () => {
             expect(projectService.fillEmptyGroupFromPlan).toHaveBeenCalledWith(GID, { project_name: 'Tienda online' }, 'x', UID);
             expect(projectService.createProjectFromPlan).not.toHaveBeenCalled();
             expect(lastOfType(ws, 'system')).toMatchObject({ event: 'project_created', groupId: GID, filled: true,
-                content: 'Proyecto "Tienda online" creado en este grupo' });
+                content: 'Project "Tienda online" created in this group' });
         });
 
         test('if that group is no longer empty, the plan becomes a new project and says why', async () => {
@@ -1055,7 +1078,7 @@ describe('UserSession', () => {
                 data: { plan: { project_name: 'Tienda online' }, original_message: 'x', target_group_id: GID } });
             await new Promise((r) => setImmediate(r));
             expect(projectService.createProjectFromPlan).toHaveBeenCalledTimes(1);
-            expect(lastOfType(ws, 'system')).toMatchObject({ groupId: 'NEW', filled: false, content: expect.stringMatching(/grupo nuevo/) });
+            expect(lastOfType(ws, 'system')).toMatchObject({ groupId: 'NEW', filled: false, content: expect.stringMatching(/created as a new group/) });
         });
 
         test('a plan with no target group is created as a new project, as before', async () => {
@@ -1064,7 +1087,7 @@ describe('UserSession', () => {
             llmService.emit(session.sessionId, { event: 'save_plan', sessionId: session.sessionId, requestId: 'r', data: { plan: { project_name: 'Tienda online' }, original_message: 'x' } });
             await new Promise((r) => setImmediate(r));
             expect(projectService.fillEmptyGroupFromPlan).not.toHaveBeenCalled();
-            expect(lastOfType(ws, 'system')).toMatchObject({ content: 'Proyecto "Tienda online" creado', filled: false });
+            expect(lastOfType(ws, 'system')).toMatchObject({ content: 'Project "Tienda online" created', filled: false });
         });
     });
 });

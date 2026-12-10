@@ -127,7 +127,7 @@ La matriz completa, acción por acción, está en [Permisos por rol](00-permisos
 - **El chat sigue al grupo del navbar.** Con un grupo con datos, responde sobre ese proyecto y propone tareas solo si se le pide; cada proyecto tiene su propia conversación. Con «New project» o sin grupo, arma un plan que crea un **grupo nuevo**, y quien lo pidió queda como admin. En un grupo sin usar (como el grupo personal de una cuenta nueva), el plan se guarda en ese grupo si quien confirma es su admin.
 - **Sin repositorio no hay GitHub ni CI/CD.** Las pestañas Files, Commits y CI/CD se activan cuando el admin conecta el repositorio. «Vercel (monitoring)» no está deshabilitada, pero vuelve a Repository mientras no haya repo, y las tareas no muestran «View task files».
 - **La IA sobre el repositorio pide permiso.** Mientras el admin no active «Allow AI analysis», no hay análisis del repo, el chat no ve el repo, «Propose with AI» no propone el pipeline, y «Audit», «Generate tests» y «Review PR» (también la revisión automática) no corren.
-- **Vercel solo informa.** TaskMate guarda lo que Vercel avisa del proyecto vinculado; no despliega ahí ni se actualiza en vivo («Refresh»).
+- **Vercel solo informa.** TaskMate guarda lo que Vercel avisa del proyecto vinculado; no despliega ahí. La lista se actualiza sola cuando llega un aviso de Vercel (desde el 7 dic 2026).
 
 ## Para saber más
 - [Recorridos de usuario](00-recorridos-de-usuario.md): un día típico de cada rol.

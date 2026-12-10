@@ -101,16 +101,16 @@ journey
       Rollback si algo sale mal: 4: Admin
     section Vercel, solo monitoreo
       Abrir Vercel (monitoring): 5: Admin
-      Pegar el Project ID y Vincular: 4: Admin
+      Pegar el Project ID y pulsar Link: 4: Admin
       Agregar el webhook en Vercel: 3: Admin, Vercel
-      Ver despliegues con Refresh: 4: Admin, Vercel
+      Ver los despliegues en vivo: 4: Admin, Vercel
 ```
 
 - «Push to repository» hace un commit de `.github/workflows/taskmate-ci.yml` en la rama principal. Si hay deploy, también activa GitHub Pages.
 - Staging se actualiza solo con cada push a la rama principal que pasa el CI.
 - Solo se publican versiones que pasaron el CI de TaskMate en la rama principal.
 - «Publish to production» publica ya; «Approve» publica lo que pidió un miembro con «Request production».
-- En Vercel, el webhook apunta a `/api/deploy/webhook/vercel` con eventos de despliegue, y su secreto va en `VERCEL_WEBHOOK_SECRET` de la API. El botón «Vincular» es uno de los pocos textos que quedaron en español.
+- En Vercel, el webhook apunta a `/api/deploy/webhook/vercel` con eventos de despliegue, y su secreto va en `VERCEL_WEBHOOK_SECRET` de la API. El botón para vincular dice «Link».
 - «Vercel (monitoring)» solo muestra lo que Vercel avisa: TaskMate no despliega ahí y la lista no se actualiza en vivo. Los miembros la ven; solo el admin vincula o quita el proyecto («Unlink»).
 
 ## 4. Líder: revisar el equipo con analytics

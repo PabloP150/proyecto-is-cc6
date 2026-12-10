@@ -550,7 +550,7 @@ const describeStages = (spec) => {
     if (spec.install) add('install', 'Install dependencies', installCommands(spec));
     if (spec.lint) add('lint', 'Static analysis', spec.lint.kind === 'ruff' ? [RUFF_COMMAND] : [scriptCommand(spec.lint)]);
     if (spec.audit) add('audit', 'Dependency audit', [AUDIT_COMMAND]);
-    if (spec.test) add('test', 'Pruebas', spec.test.kind === 'pytest' ? [PYTEST_COMMAND] : [scriptCommand(spec.test)]);
+    if (spec.test) add('test', 'Tests', spec.test.kind === 'pytest' ? [PYTEST_COMMAND] : [scriptCommand(spec.test)]);
     if (spec.build) add('build', 'Build', [scriptCommand(spec.build)]);
     if (spec.project.stack === 'static' && spec.deploy) add('check', 'Check the site', [`test -f ${joinPath(spec.deploy.outputDir, 'index.html')}`]);
     if (spec.deploy) {
@@ -666,7 +666,7 @@ const ciSteps = (out, spec) => {
     }
     if (spec.audit) step(out, 'Dependency audit', { run: [AUDIT_COMMAND] });
     if (spec.test) {
-        step(out, 'Pruebas', {
+        step(out, 'Tests', {
             run: spec.test.kind === 'pytest' ? [PYTEST_INSTALL, PYTEST_COMMAND] : [scriptCommand(spec.test)],
         });
     }

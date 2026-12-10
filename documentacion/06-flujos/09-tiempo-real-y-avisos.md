@@ -1,6 +1,6 @@
 # Tiempo real y avisos: flujos
 
-**En una frase:** el navegador se suscribe a sus grupos por `/events`; cuando GitHub avisa de una ejecución o de un deploy (o cambia una solicitud de producción), la API reparte el evento a los miembros, las pantallas se recargan y puede aparecer un aviso. Los despliegues de Vercel no siguen este camino.
+**En una frase:** el navegador se suscribe a sus grupos por `/events`; cuando GitHub avisa de una ejecución o de un deploy (o cambia una solicitud de producción), la API reparte el evento a los miembros, las pantallas se recargan y puede aparecer un aviso. Desde el 7 dic 2026 también llegan así los despliegues de Vercel (`vercel_deployment`), que solo recargan su pestaña.
 
 ## Flujo principal: de GitHub al aviso
 
@@ -90,7 +90,7 @@ Los eventos de un mismo grupo llegan en orden: mientras uno espera su comprobaci
 4. El navegador manda `subscribe` con sus grupos: al conectar, al reconectar y cuando cambian.
 5. El hub deja los grupos donde es miembro y responde `subscribed`.
 6. GitHub manda un webhook; la API verifica la firma, registra la entrega y busca los grupos del repositorio.
-7. La API publica el evento en cada grupo; `deploy_request` lo publica sin pasar por GitHub.
+7. La API publica el evento en cada grupo; `deploy_request` lo publica sin pasar por GitHub y `vercel_deployment`, al guardar un despliegue de Vercel.
 8. El hub re-verifica la membresía si hace falta y envía el evento a cada socket del grupo.
 9. Las pantallas de ese grupo recargan, agrupando ráfagas (1 s la lista, 800 ms detalle y entornos).
 10. `CicdNotifications` decide el aviso; el de una ejecución terminada espera 3 s por si antes llega el del deploy. «View» activa el grupo y abre `/github?tab=cicd`.
@@ -113,7 +113,7 @@ Los eventos de un mismo grupo llegan en orden: mientras uno espera su comprobaci
 | Te sacan de un grupo | — | Puedes recibir sus eventos hasta 5 min más; luego dejan de llegar |
 | Webhook con firma inválida | HTTP 401 | Nadie recibe nada |
 | Webhook de un repositorio sin grupo | Entrega `ignored` | Nadie recibe nada |
-| Cambia un despliegue de Vercel | — | Ningún aviso ni recarga: el webhook de Vercel no publica en `/events`. Se ve al abrir «Vercel (monitoring)» o con «Refresh» |
+| Cambia un despliegue de Vercel | `vercel_deployment` | La pestaña «Vercel (monitoring)» recarga la lista (sin aviso flotante). Un reintento atrasado de Vercel no se anuncia |
 
 ## Para saber más
 
@@ -121,7 +121,7 @@ Los eventos de un mismo grupo llegan en orden: mientras uno espera su comprobaci
 - Quién ve cada aviso: [04-casos-de-uso/09-tiempo-real-y-avisos.md](../04-casos-de-uso/09-tiempo-real-y-avisos.md)
 - Cómo se ven: [05-interfaz/09-tiempo-real-y-avisos.md](../05-interfaz/09-tiempo-real-y-avisos.md)
 - Webhooks, ejecuciones y deploys: [08-cicd.md](08-cicd.md)
-- El webhook de Vercel, que no pasa por aquí: [08-cicd.md](08-cicd.md#monitoreo-de-vercel-del-webhook-a-la-pestaña)
+- El webhook de Vercel, que guarda el despliegue antes de publicarlo aquí: [08-cicd.md](08-cicd.md#monitoreo-de-vercel-del-webhook-a-la-pestaña)
 - El chat por `/chat`: [05-chat-ia.md](05-chat-ia.md)
 - Pruebas: `taskmate-api/tests/realtime.test.js`, `taskmate-api/tests/api/websocket.test.js`, `taskmate-api/tests/middleware/cors.test.js` (`ALLOW_LAN_ORIGINS`), `src/components/realtime/__tests__/Realtime.test.jsx`
 - Limitaciones conocidas: [cierre de la línea de Pablo y estado](../01-proyecto/cierre-del-proyecto.md#limitaciones-conocidas)

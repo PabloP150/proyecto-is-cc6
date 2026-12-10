@@ -148,6 +148,7 @@ const MemberRow = ({ member, selectedMembers, onToggle }) => {
         onChange={() => onToggle(member)}
         onClick={(e) => e.stopPropagation()}
         name={member.username}
+        inputProps={{ 'aria-label': member.username }}
         color="primary"
         sx={{
           '& .MuiSwitch-switchBase.Mui-checked': { color: '#3b82f6' },

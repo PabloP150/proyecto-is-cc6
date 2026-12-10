@@ -81,7 +81,7 @@ function PlanTask({ task }) {
         <CategoryChip category={text(task.category)} />
         {due && (
           <Typography variant="caption" color="text.secondary">
-            Vence: {due}
+            Due: {due}
           </Typography>
         )}
       </Box>
@@ -150,11 +150,13 @@ function PlanBody({ plan, content }) {
       )}
       {plan.milestones.map((milestone, index) => {
         const target = formatDay(text(milestone.target_date));
+        // A milestone the group already has: confirming puts the tasks into it, it is not created again.
+        const subtitle = [milestone.existing ? 'Existing milestone' : '', target ? `Target: ${target}` : ''].filter(Boolean).join(' · ');
         return (
           <TaskGroup
             key={`${text(milestone.key)}-${index}`}
             title={text(milestone.name) || 'Unnamed milestone'}
-            subtitle={target ? `Target: ${target}` : ''}
+            subtitle={subtitle}
             description={text(milestone.description)}
             tasks={plan.byKey.get(text(milestone.key)) || []}
           />
@@ -224,17 +226,20 @@ export default function RepoPlanCard({ message, onConfirm, onDiscard, busy = fal
   const groupName = text(msg.groupName) || 'the project';
   const taskCount = plan.tasks.length;
   const milestoneCount = plan.milestones.length;
+  const existingCount = plan.milestones.filter((m) => m.existing === true).length;
+  const newMilestoneCount = milestoneCount - existingCount;
+  const andMilestones = (n) => (n > 0 ? ` and ${plural(n, 'milestone', 'milestones')}` : '');
   const readOnly = compact || finalStatus === 'saved' || finalStatus === 'discarded' || finalStatus === 'expired';
 
   if (readOnly) {
     const created = msg.created || {};
     const savedTasks = countOr(created.tasks, taskCount);
-    const savedMilestones = countOr(created.milestones, milestoneCount);
+    const savedMilestones = countOr(created.milestones, newMilestoneCount);
     let icon = <AutoAwesomeIcon sx={{ color: 'primary.light' }} aria-hidden />;
     let summary = `Proposed plan for “${groupName}”: ${plural(taskCount, 'task', 'tasks')} and ${plural(milestoneCount, 'milestone', 'milestones')}.`;
     if (finalStatus === 'saved') {
       icon = <CheckCircleIcon sx={{ color: 'success.main' }} aria-hidden />;
-      summary = `Plan saved to “${groupName}”: ${plural(savedTasks, 'task created', 'tasks created')} and ${plural(savedMilestones, 'milestone', 'milestones')}.`;
+      summary = `Plan saved to “${groupName}”: ${plural(savedTasks, 'task created', 'tasks created')}${andMilestones(savedMilestones)}.`;
     } else if (finalStatus === 'discarded') {
       icon = <BlockIcon sx={{ color: 'text.secondary' }} aria-hidden />;
       summary = `Plan discarded (${plural(taskCount, 'proposed task', 'proposed tasks')}).`;
@@ -302,6 +307,7 @@ export default function RepoPlanCard({ message, onConfirm, onDiscard, busy = fal
       </Box>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
         {plural(taskCount, 'task', 'tasks')} · {plural(milestoneCount, 'milestone', 'milestones')}
+        {existingCount > 0 ? ` (${existingCount} existing)` : ''}
       </Typography>
       <Divider sx={{ mb: 1, borderColor: 'rgba(255, 255, 255, 0.1)' }} />
 
@@ -314,7 +320,9 @@ export default function RepoPlanCard({ message, onConfirm, onDiscard, busy = fal
         </Typography>
       ) : (
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-          Confirming creates {plural(taskCount, 'task', 'tasks')} and {plural(milestoneCount, 'milestone', 'milestones')} in “{groupName}”.
+          Confirming creates {plural(taskCount, 'task', 'tasks')}
+          {andMilestones(newMilestoneCount)} in “{groupName}”.
+          {existingCount > 0 ? ' Tasks for an existing milestone go into it.' : ''}
         </Typography>
       )}
       <Stack direction="row" spacing={1} justifyContent="flex-end">

@@ -2,12 +2,12 @@
 
 **Documento:** Comparación línea por línea de los cambios de código y estimación de mejora en cada uno  
 **Fecha:** 28 ago 2026 (corregido al cierre del proyecto, 3 nov 2026)  
-**Commits analizados:** `d7bf277`, `a04a576`, `a4148dd`, `2589b55`, `4969894`
+**Commits analizados:** `483351e`, `f46688f`, `e1698fd`, `d889f68`, `7c6e69e`
 
 > **Nota de cierre (3 nov 2026).**
 > - **Todas las cifras de mejora de este documento son estimaciones ilustrativas, no mediciones:** milisegundos, porcentajes, timelines y conteos de operaciones. Salen de tiempos supuestos (por ejemplo, ~10 ms por roundtrip). Nadie midió el «antes» ni el «después»; la única medición de la fase no evalúa estos cambios ([README, Medición real](README.md#-medición-real-benchmarks)).
 > - **Los extractos de código** se corrigieron al cierre para seguir los diffs reales. Son resúmenes: el código exacto se ve con `git show <hash>`.
-> - **La Fase 3 (`285bf14`, `349aa02`) reemplazó** las secciones 1 y 3 (ejemplo 2) y los borrados de nodos y roles: ahora son transacciones de varias sentencias, que cambian roundtrips por atomicidad. Cada sección lo indica con una «Nota (estado al cierre)».
+> - **La Fase 3 (`444fbdf`, `5dd16d6`) reemplazó** las secciones 1 y 3 (ejemplo 2) y los borrados de nodos y roles: ahora son transacciones de varias sentencias, que cambian roundtrips por atomicidad. Cada sección lo indica con una «Nota (estado al cierre)».
 >
 > Lo que quedó sin hacer está en [cierre del proyecto](../../01-proyecto/cierre-del-proyecto.md).
 
@@ -29,7 +29,7 @@
 
 ## 1. `deleteTask()` — De 2 Roundtrips a 1 Roundtrip
 
-### Antes (Commit d7bf277^)
+### Antes (Commit 483351e^)
 
 ```javascript
 const deleteTask = async (tid) => {
@@ -47,7 +47,7 @@ const deleteTask = async (tid) => {
 - Además, el controller llamaba antes a `UsertaskModel.deleteAllByTid(tid)`: el borrado completo eran 3 roundtrips
 - Tiempo total (supuesto ilustrativo de ~10 ms por roundtrip): `latencia_network × 2 = ~20ms`
 
-### Después (Commit d7bf277)
+### Después (Commit 483351e)
 
 ```javascript
 const deleteTask = async (tid) => {
@@ -64,7 +64,7 @@ const deleteTask = async (tid) => {
 - SQL Server recibe UNA sola query con 2 comandos separados por `;`
 - SQL Server los ejecuta secuencialmente en el motor (no hay overhead de red entre ellos)
 - 1 roundtrip en lugar de 2
-- El commit `a04a576` agregó `DELETE FROM dbo.UserTask` al mismo batch y quitó la llamada del controller: el borrado completo quedó en 1 roundtrip
+- El commit `f46688f` agregó `DELETE FROM dbo.UserTask` al mismo batch y quitó la llamada del controller: el borrado completo quedó en 1 roundtrip
 - **Mejora estimada: -50% de roundtrips en esta función**
 - Tiempo total (mismo supuesto): `latencia_network × 1 = ~10ms`
 
@@ -75,13 +75,13 @@ Suponiendo que `deleteTask()` se llama 100 veces en un ciclo de trabajo:
 - **Después:** 100 × 1 roundtrip = 100 roundtrips
 - **Ahorro:** 100 roundtrips eliminados
 
-> **Nota (estado al cierre, 3 nov 2026):** reemplazado en la Fase 3 (`349aa02`). `deleteTask()` y `DELETE /api/tasks/:id` ya no existen. El «borrar» de la UI es `POST /api/tasks/:tid/trash` → `trashTask(tid)`. Corre en una transacción con una petición por sentencia: lectura con `UPDLOCK, HOLDLOCK`, copia en `DeleteTask`, cierre de los hechos pendientes de `TaskAnalytics` como `'failed'`, `DELETE` de `UserTask`, lectura de la rama vinculada y `DELETE` de `Tasks`. Son más roundtrips que en marzo, pero el borrado ahora es atómico.
+> **Nota (estado al cierre, 3 nov 2026):** reemplazado en la Fase 3 (`5dd16d6`). `deleteTask()` y `DELETE /api/tasks/:id` ya no existen. El «borrar» de la UI es `POST /api/tasks/:tid/trash` → `trashTask(tid)`. Corre en una transacción con una petición por sentencia: lectura con `UPDLOCK, HOLDLOCK`, copia en `DeleteTask`, cierre de los hechos pendientes de `TaskAnalytics` como `'failed'`, `DELETE` de `UserTask`, lectura de la rama vinculada y `DELETE` de `Tasks`. Son más roundtrips que en marzo, pero el borrado ahora es atómico.
 
 ---
 
 ## 2. `recordTaskAssignment()` — De Check-Then-Insert a INSERT...WHERE NOT EXISTS
 
-### Antes (Commit d7bf277^)
+### Antes (Commit 483351e^)
 
 ```javascript
 // En AnalyticsService.js — recordTaskAssignment(taskId, userId, groupId, category)
@@ -113,7 +113,7 @@ await execWriteCommand(insertQuery, insertParams);
    - Petición B: SELECT → no existe, e INSERT
    - Petición A: INSERT → **dos hechos `'pending'`** para la misma tarea y el mismo usuario (no hay restricción UNIQUE que lo impida)
 
-### Después (Commit d7bf277)
+### Después (Commit 483351e)
 
 ```javascript
 // Insert only if no pending assignment already exists (single roundtrip)
@@ -149,7 +149,7 @@ if (rowsInserted === 0) {
 
 ### Ejemplo 1: `_updateUserExpertise()` + `_updateDailyMetrics()`
 
-#### Antes (Commit d7bf277^)
+#### Antes (Commit 483351e^)
 
 ```javascript
 async _updateUserMetrics(taskId) {
@@ -178,7 +178,7 @@ T=50ms   │  (esperando...)
 T=100ms     (listo)
 ```
 
-#### Después (Commit d7bf277)
+#### Después (Commit 483351e)
 
 ```javascript
 async _updateUserMetrics(taskId) {
@@ -208,11 +208,11 @@ T=50ms   (ambas listas al mismo tiempo)
 
 **Mejora estimada:** latencia de ~100ms a ~50ms = **~-50%** (con los tiempos supuestos)
 
-> **Nota (estado al cierre, 3 nov 2026):** vigente. Lo mismo vale para `batchUpdateUserMetrics()` (sin argumentos; recorre todos los usuarios activos), que en `a04a576` pasó de un `for...of` a `Promise.all(activeUsers.map(...))` y sigue en paralelo.
+> **Nota (estado al cierre, 3 nov 2026):** vigente. Lo mismo vale para `batchUpdateUserMetrics()` (sin argumentos; recorre todos los usuarios activos), que en `f46688f` pasó de un `for...of` a `Promise.all(activeUsers.map(...))` y sigue en paralelo.
 
 ### Ejemplo 2: `createProjectFromPlan()`
 
-#### Antes (Commit d7bf277^)
+#### Antes (Commit 483351e^)
 
 ```javascript
 // ProjectService.createProjectFromPlan(recommendations, originalMessage, userId)
@@ -251,7 +251,7 @@ T=1200ms Milestone 5: 50ms ┘
 Total: ~1250ms
 ```
 
-#### Después (Commit d7bf277)
+#### Después (Commit 483351e)
 
 ```javascript
 // Crear tareas EN PARALELO
@@ -300,7 +300,7 @@ Total: ~150ms
 
 ## 4. N+1 en `getWorkloadDistribution()` — Subconsultas Correlacionadas → Pre-agregación
 
-### Antes (Commit d7bf277^)
+### Antes (Commit 483351e^)
 
 ```sql
 SELECT
@@ -341,7 +341,7 @@ Para cada miembro (100 × 2):
 Total: ~5 + (100 × 2) = ~205ms
 ```
 
-### Después (Commit d7bf277)
+### Después (Commit 483351e)
 
 ```sql
 SELECT
@@ -391,7 +391,7 @@ Total: ~5 operaciones = ~29ms
 
 Con 1000 miembros, el mismo modelo daría 2001 operaciones antes y 5 después; las agregaciones serían más caras, porque las tablas tendrían más filas.
 
-> **Nota (estado al cierre, 3 nov 2026):** vigente. Desde `349aa02` (Fase 3) la tabla derivada `wl` cuenta todas las asignaciones de tareas existentes (`UserTask` unida a `Tasks`), sin el filtro `completed = 0`, porque `UserTask.completed` no indica si la tarea se completó. Una prueba de BD lo cubre (`tests/db/analytics.dbtest.js`).
+> **Nota (estado al cierre, 3 nov 2026):** vigente. Desde `5dd16d6` (Fase 3) la tabla derivada `wl` cuenta todas las asignaciones de tareas existentes (`UserTask` unida a `Tasks`), sin el filtro `completed = 0`, porque `UserTask.completed` no indica si la tarea se completó. Una prueba de BD lo cubre (`tests/db/analytics.dbtest.js`).
 
 ---
 
@@ -399,7 +399,7 @@ Con 1000 miembros, el mismo modelo daría 2001 operaciones antes y 5 después; l
 
 ### El Bug: Fan-out en LEFT JOIN
 
-**Antes (Commit a4148dd^):**
+**Antes (Commit e1698fd^):**
 
 ```sql
 SELECT
@@ -447,7 +447,7 @@ MAX(um.max_concurrent_tasks)                               = correcto
 
 ### La Solución: Pre-agregación
 
-**Después (Commit a4148dd):**
+**Después (Commit e1698fd):**
 
 ```sql
 SELECT
@@ -494,13 +494,13 @@ Con 100 usuarios × 10 filas históricas cada uno, cada conteo salía ×10 y hab
 
 **Validación:** el SQL no tiene una prueba contra la BD. El test unitario (`tests/AnalyticsService.test.js`) simula `execQuery`, así que no ejecuta la consulta.
 
-> **Nota (estado al cierre, 3 nov 2026):** vigente; es la consulta de hoy. La Fase 3 (`285bf14`) cambió `TaskAnalytics`: sus hechos se cierran como `'completed'` o `'failed'` en vez de borrarse.
+> **Nota (estado al cierre, 3 nov 2026):** vigente; es la consulta de hoy. La Fase 3 (`444fbdf`) cambió `TaskAnalytics`: sus hechos se cierran como `'completed'` o `'failed'` en vez de borrarse.
 
 ---
 
 ## 6. Code-Splitting Frontend — `React.lazy()` + `Suspense`
 
-### Antes (Commit 2589b55^)
+### Antes (Commit d889f68^)
 
 ```javascript
 // src/App.js
@@ -537,7 +537,7 @@ import ThemeTest from './theme/ThemeTest';                // ruta de desarrollo
 
 No se midió el tamaño del bundle antes de este commit.
 
-### Después (Commit 2589b55)
+### Después (Commit d889f68)
 
 ```javascript
 // src/App.js
@@ -585,7 +585,7 @@ const PageLoader = () => (
 
 ## 7. Eliminación del Logging por Request — I/O en el Hot Path
 
-### Antes (Commit 4969894^)
+### Antes (Commit 7c6e69e^)
 
 ```javascript
 // taskmate-api/server.js
@@ -614,7 +614,7 @@ En Node, escribir en stdout puede ser síncrono: lo es, por ejemplo, cuando la s
 
 El costo por request no se midió.
 
-### Después (Commit 4969894)
+### Después (Commit 7c6e69e)
 
 ```javascript
 // taskmate-api/server.js
@@ -726,4 +726,4 @@ Con 1000 miembros en un grupo, según el modelo conceptual de la sección 4:
 
 **Documento generado:** 28 ago 2026  
 **Corregido al cierre del proyecto:** 3 nov 2026  
-**Análisis basado en:** Commits `d7bf277`, `a04a576`, `a4148dd`, `2589b55`, `4969894`
+**Análisis basado en:** Commits `483351e`, `f46688f`, `e1698fd`, `d889f68`, `7c6e69e`

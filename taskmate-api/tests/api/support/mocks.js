@@ -75,7 +75,7 @@ function registerMocks() {
     jest.mock('../../../models/nodes.model', () => ({
         addNode: jest.fn(), updateNode: jest.fn(), updateNodeCoords: jest.fn(), updateNodeCompleted: jest.fn(),
         updateNodePercentage: jest.fn(), deleteNode: jest.fn(), getAllNodes: jest.fn(), getNodesAndTasks: jest.fn(),
-        getNode: jest.fn(), getNodesByGroupId: jest.fn(),
+        getNode: jest.fn(), getNodesByGroupId: jest.fn(), followTaskProgress: jest.fn(),
     }));
     jest.mock('../../../models/edges.model', () => ({
         addEdge: jest.fn(), getEdgesById: jest.fn(), getEdgesByGroupId: jest.fn(), updatePrerequisite: jest.fn(),

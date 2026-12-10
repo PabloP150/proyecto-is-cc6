@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 TEMPERATURE = 0.2
 MAX_TOKENS = 1500
 SNAPSHOT_BUDGET_CHARS = 7000
-EXISTING_BUDGET_CHARS = 1500
+EXISTING_BUDGET_CHARS = 2000  # Same as Node's EXISTING_BUDGET (services/github/repoSnapshot.js).
 MAX_FUTURE_DAYS = 730  # SMALLDATETIME ends in 2079; keep proposals realistic anyway.
 CALL_TIMEOUT_SEC = float(os.getenv('REPO_ANALYSIS_TIMEOUT_SEC', 35))
 # Node gives up after 90 s, so the whole analysis (queue + LLM + retry) must finish before that.
@@ -69,7 +69,9 @@ PLANNING RULES:
 - Do NOT propose tasks that already exist in "existing.tasks" (even with different wording) and do not repeat finished work.
 - At most {max_tasks} tasks and at most {max_milestones} milestones. Fewer is fine.
 - A task's "milestone_key" must be the "key" of one of your milestones, or null.
+- The milestones in "existing.milestones" already exist; each entry reads "Name (YYYY-MM-DD)". Do not propose another milestone for the same goal. To add tasks to one of them, list it in "milestones" with "name" set to the Name alone (without the date in parentheses) and "target_date" set to that date: TaskMate puts the tasks into it instead of creating it again.
 - Dates use the format YYYY-MM-DD and must be on or after {today}.
+- A task's "due_date" must be on or before the "target_date" of its milestone.
 - "category" must be exactly one of: frontend, backend, database, testing, general.
 - Write ALL human-readable text (summary, names, descriptions) in English.
 - Names: at most 25 characters. Descriptions: one or two short sentences.
@@ -288,7 +290,7 @@ def _fit_existing(existing) -> Dict[str, Any]:
     milestones: List[str] = []
     used = 0
     for milestone in existing.milestones:
-        details = ', '.join(filter(None, [milestone.date[:10], 'completado' if milestone.completed else '']))
+        details = ', '.join(filter(None, [milestone.date[:10], 'completed' if milestone.completed else '']))
         entry = _cut(milestone.name, 60) + (' (%s)' % details if details else '')
         if used + len(entry) + 4 > EXISTING_BUDGET_CHARS // 3:
             break
@@ -296,7 +298,8 @@ def _fit_existing(existing) -> Dict[str, Any]:
         used += len(entry) + 4
     for task in existing.tasks:
         details = ', '.join(filter(None, [_cut(task.list, 25),
-                                          '%d%%' % task.percentage if task.percentage is not None else '']))
+                                          '%d%%' % task.percentage if task.percentage is not None else '',
+                                          'due %s' % task.due if task.due else '']))
         entry = _cut(task.name, 60) + (' (%s)' % details if details else '')
         if used + len(entry) + 4 > EXISTING_BUDGET_CHARS:
             break
@@ -354,7 +357,12 @@ def build_messages(params: AnalyzeRepositoryParams, today: date, retry: bool = F
 
 # ---------------------------------------------------------------- output validation
 
-def build_plan(data: Any, today: date, limits, existing_names: Set[str]) -> Dict[str, Any]:
+# "Beta (2026-12-18)": an existing milestone as the prompt lists it, copied whole as a name.
+_LISTED_MILESTONE = re.compile(r'^(.*\S)\s*\(\d{4}-\d{2}-\d{2}(?:, completed)?\)$')
+
+
+def build_plan(data: Any, today: date, limits, existing_names: Set[str],
+               existing_milestones: Set[str] = frozenset()) -> Dict[str, Any]:
     """Validates and normalizes the raw model output. Raises InvalidPlanError when unusable."""
     if not isinstance(data, dict):
         raise InvalidPlanError("output is not an object")
@@ -381,6 +389,10 @@ def build_plan(data: Any, today: date, limits, existing_names: Set[str]) -> Dict
     names_seen: Dict[str, str] = {}
     for item in raw.milestones:
         name = clean_name(item.name)
+        # Matched before clean_name cuts the name to 25 characters (the date would be cut in half).
+        listed = _LISTED_MILESTONE.match(str(item.name or '').strip())
+        if listed and normalize_name(clean_name(listed.group(1))) in existing_milestones:
+            name = clean_name(listed.group(1))
         raw_key = clean_text(item.key, KEY_MAX, single_line=True)
         if not name:
             continue
@@ -414,9 +426,14 @@ def build_plan(data: Any, today: date, limits, existing_names: Set[str]) -> Dict
         seen.add(normalized)
         reference = clean_text(item.milestone_key, KEY_MAX, single_line=True)
         milestone_key = key_map.get(reference) or names_seen.get(normalize_name(reference))
-        fallback = parse_date(milestone_dates.get(milestone_key)) or today
+        milestone_target = parse_date(milestone_dates.get(milestone_key))
+        due_date = clamp(item.due_date, milestone_target or today)
+        # A task due after its milestone's target made the plan contradict itself (seen with
+        # «Add unit tests» due the 16th in a milestone for the 15th): it is due by the target.
+        if milestone_target and due_date > milestone_target.isoformat():
+            due_date = milestone_target.isoformat()
         tasks.append(PlanTask(name=name, description=clean_text(item.description, DESCRIPTION_MAX),
-                              milestone_key=milestone_key, due_date=clamp(item.due_date, fallback),
+                              milestone_key=milestone_key, due_date=due_date,
                               category=normalize_category(item.category)))
 
     plan = RepoPlan(summary=clean_text(raw.summary, SUMMARY_MAX, single_line=True),
@@ -438,18 +455,20 @@ class RepoAnalysisAgent:
         existing_names = {normalize_name(clean_name(task.name))
                           for task in params.existing.tasks}
         existing_names.discard('')
+        existing_milestones = {normalize_name(clean_name(milestone.name)) for milestone in params.existing.milestones}
+        existing_milestones.discard('')
 
         semaphore = _analysis_semaphore()
         if not await _acquire_within(semaphore, min(QUEUE_TIMEOUT_SEC, deadline - loop.time())):
             raise RepoAnalysisError('LLM_RATE_LIMIT', "Another analysis is running. Try again in a few seconds.",
                                     retry_after_sec=BUSY_RETRY_AFTER_SEC)
         try:
-            return await self._run(params, today, existing_names, deadline)
+            return await self._run(params, today, existing_names, existing_milestones, deadline)
         finally:
             semaphore.release()
 
     async def _run(self, params: AnalyzeRepositoryParams, today: date, existing_names: Set[str],
-                   deadline: float) -> Dict[str, Any]:
+                   existing_milestones: Set[str], deadline: float) -> Dict[str, Any]:
         loop = asyncio.get_running_loop()
         for attempt in range(2):
             remaining = deadline - loop.time()
@@ -475,7 +494,7 @@ class RepoAnalysisAgent:
             except llm_service.LLMError:
                 raise RepoAnalysisError('LLM_ERROR', "The AI service is not available right now.")
             try:
-                plan = build_plan(data, today, params.limits, existing_names)
+                plan = build_plan(data, today, params.limits, existing_names, existing_milestones)
             except InvalidPlanError as exc:
                 logger.info("Repo analysis attempt %d returned an unusable plan: %s", attempt + 1, exc)
                 continue
