@@ -12,6 +12,7 @@ const usertaskModel = require('../models/usertask.model');
 const { AppError, isAppError } = require('../helpers/errors');
 const { buildRepoSnapshot, buildExisting } = require('./github/repoSnapshot');
 const { sanitizePlan, planToText, localToday, PLAN_LIMITS } = require('./github/repoPlan');
+const { demoChatHistory } = require('./demoChatHistory');
 
 const REQUEST_TIMEOUT_MS = 90 * 1000;
 const ANALYSIS_TIMEOUT_MS = REQUEST_TIMEOUT_MS;
@@ -109,6 +110,14 @@ const takeSlot = (windows, limit, userId, now = Date.now()) => {
 const takeChatSlot = (userId, now) => takeSlot(chatWindowByUser, CHAT_MESSAGES_PER_WINDOW, userId, now);
 const takeAnalyticsSlot = (userId, now) => takeSlot(analyticsWindowByUser, ANALYTICS_REQUESTS_PER_WINDOW, userId, now);
 
+// The brief Python sends with a plan_request: a plain object of bounded size, or nothing.
+const MAX_BRIEF_JSON = 6000;
+const planBrief = (brief) => {
+    if (!isPlainObject(brief)) return null;
+    const json = JSON.stringify(brief);
+    return json.length <= MAX_BRIEF_JSON ? JSON.parse(json) : null;
+};
+
 const deriveProjectName = (plan, originalMessage) => {
     const data = (plan && (plan.recommendations || plan)) || {};
     return String(data.project_name || `Project: ${originalMessage || ''}`).slice(0, 25);
@@ -192,6 +201,8 @@ class UserSession {
         // Chat requests that timed out (Python requestId -> { historyKey, clientRequestId }): a late
         // reply still belongs to the project it was asked in.
         this.expiredRequests = new Map();
+        // "New project" was chosen: Python drops its conversation on the next chat message.
+        this.resetConversation = false;
 
         this.initialize();
     }
@@ -284,8 +295,10 @@ class UserSession {
                 message: message.content,
                 context: { userId: this.userId },
                 project,
+                ...(this.resetConversation ? { reset: true } : {}),
             }
         });
+        if (sent) this.resetConversation = false;
         if (!sent) this.failRequest(requestId, 'LLM_ERROR');
         return undefined;
     }
@@ -366,6 +379,17 @@ class UserSession {
     async handleSetContext(message) {
         const seq = ++this.contextSeq;
         const groupId = message.groupId === undefined || message.groupId === '' ? null : message.groupId;
+        if (message.reset === true) {
+            // "New project": that chat starts again from nothing (the others are kept).
+            const key = historyKeyOf(groupId);
+            if (key === this.historyKey) {
+                this.clearHistory();
+                this.awaitingPlanConfirmation = false;
+            } else {
+                this.stashedChats.delete(key);
+            }
+            this.resetConversation = true;
+        }
         // Switched right away, before any database work, so whatever the client sends next (a message,
         // an analysis, another switch) already belongs to this project. Membership is checked on every
         // use of chatContext (buildProjectContext, revalidatedContext, the analysis), not only here.
@@ -411,7 +435,8 @@ class UserSession {
         }
         const next = this.stashedChats.get(key);
         this.stashedChats.delete(key);
-        this.chatHistory = next ? next.chatHistory : [];
+        // DEMO ONLY: the FitFlow Demo chat starts with a scripted conversation (services/demoChatHistory.js).
+        this.chatHistory = next ? next.chatHistory : demoChatHistory(key);
         this.awaitingPlanConfirmation = next ? next.awaitingPlanConfirmation : false;
         this.historyKey = key;
         this.sendChatHistory({ evenIfEmpty: true });
@@ -531,7 +556,9 @@ class UserSession {
         };
     }
 
-    async handleRepoAnalysis(message) {
+    // `brief` comes only from Python's plan_request (never from a client message): the work a planning
+    // conversation agreed on. With a brief the repository is optional; the plan is made from the brief.
+    async handleRepoAnalysis(message, { brief = null } = {}) {
         const clientRequestId = clientRequestIdOf(message.requestId) || uuidv4();
         // kind lets the client tell an analysis error (e.g. its cooldown) from a chat one with the same code.
         const refuse = (code, extra = {}) => this.refuse(code, { requestId: clientRequestId, kind: 'analysis', ...extra });
@@ -571,9 +598,12 @@ class UserSession {
             }
             analysis.inHistory = true;
             const repo = await githubModel.getGroupRepository(groupId);
-            if (!repo) throw new AppError('REPO_NOT_CONNECTED', 'This group has no connected repository', 409);
-            if (repo.suspendedAt) throw new AppError('INSTALLATION_SUSPENDED', 'The GitHub App installation is suspended', 409);
-            if (repo.aiAnalysisEnabled !== true) throw new AppError('AI_ANALYSIS_DISABLED', 'AI analysis is disabled for this group', 409);
+            const repoUsable = Boolean(repo && !repo.suspendedAt && repo.aiAnalysisEnabled === true);
+            if (!brief) {
+                if (!repo) throw new AppError('REPO_NOT_CONNECTED', 'This group has no connected repository', 409);
+                if (repo.suspendedAt) throw new AppError('INSTALLATION_SUSPENDED', 'The GitHub App installation is suspended', 409);
+                if (repo.aiAnalysisEnabled !== true) throw new AppError('AI_ANALYSIS_DISABLED', 'AI analysis is disabled for this group', 409);
+            }
 
             // The cooldown is claimed now and given back if nothing reaches the AI provider.
             const previous = lastAnalysisByUser.get(this.userId);
@@ -585,8 +615,13 @@ class UserSession {
 
             this.forProject(analysis.historyKey, () => this.sendMessage({ type: 'repo_analysis_status', requestId: clientRequestId, stage: 'fetching_repo' }));
             const cached = this.chatContext.cache;
+            // Without a usable repository (only possible with a brief) Python gets an empty snapshot.
+            let snapshotSource = {};
+            if (repoUsable) {
+                snapshotSource = cached && sameGroup(cached.groupId, groupId) && cached.snapshot ? cached.snapshot : buildRepoSnapshot(repo);
+            }
             const [snapshot, tasks, nodes] = await Promise.all([
-                cached && sameGroup(cached.groupId, groupId) && cached.snapshot ? cached.snapshot : buildRepoSnapshot(repo),
+                snapshotSource,
                 tasksModel.getTasksByGroupId(groupId),
                 nodesModel.getNodesByGroupId(groupId),
             ]);
@@ -609,6 +644,7 @@ class UserSession {
                     limits: { ...PLAN_LIMITS },
                     snapshot,
                     existing: buildExisting(tasks || [], nodes || []),
+                    ...(brief ? { brief } : {}),
                 },
             });
             if (!sent) {
@@ -773,7 +809,7 @@ class UserSession {
                 instructions: typeof data.instructions === 'string' ? data.instructions.slice(0, MAX_INSTRUCTIONS) : '',
                 requestId: pending.clientRequestId,
                 fromChat: true,
-            }));
+            }, { brief: planBrief(data.brief) }));
         } else if (event === 'save_plan') {
             const pending = this.clearRequest(response.requestId) || this.takeExpired(response.requestId);
             if (pending && pending.historyKey !== this.historyKey) {

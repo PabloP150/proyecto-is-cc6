@@ -125,5 +125,40 @@ describe('GroupContext', () => {
       fromAnotherTab('selectedGroupName', 'Equipo 7');
       expect(screen.getByTestId('group')).toHaveTextContent('g-1|Mine');
     });
+
+    it('a tab in «New project» stays without a group until it picks one itself', () => {
+      localStorage.setItem('selectedGroupId', 'g-1');
+      renderProvider();
+      act(() => ctx.startNewProject());
+      fromAnotherTab('selectedGroupId', 'g-7');
+      fromAnotherTab('selectedGroupName', 'Equipo 7');
+      expect(screen.getByTestId('group')).toHaveTextContent('none|');
+
+      act(() => ctx.setSelectedGroupId('g-2'));
+      act(() => ctx.setSelectedGroupId(null));
+      fromAnotherTab('selectedGroupId', 'g-7');
+      expect(screen.getByTestId('group')).toHaveTextContent('g-7|');
+    });
+  });
+
+  it('a group picked while the list loads is kept even if that list does not have it yet', async () => {
+    localStorage.setItem('userId', 'u-1');
+    localStorage.setItem('selectedGroupId', 'g1');
+    let resolve;
+    api.get.mockReturnValue(new Promise((r) => { resolve = r; }));
+    renderProvider();
+
+    let pending;
+    act(() => { pending = ctx.refreshGroups(); });
+    act(() => {
+      ctx.setSelectedGroupId('g-new');
+      ctx.setSelectedGroupName('Just created');
+    });
+    await act(async () => {
+      resolve({ groups: [{ gid: 'g1', name: 'Uno' }] });
+      await pending;
+    });
+
+    expect(screen.getByTestId('group')).toHaveTextContent('g-new|Just created');
   });
 });

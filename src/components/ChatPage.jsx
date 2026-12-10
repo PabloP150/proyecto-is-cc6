@@ -65,6 +65,8 @@ let messageSeq = 0;
 const nextMessageId = (prefix = 'msg') => `${prefix}-${Date.now()}-${++messageSeq}`;
 const WELCOME_TEXT = 'Hello! I\'m your AI assistant. I can help you with task management, planning, and productivity advice. How can I assist you today?';
 const welcomeMessage = () => ({ id: nextMessageId('welcome'), type: 'assistant', content: WELCOME_TEXT, timestamp: new Date() });
+// The last "New project" (GroupContext nonce) whose reset was sent; outlives ChatPage unmounts.
+let handledNewProjectNonce = 0;
 
 // Normalizes live and restored server messages. Other fields (event, groupId, plan...) are kept so
 // richer renderers can use them; `error` messages carry their text in `message`.
@@ -227,7 +229,8 @@ function ChatPage() {
     const [notice, setNotice] = useState('');
     const messagesEndRef = useRef(null);
     const inputRef = useRef(null);
-    const { refreshGroups, groups, selectedGroupId, selectedGroupName, setSelectedGroupName } = useContext(GroupContext) || {};
+    const { refreshGroups, groups, selectedGroupId, selectedGroupName, setSelectedGroupId, setSelectedGroupName,
+        newProjectNonce = 0 } = useContext(GroupContext) || {};
     const location = useLocation();
     const navigate = useNavigate();
     const analyzeGroupId = location.state?.analyzeGroupId || null;
@@ -250,6 +253,10 @@ function ChatPage() {
     const [busyPlanId, setBusyPlanId] = useState(null);
     const projectIdRef = useRef(projectId);
     const pendingAnalyzeRef = useRef(analyzeGroupId);
+    // "New project" chosen (possibly on another page): the server conversation is reset on connect,
+    // and the history_restore that predates that reset is not shown.
+    const resetPendingRef = useRef(newProjectNonce > handledNewProjectNonce);
+    const ignoreRestoreRef = useRef(resetPendingRef.current);
     // { requestId, bubble } of the analysis in flight, set as it is sent (before `analysis` renders).
     const analysisRequestRef = useRef(null);
     // Chunk text waiting for the next frame: one state update per frame instead of per token.
@@ -378,6 +385,12 @@ function ChatPage() {
                     return;
                 }
 
+                if (data.type === 'history_restore' && ignoreRestoreRef.current) {
+                    ignoreRestoreRef.current = false;
+                    setHasReceivedHistory(true);
+                    return;
+                }
+
                 if (data.type === 'history_restore') {
                     if (typeof data.chatOf === 'string') {
                         const shownKey = String(projectIdRef.current || '').toLowerCase();
@@ -438,9 +451,13 @@ function ChatPage() {
                 if (data.type === 'assistant' || data.type === 'system') {
                     if (data.type === 'system' && data.event === 'project_created') {
                         refreshGroups().catch(err => setNotice(errorMessage(err, 'Could not refresh your groups')));
+                        // The project's group becomes the current one; the chat follows the navbar to it.
+                        if (data.groupId) {
+                            if (setSelectedGroupId) setSelectedGroupId(data.groupId);
+                            if (setSelectedGroupName) setSelectedGroupName(data.groupName || '');
+                        }
                         if (data.filled && sameId(data.groupId, projectIdRef.current)) {
                             // Saved in this (formerly empty) group: it took the project's name and is no longer empty.
-                            if (sameId(data.groupId, selectedGroupId) && setSelectedGroupName) setSelectedGroupName(data.groupName);
                             setProjectEmpty(false);
                             setProjectFillable(false);
                             sendWebSocketMessage({ type: 'set_context', groupId: projectIdRef.current });
@@ -526,6 +543,12 @@ function ChatPage() {
     // /github with `analyzeGroupId` also starts the analysis once and then clears that state.
     useEffect(() => {
         if (!isConnected) return;
+        if (resetPendingRef.current) {
+            resetPendingRef.current = false;
+            handledNewProjectNonce = newProjectNonce;
+            sendWebSocketMessage({ type: 'set_context', groupId: null, reset: true });
+            return;
+        }
         const pendingGroupId = pendingAnalyzeRef.current;
         if (pendingGroupId) {
             pendingAnalyzeRef.current = null;
@@ -543,6 +566,32 @@ function ChatPage() {
         // Runs per connection; the rest is read through refs on purpose.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isConnected]);
+
+    // "New project" chosen while the chat is open: start over here and on the server.
+    useEffect(() => {
+        if (newProjectNonce <= handledNewProjectNonce) return;
+        projectIdRef.current = null;
+        screenChatRef.current = null;
+        setProjectId(null);
+        setProjectRepo(null);
+        setProjectEmpty(false);
+        setProjectFillable(false);
+        analysisRequestRef.current = null;
+        setAnalysis(null);
+        setBusyPlanId(null);
+        dropChunks();
+        setMessages([]);
+        setIsTyping(false);
+        if (isConnected) {
+            handledNewProjectNonce = newProjectNonce;
+            sendWebSocketMessage({ type: 'set_context', groupId: null, reset: true });
+        } else {
+            resetPendingRef.current = true;
+            ignoreRestoreRef.current = true;
+        }
+        // Only a new nonce starts over; the rest is read when it changes.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [newProjectNonce]);
 
     const handleProjectChange = useCallback((groupId) => {
         projectIdRef.current = groupId || null;
@@ -771,7 +820,12 @@ function ChatPage() {
                                     ? 'This project has no repository connected: the AI only sees its tasks, milestones and team. Connect one from the GitHub page.'
                                     : aiDisabled
                                         ? CHAT_ERROR_MESSAGES.AI_ANALYSIS_DISABLED
-                                        : 'Ask anything about the project. To get proposed tasks, ask for a plan or use “Propose tasks”. The AI sees the structure, README, dependencies, commits, issues and tasks; never the source code.'}
+                                        : 'Ask anything about the project, or tell me what you want to add next and I’ll help you plan it. “Propose tasks” suggests the next work from the repository. The AI sees the structure, README, dependencies, commits, issues and tasks; never the source code.'}
+                            </Typography>
+                        )}
+                        {!projectId && (
+                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                                New project: tell me what you want to build. I’ll ask a few questions, show you a summary and turn it into tasks.
                             </Typography>
                         )}
                         {!token && (
@@ -989,7 +1043,11 @@ function ChatPage() {
                             p: { xs: 1.5, sm: 2 },
                             borderTop: '1px solid rgba(255, 255, 255, 0.1)',
                             display: 'flex',
-                            gap: { xs: 0.5, sm: 1 }
+                            // Buttons keep their size and stay next to the last line when the text box grows:
+                            // the bottom margin skips the character counter (about 24px) and centers them on the line.
+                            alignItems: 'flex-end',
+                            gap: { xs: 0.5, sm: 1 },
+                            '& > .MuiIconButton-root, & > span': { flexShrink: 0, mb: { xs: '31px', sm: '32px' } },
                         }}
                     >
                         <TextField
@@ -1002,7 +1060,7 @@ function ChatPage() {
                             onKeyDown={handleKeyDown}
                             placeholder={projectId
                                 ? `Ask about “${projectName || 'the project'}”…`
-                                : 'Type your message…'}
+                                : 'Tell me about the project you want to build…'}
                             inputProps={{
                                 maxLength: inputLimit,
                                 'aria-label': 'Message',

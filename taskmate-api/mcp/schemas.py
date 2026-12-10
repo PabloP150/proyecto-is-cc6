@@ -245,6 +245,49 @@ class ProjectContext(_Lenient):
                 if isinstance(v, list)}
 
 
+BRIEF_TEXT_MAX = 300
+BRIEF_LIST_MAX = 12
+BRIEF_ITEM_MAX = 120
+
+
+class ProjectBrief(_Lenient):
+    """What the planning conversation has learned. New projects use idea..team, new work for an existing
+    group uses work_goal..constraints; assumptions are decisions the assistant made for the user."""
+    idea: str = ''
+    users: str = ''
+    mvp_features: List[str] = Field(default_factory=list)
+    later_features: List[str] = Field(default_factory=list)
+    platform: str = ''
+    stack: List[str] = Field(default_factory=list)
+    deadline: str = ''
+    team: str = ''
+    work_goal: str = ''
+    done_when: str = ''
+    constraints: str = ''
+    assumptions: List[str] = Field(default_factory=list)
+
+    @field_validator('idea', 'users', 'platform', 'deadline', 'team', 'work_goal', 'done_when', 'constraints',
+                     mode='before')
+    @classmethod
+    def _texts(cls, value):
+        # Small models often wrap a text field in a list: ["Gym members"].
+        if isinstance(value, list):
+            value = ', '.join(_strings(value, 10))
+        return ' '.join(_text(value).split())[:BRIEF_TEXT_MAX]
+
+    @field_validator('mvp_features', 'later_features', 'stack', 'assumptions', mode='before')
+    @classmethod
+    def _lists(cls, value):
+        if isinstance(value, str):
+            value = [value]
+        items: List[str] = []
+        for item in _strings(value, 50):
+            clean = ' '.join(item.split())[:BRIEF_ITEM_MAX]
+            if clean and clean.casefold() not in {i.casefold() for i in items}:
+                items.append(clean)
+        return items[:BRIEF_LIST_MAX]
+
+
 class AnalyzeRepositoryParams(_Lenient):
     groupId: str = ''
     instructions: str = ''
@@ -252,6 +295,8 @@ class AnalyzeRepositoryParams(_Lenient):
     limits: Limits = Field(default_factory=Limits)
     snapshot: RepoSnapshot = Field(default_factory=RepoSnapshot)
     existing: ExistingWork = Field(default_factory=ExistingWork)
+    # The brief of a planning conversation: the work to plan. The snapshot may then be empty.
+    brief: Optional[ProjectBrief] = None
 
     @field_validator('groupId', 'instructions', 'today', mode='before')
     @classmethod
@@ -262,6 +307,11 @@ class AnalyzeRepositoryParams(_Lenient):
     @classmethod
     def _as_object(cls, value):
         return value if isinstance(value, dict) else {}
+
+    @field_validator('brief', mode='before')
+    @classmethod
+    def _brief(cls, value):
+        return value if isinstance(value, dict) else None
 
 
 # ---------------------------------------------------------------- raw LLM output (lenient)

@@ -54,11 +54,17 @@ async def fake_generate(prompt, generation_config_override=None, max_tokens=None
     return text
 
 
+async def fake_generate_json(messages, **kwargs):
+    # Brief updates of a new-project chat: the user's message becomes the idea.
+    return {"idea": re.search(r"USER'S MESSAGE: (.*)", messages[-1]["content"]).group(1)}
+
+
 @pytest.fixture
 def agent(monkeypatch):
     fresh = OrchestratorAgent()
     monkeypatch.setattr(server, "orchestrator", fresh)
     monkeypatch.setattr(llm_service, "generate", fake_generate)
+    monkeypatch.setattr(llm_service, "generate_json", fake_generate_json)
     return fresh
 
 
@@ -81,8 +87,8 @@ def test_two_sessions_do_not_share_state(agent, ws):
     history_b = agent.sessions["B"]["conversation_history"]
     assert all("B" not in line for line in history_a)
     assert all("dogs" not in line for line in history_b)
-    assert "dogs" in agent.sessions["A"]["project_info"]
-    assert agent.sessions["B"]["project_info"] == ""
+    assert "dogs" in agent.sessions["A"]["brief"].idea
+    assert agent.sessions["B"]["brief"].idea == "hello from B"
 
 
 def test_slow_session_does_not_block_other_session(ws):

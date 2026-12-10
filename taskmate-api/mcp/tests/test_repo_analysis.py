@@ -351,3 +351,23 @@ def test_long_names_are_cut_at_a_word_boundary_or_with_an_ellipsis(raw, expected
     name = clean_name(raw)
     assert name == expected
     assert utf16_len(name) <= 25
+
+
+async def test_a_work_brief_is_planned_even_with_an_empty_repository(llm):
+    brief = {"work_goal": "Online payments for bookings", "done_when": "A member can pay a booking",
+             "deadline": "2 weeks", "assumptions": ["token ghp_" + "a" * 30]}
+    plan = await analyze(params(snapshot={}, brief=brief))
+    assert plan["tasks"]
+    system, user = llm["calls"][0]["messages"]
+    assert "work_brief" in system["content"]
+    payload = json.loads(user["content"].split(">\n", 1)[1].rsplit("\n</", 1)[0])
+    assert payload["work_brief"]["work_goal"] == "Online payments for bookings"
+    assert payload["work_brief"]["due_by"] == "2026-09-25"  # TODAY + 2 weeks, computed by code
+    assert payload["work_brief"]["assumptions"] == ["token [REDACTED]"]
+    assert payload["repository"]["tree"] == []
+
+
+async def test_a_malformed_brief_is_ignored(llm):
+    await analyze(params(brief="pay"))
+    user = llm["calls"][0]["messages"][1]["content"]
+    assert "work_brief" not in user

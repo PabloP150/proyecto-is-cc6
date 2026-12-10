@@ -800,6 +800,44 @@ describe('UserSession', () => {
             expect(lastOfType(ws, 'repo_analysis_status')).toMatchObject({ requestId: 'c-plan' });
         });
 
+        const planRequest = async (data) => {
+            await session.handleMessage({ type: 'set_context', groupId: GID });
+            const req = await chat('sí', 'c-plan');
+            llmService.emit(session.sessionId, { event: 'plan_request', requestId: req.requestId, sessionId: session.sessionId, data });
+            await new Promise((r) => setImmediate(r));
+            await new Promise((r) => setImmediate(r));
+            return pythonRequests().find((r) => r.method === 'analyze_repository');
+        };
+
+        test('a plan_request with a brief is planned without a repository', async () => {
+            githubModel.getGroupRepository.mockResolvedValue(null);
+            const brief = { work_goal: 'Pagos en línea para reservas', done_when: 'Se puede pagar una reserva', deadline: '2 semanas' };
+            const analysis = await planRequest({ instructions: 'Pagos en línea para reservas', brief });
+            expect(analysis.params).toMatchObject({ groupId: GID, instructions: 'Pagos en línea para reservas', snapshot: {}, brief });
+            expect(buildRepoSnapshot).not.toHaveBeenCalled();
+            expect(lastOfType(ws, 'error')).toBeUndefined();
+        });
+
+        test('without a brief a group with no repository still gets REPO_NOT_CONNECTED', async () => {
+            githubModel.getGroupRepository.mockResolvedValue(null);
+            expect(await planRequest({ instructions: 'crea un plan' })).toBeUndefined();
+            expect(lastOfType(ws, 'error')).toMatchObject({ code: 'REPO_NOT_CONNECTED' });
+        });
+
+        test('an oversized or malformed brief is dropped', async () => {
+            const analysis = await planRequest({ instructions: 'x', brief: { work_goal: 'y'.repeat(7000) } });
+            expect(analysis.params.brief).toBeUndefined();
+            expect(analysis.params.snapshot).toEqual(SNAPSHOT);
+        });
+
+        test('set_context with reset clears the history and resets Python once', async () => {
+            await chat('hola');
+            await session.handleMessage({ type: 'set_context', groupId: null, reset: true });
+            expect(session.chatHistory).toHaveLength(0);
+            expect((await chat('quiero una app')).params.reset).toBe(true);
+            expect((await chat('para gimnasios')).params.reset).toBeUndefined();
+        });
+
         test('a cached context is dropped when the user leaves the group', async () => {
             await session.handleMessage({ type: 'set_context', groupId: GID });
             expect((await chat('uno')).params.project).not.toBeNull();
