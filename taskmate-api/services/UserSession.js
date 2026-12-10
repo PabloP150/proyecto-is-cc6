@@ -12,6 +12,7 @@ const usertaskModel = require('../models/usertask.model');
 const { AppError, isAppError } = require('../helpers/errors');
 const { buildRepoSnapshot, buildExisting } = require('./github/repoSnapshot');
 const { sanitizePlan, planToText, localToday, PLAN_LIMITS } = require('./github/repoPlan');
+const { demoChatHistory } = require('./demoChatHistory');
 
 const REQUEST_TIMEOUT_MS = 90 * 1000;
 const ANALYSIS_TIMEOUT_MS = REQUEST_TIMEOUT_MS;
@@ -434,7 +435,8 @@ class UserSession {
         }
         const next = this.stashedChats.get(key);
         this.stashedChats.delete(key);
-        this.chatHistory = next ? next.chatHistory : [];
+        // DEMO ONLY: the FitFlow Demo chat starts with a scripted conversation (services/demoChatHistory.js).
+        this.chatHistory = next ? next.chatHistory : demoChatHistory(key);
         this.awaitingPlanConfirmation = next ? next.awaitingPlanConfirmation : false;
         this.historyKey = key;
         this.sendChatHistory({ evenIfEmpty: true });
