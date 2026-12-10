@@ -1043,7 +1043,11 @@ function ChatPage() {
                             p: { xs: 1.5, sm: 2 },
                             borderTop: '1px solid rgba(255, 255, 255, 0.1)',
                             display: 'flex',
-                            gap: { xs: 0.5, sm: 1 }
+                            // Buttons keep their size and stay next to the last line when the text box grows:
+                            // the bottom margin skips the character counter (about 24px) and centers them on the line.
+                            alignItems: 'flex-end',
+                            gap: { xs: 0.5, sm: 1 },
+                            '& > .MuiIconButton-root, & > span': { flexShrink: 0, mb: { xs: '31px', sm: '32px' } },
                         }}
                     >
                         <TextField
